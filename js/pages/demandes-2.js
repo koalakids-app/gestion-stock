@@ -169,9 +169,7 @@ async function fpSave(){
   const date=document.getElementById('fp-date').value;
   const montant=parseFloat(document.getElementById('fp-montant').value);
   if(!date||isNaN(montant)||montant<=0){alert('Date et montant valides requis.');return;}
-  const row={
-    person_id:currentProfile?.id,
-    person_name:currentProfile?.name||'',
+  const champs={
     expense_date:date,category:document.getElementById('fp-categorie').value,
     amount:montant,description:document.getElementById('fp-desc').value.trim(),
     receipt_url:fpPendingPhotoUrl
@@ -181,9 +179,14 @@ async function fpSave(){
   if(fpEditingId){
     const cur=fpRows.find(x=>x.id===fpEditingId);
     if(cur&&cur.regle&&!isDirection){btn.disabled=false;showBanner('Dépense déjà réglée : modification impossible.','error');return;}
-    ok=await dbUpdate('frais_pro',fpEditingId,row);
+    // Modification : on ne touche jamais à l'auteur (person_id / person_name), même si
+    // c'est la direction qui corrige le libellé d'une dépense créée par quelqu'un d'autre.
+    ok=await dbUpdate('frais_pro',fpEditingId,champs);
   }
-  else{const saved=await dbInsert('frais_pro',row);ok=!!saved;}
+  else{
+    const saved=await dbInsert('frais_pro',{person_id:currentProfile?.id,person_name:currentProfile?.name||'',...champs});
+    ok=!!saved;
+  }
   btn.disabled=false;
   if(ok){showBanner('Dépense enregistrée !');closeModal('modal-fraispro-wrap');fpLoad();}
   else showBanner('Erreur lors de l\'enregistrement.','error');
