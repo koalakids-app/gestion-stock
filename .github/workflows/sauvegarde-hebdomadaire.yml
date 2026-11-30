@@ -10,22 +10,30 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - name: Déclencher la sauvegarde Supabase (en 4 parties)
+      - name: Déclencher la sauvegarde Supabase (plusieurs appels)
         run: |
-          # Une partie = un appel = un e-mail : chaque appel reste sous la limite de CPU de la fonction.
-          sur=4
+          # Un appel = un e-mail : chaque appel reste sous la limite de CPU de la fonction.
+          base="https://juyrceadazrovlitxceb.supabase.co/functions/v1/sauvegarde-hebdomadaire"
           echec=0
-          for partie in $(seq 1 $sur); do
+          appel() {
             status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" --max-time 170 \
-              -X POST "https://juyrceadazrovlitxceb.supabase.co/functions/v1/sauvegarde-hebdomadaire?partie=$partie&sur=$sur" \
+              -X POST "$base?$1" \
               -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
               -H "Content-Type: application/json")
-            echo "Partie $partie/$sur - réponse (HTTP $status) :"
+            echo "$1 - réponse (HTTP $status) :"
             cat /tmp/reponse.json
             echo
             if [ "$status" -ne 200 ]; then
-              echo "::error::Sauvegarde échouée, partie $partie/$sur (HTTP $status)"
-              echec=1
+              echo "::error::Sauvegarde échouée ($1, HTTP $status)"
+              echo 1 > /tmp/echec
             fi
-          done
-          exit $echec
+          }
+          rm -f /tmp/echec
+          # Tables ordinaires : 4 parties.
+          for partie in 1 2 3 4; do appel "partie=$partie&sur=4"; done
+          # Tables lourdes (presences : 3 tranches ; la dernière est ouverte, la table grossit).
+          appel "table=documents_reponses"
+          appel "table=presences&de=0&a=10000"
+          appel "table=presences&de=10000&a=20000"
+          appel "table=presences&de=20000"
+          [ ! -f /tmp/echec ]
