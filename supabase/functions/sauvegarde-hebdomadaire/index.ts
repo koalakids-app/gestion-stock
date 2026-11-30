@@ -43,6 +43,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
+import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 
 // Toutes les tables de données métier de la suite Koala Kids, dans le
 // projet Supabase principal. Hors périmètre volontairement :
@@ -160,29 +161,10 @@ async function chiffrer(donnees: Uint8Array, phrase: string): Promise<Uint8Array
   return sortie;
 }
 
-function enBase64(octets: Uint8Array): string {
-  let binaire = '';
-  const chunk = 8192;
-  for (let i = 0; i < octets.length; i += chunk) binaire += String.fromCharCode(...octets.subarray(i, i + chunk));
-  return btoa(binaire);
-}
-
-async function gzipBase64(text: string): Promise<string> {
-  const bytes = new TextEncoder().encode(text);
-  const cs = new CompressionStream('gzip');
-  const writer = cs.writable.getWriter();
-  writer.write(bytes);
-  writer.close();
-  const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
-  // Conversion par blocs : passer un tableau d'octets entier à
-  // String.fromCharCode via spread dépasse la limite d'arguments du
-  // moteur JS dès quelques dizaines de milliers d'octets.
-  let binaire = '';
-  const chunk = 8192;
-  for (let i = 0; i < compressed.length; i += chunk) {
-    binaire += String.fromCharCode(...compressed.subarray(i, i + chunk));
-  }
-  return btoa(binaire);
+// Compression native (flux Blob → gzip), sans copie intermédiaire en chaîne de caractères.
+async function gzipOctets(text: string): Promise<Uint8Array> {
+  const flux = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(flux).arrayBuffer());
 }
 
 Deno.serve(async (req) => {
@@ -194,10 +176,20 @@ Deno.serve(async (req) => {
     return json({ erreur: 'Non autorisé' }, 401);
   }
 
+  // La sauvegarde est découpée en plusieurs appels (?partie=1&sur=4) : chaque appel
+  // ne traite qu'une partie des tables, pour rester sous la limite de CPU des
+  // fonctions Supabase (HTTP 546 « CPU Time exceeded » avec un seul appel).
+  // Sans paramètre : tout en un seul appel (ancien comportement).
+  const url = new URL(req.url);
+  const sur = Math.min(Math.max(parseInt(url.searchParams.get('sur') || '1', 10) || 1, 1), 20);
+  const partie = Math.min(Math.max(parseInt(url.searchParams.get('partie') || '1', 10) || 1, 1), sur);
+  const tablesDeLAppel = TABLES.filter((_, i) => i % sur === partie - 1);
+  const suffixe = sur > 1 ? ` (partie ${partie}/${sur})` : '';
+
   const dump: Record<string, unknown[]> = {};
   const erreurs: string[] = [];
 
-  for (const table of TABLES) {
+  for (const table of tablesDeLAppel) {
     try {
       dump[table] = await dumpTable(table);
     } catch (e) {
@@ -208,17 +200,14 @@ Deno.serve(async (req) => {
   }
 
   const date = new Date().toISOString().split('T')[0];
-  const payload = { version: '1.0', exportedAt: new Date().toISOString(), erreurs, tables: dump };
+  const payload = { version: '1.0', partie, sur, exportedAt: new Date().toISOString(), erreurs, tables: dump };
 
   let attachmentB64: string;
   const phrase = Deno.env.get('BACKUP_ENCRYPTION_KEY') || '';
   const chiffree = phrase.length >= 16;
   try {
-    attachmentB64 = await gzipBase64(JSON.stringify(payload));
-    if (chiffree) {
-      const brut = Uint8Array.from(atob(attachmentB64), (c) => c.charCodeAt(0));
-      attachmentB64 = enBase64(await chiffrer(brut, phrase));
-    }
+    const gz = await gzipOctets(JSON.stringify(payload));
+    attachmentB64 = encodeBase64(chiffree ? await chiffrer(gz, phrase) : gz);
   } catch (e) {
     return json({ erreur: `Échec de compression ou de chiffrement : ${e}` }, 500);
   }
@@ -234,7 +223,7 @@ Deno.serve(async (req) => {
   const nbTables = Object.keys(dump).length;
   const nbLignes = Object.values(dump).reduce((n, rows) => n + rows.length, 0);
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.6">
-    Sauvegarde hebdomadaire automatique de la base Koala Kids.<br>
+    Sauvegarde hebdomadaire automatique de la base Koala Kids${suffixe}.<br>
     ${nbTables} tables, ${nbLignes} lignes au total.<br>
     ${chiffree ? 'Archive <b>chiffrée</b> (à ouvrir avec tools/dechiffrer-sauvegarde.mjs).' : '<b style="color:#b00">Archive NON chiffrée</b> : définir BACKUP_ENCRYPTION_KEY dans les secrets de la fonction.'}
     ${erreurs.length ? `<br><b style="color:#b00">${erreurs.length} table(s) en erreur (voir pièce jointe, champ "erreurs").</b>` : ''}
@@ -249,11 +238,11 @@ Deno.serve(async (req) => {
     await client.send({
       from: user,
       to: destinataires,
-      subject: `Sauvegarde Koala Kids - ${date}`,
+      subject: `Sauvegarde Koala Kids - ${date}${suffixe}`,
       content: 'Ce message necessite un client de messagerie compatible HTML.',
       html,
       attachments: [
-        { filename: `sauvegarde-koalakids-${date}.json.gz${chiffree ? '.enc' : ''}`, content: attachmentB64, encoding: 'base64' },
+        { filename: `sauvegarde-koalakids-${date}${sur > 1 ? `-p${partie}sur${sur}` : ''}.json.gz${chiffree ? '.enc' : ''}`, content: attachmentB64, encoding: 'base64' },
       ],
     });
   } catch (mailErr) {
@@ -266,5 +255,5 @@ Deno.serve(async (req) => {
     try { await client.close(); } catch { /* connexion jamais ouverte */ }
   }
 
-  return json({ ok: true, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(attachmentB64.length * 0.75 / 1024), erreurs }, 200);
+  return json({ ok: true, partie, sur, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(attachmentB64.length * 0.75 / 1024), erreurs }, 200);
 });
