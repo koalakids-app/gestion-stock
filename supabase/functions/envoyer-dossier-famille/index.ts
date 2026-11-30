@@ -44,6 +44,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { crecheParId, estServiceRole, identifierAppelant, peutGererCreche } from '../_shared/appelant.ts';
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
+// Le mail du dossier ne porte plus le code de pointage numérique (voir plus bas).
+const INCLURE_CODE_POINTAGE = false;
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -274,8 +277,10 @@ Deno.serve(async (req) => {
     // Une panne de génération ne doit jamais bloquer l'envoi du dossier — le
     // mail part sans le code, la référente pourra toujours le transmettre à
     // la main depuis la fiche enfant.
-    let codePointage: string | null = enfant?.code_pointage || null;
-    if (!codePointage && enfant) {
+    // Désactivé pour l'instant : les familles pointeront avec le code image
+    // (Espace famille) ; remettre INCLURE_CODE_POINTAGE à true pour le rétablir.
+    let codePointage: string | null = INCLURE_CODE_POINTAGE ? (enfant?.code_pointage || null) : null;
+    if (INCLURE_CODE_POINTAGE && !codePointage && enfant) {
       try {
         codePointage = await genererCodePointageUnique();
         await sb.from('enfants').update({ code_pointage: codePointage }).eq('id', dossier.enfant_id);
