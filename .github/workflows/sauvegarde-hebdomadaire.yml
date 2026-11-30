@@ -10,16 +10,22 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - name: Déclencher la sauvegarde Supabase
+      - name: Déclencher la sauvegarde Supabase (en 4 parties)
         run: |
-          status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" \
-            -X POST "https://juyrceadazrovlitxceb.supabase.co/functions/v1/sauvegarde-hebdomadaire" \
-            -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
-            -H "Content-Type: application/json")
-          echo "Réponse (HTTP $status) :"
-          cat /tmp/reponse.json
-          echo
-          if [ "$status" -ne 200 ]; then
-            echo "::error::Sauvegarde échouée (HTTP $status)"
-            exit 1
-          fi
+          # Une partie = un appel = un e-mail : chaque appel reste sous la limite de CPU de la fonction.
+          sur=4
+          echec=0
+          for partie in $(seq 1 $sur); do
+            status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" --max-time 170 \
+              -X POST "https://juyrceadazrovlitxceb.supabase.co/functions/v1/sauvegarde-hebdomadaire?partie=$partie&sur=$sur" \
+              -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
+              -H "Content-Type: application/json")
+            echo "Partie $partie/$sur - réponse (HTTP $status) :"
+            cat /tmp/reponse.json
+            echo
+            if [ "$status" -ne 200 ]; then
+              echo "::error::Sauvegarde échouée, partie $partie/$sur (HTTP $status)"
+              echec=1
+            fi
+          done
+          exit $echec
