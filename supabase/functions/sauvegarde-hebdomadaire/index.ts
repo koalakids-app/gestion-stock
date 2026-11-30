@@ -257,7 +257,9 @@ Deno.serve(async (req) => {
     await client.send({
       from: user,
       to: destinataires,
-      subject: `Sauvegarde Koala Kids - ${date}${suffixe}`,
+      // Objet identique pour toutes les parties : Gmail les regroupe en une seule conversation.
+      // Le détail de la partie est dans le corps du mail et le nom de la pièce jointe.
+      subject: `Sauvegarde Koala Kids - ${date}`,
       content: 'Ce message necessite un client de messagerie compatible HTML.',
       html,
       attachments: [
