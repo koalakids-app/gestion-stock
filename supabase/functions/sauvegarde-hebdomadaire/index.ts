@@ -118,6 +118,11 @@ const TABLES = [
   'recrutement_candidats', 'recrutement_documents', 'recrutement_envois',
 ];
 
+// Tables trop lourdes pour partager un appel avec d'autres (HTTP 546 « CPU Time exceeded ») :
+// elles sont sauvegardées à part, par tranches de lignes (?table=presences&de=0&a=10000), et
+// exclues des parties ordinaires (?partie=N&sur=M).
+const LOURDES = ['presences', 'documents_reponses'];
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -129,14 +134,19 @@ const sb = createClient(
 
 // Récupère toutes les lignes d'une table, par pages de 1000 (limite par
 // défaut de PostgREST), pour ne rien tronquer même si une table grossit.
-async function dumpTable(table: string): Promise<unknown[]> {
+// Avec de/a : seulement les lignes [de, a[ , dans l'ordre de `id` (ordre stable d'un appel à l'autre).
+async function dumpTable(table: string, de = 0, a = Infinity): Promise<unknown[]> {
   const rows: unknown[] = [];
   const page = 1000;
-  for (let from = 0; ; from += page) {
-    const { data, error } = await sb.from(table).select('*').range(from, from + page - 1);
+  const tranche = de > 0 || a !== Infinity;
+  for (let from = de; from < a; from += page) {
+    const fin = Math.min(from + page, a) - 1;
+    let q = sb.from(table).select('*');
+    if (tranche) q = q.order('id', { ascending: true });
+    const { data, error } = await q.range(from, fin);
     if (error) throw new Error(`${table}: ${error.message}`);
     rows.push(...(data ?? []));
-    if (!data || data.length < page) break;
+    if (!data || data.length < fin - from + 1) break;
   }
   return rows;
 }
@@ -183,15 +193,24 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const sur = Math.min(Math.max(parseInt(url.searchParams.get('sur') || '1', 10) || 1, 1), 20);
   const partie = Math.min(Math.max(parseInt(url.searchParams.get('partie') || '1', 10) || 1, 1), sur);
-  const tablesDeLAppel = TABLES.filter((_, i) => i % sur === partie - 1);
-  const suffixe = sur > 1 ? ` (partie ${partie}/${sur})` : '';
+  // ?table=<lourde>&de=0&a=10000 : une tranche d'une table lourde (voir LOURDES).
+  const tableLourde = url.searchParams.get('table') || '';
+  if (tableLourde && !LOURDES.includes(tableLourde)) return json({ erreur: 'Table non prévue' }, 400);
+  const de = Math.max(parseInt(url.searchParams.get('de') || '0', 10) || 0, 0);
+  const a = Math.max(parseInt(url.searchParams.get('a') || '', 10) || Infinity, de + 1);
+  const legeres = TABLES.filter((t) => !LOURDES.includes(t));
+  const tablesDeLAppel = tableLourde ? [tableLourde] : legeres.filter((_, i) => i % sur === partie - 1);
+  const suffixe = tableLourde
+    ? ` (${tableLourde} ${de}-${a === Infinity ? 'fin' : a})`
+    : sur > 1 ? ` (partie ${partie}/${sur})` : '';
+  const nomPartie = tableLourde ? `-${tableLourde}-${de}` : sur > 1 ? `-p${partie}sur${sur}` : '';
 
   const dump: Record<string, unknown[]> = {};
   const erreurs: string[] = [];
 
   for (const table of tablesDeLAppel) {
     try {
-      dump[table] = await dumpTable(table);
+      dump[table] = tableLourde ? await dumpTable(table, de, a) : await dumpTable(table);
     } catch (e) {
       // Une table absente ou en erreur ne doit pas empêcher la sauvegarde
       // du reste — on la signale et on continue.
@@ -242,7 +261,7 @@ Deno.serve(async (req) => {
       content: 'Ce message necessite un client de messagerie compatible HTML.',
       html,
       attachments: [
-        { filename: `sauvegarde-koalakids-${date}${sur > 1 ? `-p${partie}sur${sur}` : ''}.json.gz${chiffree ? '.enc' : ''}`, content: attachmentB64, encoding: 'base64' },
+        { filename: `sauvegarde-koalakids-${date}${nomPartie}.json.gz${chiffree ? '.enc' : ''}`, content: attachmentB64, encoding: 'base64' },
       ],
     });
   } catch (mailErr) {
@@ -255,5 +274,5 @@ Deno.serve(async (req) => {
     try { await client.close(); } catch { /* connexion jamais ouverte */ }
   }
 
-  return json({ ok: true, partie, sur, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(attachmentB64.length * 0.75 / 1024), erreurs }, 200);
+  return json({ ok: true, partie, sur, table: tableLourde || undefined, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(attachmentB64.length * 0.75 / 1024), erreurs }, 200);
 });
