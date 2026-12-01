@@ -147,15 +147,21 @@ function propositionToRow(p) {
   };
 }
 async function savePropositionDB(p, isNew) {
-  if (IS_LOCAL) return;
+  if (IS_LOCAL) return true;
   try {
     const row = propositionToRow(p);
     if (isNew) await sbInsert('univers', row);
-    else await sbUpdate('univers', p.id, row);
+    else {
+      const maj = await sbUpdate('univers', p.id, row);
+      // PATCH sans ligne touchée (droits ou id inconnu) répond 200 avec [] : on le signale
+      if (Array.isArray(maj) && maj.length === 0) throw new Error('aucune ligne modifiée (droits insuffisants ?)');
+    }
     setSaved();
+    return true;
   } catch(e) {
     console.error('[Supabase] Proposition save:', e);
-    showNotif('⚠ Erreur Supabase : ' + e.message);
+    showNotif('⚠ Proposition NON enregistrée : ' + e.message);
+    return false;
   }
 }
 async function deletePropositionDB(id) {
@@ -565,7 +571,13 @@ async function saveProposition() {
   const nom = document.getElementById('p-nom').value.trim();
   if (!nom) { showNotif('⚠ Nom obligatoire'); return; }
 
-  const propositionId = editingPropositionId || Date.now();
+  // La colonne univers.id est un uuid : un nombre (Date.now()) était refusé par la base
+  // et la proposition n'existait plus qu'en cache local (disparue au rechargement).
+  const propositionId = editingPropositionId || (window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+      }));
 
   const hasLocal = _propositionPhotos.some(p => p.local);
   if (hasLocal) showNotif('📤 Envoi des photos…');
@@ -593,14 +605,18 @@ async function saveProposition() {
   if (editingPropositionId) {
     const idx = PROPOSITIONS.findIndex(p => p.id === editingPropositionId);
     if (idx >= 0) {
-      PROPOSITIONS[idx] = { ...PROPOSITIONS[idx], ...data };
-      if (!IS_LOCAL) await savePropositionDB(PROPOSITIONS[idx], false).catch(e => console.warn(e));
+      const avant = PROPOSITIONS[idx];
+      PROPOSITIONS[idx] = { ...avant, ...data };
+      if (!IS_LOCAL && !(await savePropositionDB(PROPOSITIONS[idx], false))) {
+        PROPOSITIONS[idx] = avant;   // échec : on garde la fenêtre ouverte, rien n'est perdu
+        return;
+      }
     }
     showNotif('✅ Proposition mise à jour');
   } else {
     const newP = { id: propositionId, ...data };
+    if (!IS_LOCAL && !(await savePropositionDB(newP, true))) return;   // message d'erreur déjà affiché
     PROPOSITIONS.unshift(newP);
-    if (!IS_LOCAL) await savePropositionDB(newP, true).catch(e => console.warn(e));
     showNotif('✨ Proposition créée !');
   }
   saveData();
