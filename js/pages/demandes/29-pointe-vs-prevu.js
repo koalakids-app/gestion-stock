@@ -3,7 +3,9 @@
 // Panneau sous la grille du planning équipe (bouton « Pointé / prévu »). Pour chaque personne et
 // chaque jour de la semaine affichée : heures prévues (lignes de planning_equipe de type présence,
 // heures supplémentaires comprises) contre heures pointées (paires arrivée → départ de la table
-// pointages, par employe_id ou salarie_id). Informatif : jamais de blocage, pas de SQL.
+// pointages, par employe_id ou salarie_id). Informatif : jamais de blocage. Seule exception : le compte listé dans
+// pointages_correcteurs peut corriger un oubli d'une case (ptpCorriger, RPC kk_pointage_collab_*, sql/pointages_collaborateurs_correction.sql) ;
+// un mois validé par signature est verrouillé (heures_validations_mensuelles).
 // Préfixe ptp ; réservé aux comptes qui peuvent modifier le planning de la crèche affichée.
 let _ptpOuvert=false;
 const PTP_TOLERANCE=10;   // minutes d'écart acceptées sans signalement
@@ -57,7 +59,7 @@ async function ptpRendre(){
 
   const debut=new Date(semaine+'T00:00:00'),fin=new Date(debut);fin.setDate(fin.getDate()+7);
   const jours=Array.from({length:5},(_,i)=>{const d=new Date(debut);d.setDate(d.getDate()+i);return ipDateToLocalISO(d);});
-  const{data,error}=await sb.from('pointages').select('employe_id,salarie_id,action,horodatage')
+  const{data,error}=await sb.from('pointages').select('id,employe_id,salarie_id,action,horodatage,source')
     .eq('creche_id',crecheId).or('employe_id.not.is.null,salarie_id.not.is.null')
     .gte('horodatage',debut.toISOString()).lt('horodatage',fin.toISOString())
     .order('horodatage',{ascending:true});
@@ -65,6 +67,9 @@ async function ptpRendre(){
   if(error){box.innerHTML='<div style="padding:1rem;color:var(--red);font-size:12px">Pointages indisponibles : '+escHtml(error.message)+'</div>';return;}
 
   const rows=await peLoad(crecheId,semaine);
+  const peutCorr=await ptpPeutCorriger();
+  const verrous=peutCorr?await ptpChargerVerrous(crecheId,jours):new Set();
+  if(_peCurCrecheId!==crecheId||_peCurSemaine!==semaine||!_ptpOuvert)return;
   const parCle={};
   (data||[]).forEach(p=>{const k=p.employe_id?'e:'+p.employe_id:'s:'+p.salarie_id;(parCle[k]=parCle[k]||[]).push(p);});
 
@@ -82,7 +87,7 @@ async function ptpRendre(){
 
   const auj=ipDateToLocalISO(new Date()),maintenant=new Date();
   let totalPointe=0,totalPrevu=0,nbEcarts=0;
-  const lignes=personnes.map(pers=>{
+  const lignes=personnes.map((pers,pi)=>{
     const evs=[];pers.cles.forEach(k=>{(parCle[k]||[]).forEach(e=>evs.push(e));});
     evs.sort((a,b)=>new Date(a.horodatage)-new Date(b.horodatage));
     let sPointe=0,sPrevu=0;
@@ -133,6 +138,8 @@ async function ptpRendre(){
       return'<td title="'+escHtml(titre)+'" style="padding:6px;border-bottom:1px solid var(--border);text-align:center;font-size:11.5px;background:'+fond+'"><div style="font-weight:700;color:'+couleur+'">'+ligne1+'</div><div style="font-size:10.5px;color:'+couleur+'">'+ligne2+'</div></td>';
     });
     totalPointe+=sPointe;totalPrevu+=sPrevu;
+    // Compte autorisé : chaque case (jour écoulé ou en cours) ouvre la correction
+    if(peutCorr)cells.forEach((c,i)=>{if(jours[i]<=auj)cells[i]=c.replace(/^<td/,'<td data-ptp="'+pi+','+i+'"');});
     const ecartS=sPointe-sPrevu;
     const col=Math.abs(ecartS)<=PTP_TOLERANCE?'var(--green,#2E7D32)':Math.abs(ecartS)<=PTP_ALERTE?'var(--orange-dark,#C95F0A)':'var(--red,#C62828)';
     return'<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);font-weight:700;white-space:nowrap">'+escHtml(pers.prenom)+(pers.horsPlanning?' <span style="font-weight:400;font-size:10px;color:var(--orange-dark,#C95F0A)">hors planning</span>':'')+'</td>'
@@ -152,12 +159,113 @@ async function ptpRendre(){
     html+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px"><thead><tr><th style="padding:6px 8px;text-align:left;background:#fafafa;border-bottom:2px solid var(--border)">Personne</th>'
       +jours.map((j,i)=>'<th style="padding:6px;text-align:center;background:#fafafa;border-bottom:2px solid var(--border)">'+DAYS[i]+'<br><span style="font-size:10px;font-weight:400;opacity:.7">'+fmt(j)+'</span></th>').join('')
       +'<th style="padding:6px 8px;text-align:center;background:#fafafa;border-bottom:2px solid var(--border)">Semaine</th></tr></thead><tbody>'+lignes.join('')+'</tbody></table></div>'
-      +'<div style="padding:8px 12px;font-size:10.5px;color:var(--muted)">Prévu = horaires du planning équipe (heures supplémentaires comprises, pauses déduites). Pointé = arrivées / départs de la tablette. Tolérance '+PTP_TOLERANCE+' min ; rouge au-delà de '+PTP_ALERTE+' min. Les jours à venir et le jour en cours ne comptent pas dans le total. Indicatif : un oubli de pointage se corrige dans la fiche du collaborateur.</div>';
+      +'<div style="padding:8px 12px;font-size:10.5px;color:var(--muted)">Prévu = horaires du planning équipe (heures supplémentaires comprises, pauses déduites). Pointé = arrivées / départs de la tablette. Tolérance '+PTP_TOLERANCE+' min ; rouge au-delà de '+PTP_ALERTE+' min. Les jours à venir et le jour en cours ne comptent pas dans le total. Indicatif'+(peutCorr?' ; cliquer sur une case pour corriger un oubli de pointage (un mois validé par signature est verrouillé).':' : la correction d\'un oubli de pointage est réservée à un compte autorisé.')+'</div>';
   }
+  if(peutCorr)html='<style>#pe-ptp-wrap td[data-ptp]{cursor:pointer}#pe-ptp-wrap td[data-ptp]:hover{outline:2px solid #b9b3ec;outline-offset:-2px}</style>'+html;
   box.innerHTML=html;
+  _ptpCtx=peutCorr?{crecheId,jours,personnes,parCle,verrous,auj}:null;
+  box.onclick=peutCorr?function(ev){const td=ev.target.closest&&ev.target.closest('td[data-ptp]');if(!td)return;const[a,b]=td.dataset.ptp.split(',').map(Number);ptpCorriger(a,b);}:null;
   _ptpDernier={personnes:personnes.map(p=>p.prenom),html};
 }
 let _ptpDernier=null;
+let _ptpCtx=null;
+let _ptpAutorise=null;
+
+// ── CORRECTION D'UN OUBLI DE POINTAGE (compte autorisé seulement) ──
+// Le droit est vérifié par la base (kk_peut_corriger_pointages) : ici on ne fait qu'afficher ou non les cases cliquables.
+async function ptpPeutCorriger(){
+  if(_ptpAutorise!==null)return _ptpAutorise;
+  try{const{data,error}=await sb.rpc('kk_peut_corriger_pointages');_ptpAutorise=!error&&data===true;}
+  catch(e){_ptpAutorise=false;}
+  return _ptpAutorise;
+}
+// Mois déjà validés par signature : clés 'e:<id>|AAAA-M' / 's:<id>|AAAA-M'
+async function ptpChargerVerrous(crecheId,jours){
+  const set=new Set();
+  try{
+    const annees=[...new Set(jours.map(j=>Number(j.slice(0,4))))];
+    const{data}=await sb.from('heures_validations_mensuelles').select('employe_id,referent_id,annee,mois')
+      .eq('creche_id',crecheId).in('annee',annees);
+    (data||[]).forEach(v=>set.add((v.employe_id?'e:'+v.employe_id:'s:'+v.referent_id)+'|'+v.annee+'-'+v.mois));
+  }catch(e){console.warn('[ptp] verrous',e);}
+  return set;
+}
+function ptpVerrouille(cle,jour){return !!_ptpCtx&&_ptpCtx.verrous.has(cle+'|'+Number(jour.slice(0,4))+'-'+Number(jour.slice(5,7)));}
+function ptpLibelleCle(k){return k[0]==='e'?'Fiche collaborateur/trice':'Compte référent·e';}
+
+function ptpCorriger(pi,ji){
+  const c=_ptpCtx;if(!c)return;
+  const pers=c.personnes[pi],jour=c.jours[ji];if(!pers)return;
+  const cles=[...pers.cles];
+  const evs=[];cles.forEach(k=>(c.parCle[k]||[]).forEach(e=>{if(ipDateToLocalISO(new Date(e.horodatage))===jour)evs.push(e);}));
+  evs.sort((a,b)=>new Date(a.horodatage)-new Date(b.horodatage));
+  const libres=cles.filter(k=>!ptpVerrouille(k,jour));
+  const verrou=cles.length&&!libres.length;
+  const dernier=evs[evs.length-1];
+  const actionDef=dernier&&dernier.action==='arrivee'?'depart':'arrivee';
+  const jourTxt=new Date(jour+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const liste=evs.length?evs.map(e=>{
+    const corr=e.source==='correction';
+    return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px">'
+      +'<b style="min-width:52px">'+ptpHeure(new Date(e.horodatage))+'</b>'
+      +'<span>'+(e.action==='arrivee'?'Arrivée':'Départ')+'</span>'
+      +(corr?'<span style="font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;background:#fbd9bd;color:#7a3d0c">correction</span>':'')
+      +(corr&&!verrou?'<a href="#" style="margin-left:auto;color:#a32d2d;font-weight:600;font-size:12px" onclick="ptpSupprimerCorrection(\''+e.id+'\');return false;">Supprimer</a>':'')
+      +'</div>';
+  }).join(''):'<div style="font-size:12.5px;color:var(--muted)">Aucun pointage ce jour-là.</div>';
+  const formulaire=verrou
+    ?'<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#f1f0f7;color:#5b5775;font-size:12.5px"><i class="ti ti-lock"></i> Ce mois est déjà validé par signature : les pointages sont verrouillés.</div>'
+    :'<div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--koala)">Ajouter un pointage oublié</div>'
+      +(libres.length>1?'<div class="fg"><label class="flabel">Pour</label><select class="finput" id="ptp-cle">'+libres.map(k=>'<option value="'+k+'">'+ptpLibelleCle(k)+'</option>').join('')+'</select></div>':'<input type="hidden" id="ptp-cle" value="'+(libres[0]||'')+'">')
+      +'<div style="display:flex;gap:8px"><div class="fg" style="flex:1"><label class="flabel">Pointage</label><select class="finput" id="ptp-action"><option value="arrivee"'+(actionDef==='arrivee'?' selected':'')+'>Arrivée</option><option value="depart"'+(actionDef==='depart'?' selected':'')+'>Départ</option></select></div>'
+      +'<div class="fg" style="flex:1"><label class="flabel">Heure réelle</label><input type="time" class="finput" id="ptp-heure"></div></div>'
+      +'<div class="fg"><label class="flabel">Motif (obligatoire)</label><input type="text" class="finput" id="ptp-motif" maxlength="200" placeholder="Ex. oubli de pointer le départ, confirmé par la personne"></div>'
+      +'<div style="font-size:11.5px;color:var(--muted)">Ajouté aux pointages, marqué « correction », avec votre nom et le motif (journal conservé).</div>'
+      +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn-cancel" onclick="closeModal(\'modal-ptp-wrap\')">Annuler</button><button class="btn-primary" onclick="ptpEnregistrer('+pi+','+ji+')"><i class="ti ti-check"></i> Enregistrer</button></div>';
+  let ov=document.getElementById('modal-ptp-wrap');
+  if(!ov){
+    ov=document.createElement('div');ov.className='overlay';ov.id='modal-ptp-wrap';
+    ov.onclick=function(ev){if(ev.target===ov)closeModal('modal-ptp-wrap');};
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML='<div class="modal" style="max-width:420px;width:100%">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem"><h3 style="font-size:15px;color:var(--koala);margin:0"><i class="ti ti-clock-edit"></i> Corriger un pointage</h3><button class="btn-cancel" onclick="closeModal(\'modal-ptp-wrap\')" style="padding:4px 8px"><i class="ti ti-x"></i></button></div>'
+    +'<div style="font-size:13px;margin-bottom:8px"><b>'+escHtml(pers.prenom)+'</b>, '+escHtml(jourTxt)+'</div>'
+    +liste+formulaire+'</div>';
+  ov.classList.add('open');
+}
+
+async function ptpEnregistrer(pi,ji){
+  const c=_ptpCtx;if(!c)return;
+  const jour=c.jours[ji];
+  const cle=(document.getElementById('ptp-cle')||{}).value||'';
+  const action=document.getElementById('ptp-action').value;
+  const heure=document.getElementById('ptp-heure').value;
+  const motif=(document.getElementById('ptp-motif').value||'').trim();
+  if(!cle){showBanner('Aucune fiche à corriger.','error');return;}
+  if(!heure){showBanner('Renseignez l\'heure réelle.','error');return;}
+  if(motif.length<3){showBanner('Le motif est obligatoire.','error');return;}
+  const quand=new Date(jour+'T'+heure+':00');
+  if(quand>new Date()){showBanner('Cette heure est dans le futur.','error');return;}
+  const{error}=await sb.rpc('kk_pointage_collab_ajouter',{
+    p_employe:cle[0]==='e'?cle.slice(2):null,p_referent:cle[0]==='s'?cle.slice(2):null,
+    p_action:action,p_horodatage:quand.toISOString(),p_motif:motif});
+  if(error){showBanner('Correction refusée : '+(error.message||'erreur'),'error');return;}
+  closeModal('modal-ptp-wrap');
+  showBanner('Pointage corrigé');
+  ptpRendre();
+}
+
+async function ptpSupprimerCorrection(id){
+  const motif=prompt('Motif de la suppression de cette correction ?');
+  if(motif===null)return;
+  if(motif.trim().length<3){showBanner('Le motif est obligatoire.','error');return;}
+  const{error}=await sb.rpc('kk_pointage_collab_supprimer',{p_id:id,p_motif:motif.trim()});
+  if(error){showBanner('Suppression refusée : '+(error.message||'erreur'),'error');return;}
+  closeModal('modal-ptp-wrap');
+  showBanner('Correction supprimée');
+  ptpRendre();
+}
 
 // Export CSV de ce qui est affiché (lit le tableau rendu : une ligne par personne, une colonne par jour)
 function ptpCsv(){
