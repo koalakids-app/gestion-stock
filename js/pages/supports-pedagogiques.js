@@ -51,6 +51,29 @@ async function spCharger(){
   const v=await sb.from('supports_vus').select('support_id,notes').eq('user_id',SP.user.id);
   SP.vus={};
   (v.data||[]).forEach(r=>{SP.vus[r.support_id]=r;});
+  /* Nombre de consultations par support (direction seule, anonyme ; sans la table, rien ne s'affiche). */
+  SP.conso={};
+  if(SP.direction){
+    const c=await sb.from('supports_consultations').select('support_id,nb');
+    (c.data||[]).forEach(r=>{SP.conso[r.support_id]=(SP.conso[r.support_id]||0)+r.nb;});
+  }
+}
+/* Compte une ouverture (une fois par support et par session de navigation, sans identité). */
+function spCompterConsultation(id){
+  try{
+    const k='kk_sp_conso_'+id;
+    if(sessionStorage.getItem(k))return;
+    sessionStorage.setItem(k,'1');
+  }catch(e){}
+  Promise.resolve(sb.rpc('kk_support_consulte',{p_support:id})).then(r=>{
+    if(!r||r.error)return;
+    if(SP.direction){SP.conso[id]=(SP.conso[id]||0)+1;spDessiner();}
+  }).catch(()=>{});
+}
+function spBadgeConso(id){
+  if(!SP.direction||!SP.conso)return '';
+  const n=SP.conso[id]||0;
+  return '<span class="tag" title="Nombre de consultations (anonyme)">👁 '+n+'</span>';
 }
 
 /* ---------- Affichage ---------- */
@@ -117,7 +140,7 @@ function spDessiner(){
     const t=spThemeDe(s);
     return '<div class="c" data-id="'+esc(s.id)+'" tabindex="0">'+spVignette(s,i)+
       '<div class="b"><h4>'+esc(s.titre)+'</h4>'+(s.description?'<p>'+esc(s.description)+'</p>':'')+
-      '<div class="m"><span class="tag">'+esc(t.icone)+' '+esc(t.nom)+'</span>'+(s.a_voir?'<span class="tag">🎓 À voir</span>':'')+(s.famille?'<span class="tag">👪 Familles</span>':'')+(SP.vus[s.id]?'<span class="vu">✓ Vu</span>':'')+'</div></div></div>';
+      '<div class="m"><span class="tag">'+esc(t.icone)+' '+esc(t.nom)+'</span>'+(s.a_voir?'<span class="tag">🎓 À voir</span>':'')+(s.famille?'<span class="tag">👪 Familles</span>':'')+spBadgeConso(s.id)+(SP.vus[s.id]?'<span class="vu">✓ Vu</span>':'')+'</div></div></div>';
   }).join('')||'<p class="vide">Aucun support ne correspond.</p>';
   $('grille').querySelectorAll('.c').forEach(e=>{
     e.onclick=()=>spOuvrir(e.dataset.id);
@@ -296,6 +319,7 @@ async function spOuvrir(id){
     (SP.gestion&&s.famille?'<div class="rangee"><button class="btn" id="f-prop">👪 Proposer à des familles</button></div>':'')+
     (SP.direction?'<div class="rangee"><button class="btn btn-sec" id="f-edit">Modifier</button><button class="btn btn-sec" id="f-prio">'+(s.a_voir?'Retirer du parcours':'Ajouter au parcours')+'</button></div>':'')+'</div>';
   $('modal').classList.add('on');
+  spCompterConsultation(id);
   if(liseuse)spOuvrirLiseuse(s,liseuse,$('f-lect'));
   $('f-x').onclick=spFermer;
   $('f-vu').onclick=()=>spMarquerVu(id,!SP.vus[id]);
