@@ -34,6 +34,13 @@
         '<p><strong>Directrice ou référente aussi collaboratrice</strong> : si son adresse a déjà un compte de direction ou de référente de votre organisation, « Créer le compte » relie simplement la fiche à ce compte (aucun e-mail, aucun nouveau mot de passe) ; elle se connecte avec son identifiant habituel et Mon espace s’ouvre alors en vue collaborateur (planning, heures supplémentaires).</p>' +
         '<p><strong>Départ d’un collaborateur</strong> : renseignez la « Date de fin » dans la fiche ; une fois cette date passée, « Archiver ce dossier » sort la fiche des listes actives (« Voir les archives » pour la retrouver) et <strong>bloque son compte de connexion</strong> (Mon espace et accès terrain). « Réactiver ce dossier » rétablit les deux.</p>'
     },
+    ludotheque: {
+      titre: 'Ludothèque',
+      html: '<p>Les <strong>propositions ludiques</strong> de l’équipe, trois onglets : <em>Propositions</em>, <em>Planning</em> et <em>Sous-catégories</em>.</p>' +
+        '<p><strong>Propositions</strong> : le champ de recherche en haut trouve une proposition par son nom, sa description, sa catégorie, sa crèche, ses conseils ou le nom d’un article du matériel (sans tenir compte des accents ; plusieurs mots = tous doivent y figurer). Il se combine avec les filtres de catégorie et de crèche. « ＋ Créer une proposition » ouvre la fiche : nom, catégorie, photos, <strong>matériel principal</strong> et <strong>enrichissement</strong> à cocher dans le stock de la crèche choisie, conseils de mise en scène.</p>' +
+        '<p><strong>Dans la fiche</strong> : chaque liste d’articles a son champ « Rechercher un article… » (matériel et consommables). Les articles déjà cochés le restent pendant la recherche.</p>' +
+        '<p><strong>Planning</strong> : placez les propositions dans une semaine du lundi au vendredi, 4 par jour au maximum (glisser-déposer, ou clic sur un emplacement vide). La semaine reste un brouillon visible de votre crèche jusqu’à « Partager à l’équipe » ; une modification après partage est signalée et peut être partagée à nouveau.</p>'
+    },
     factures: {
       titre: 'Facturation',
       html: '<p>Trois onglets :</p><ul><li><strong>Le mois</strong> : les factures du mois en cours.</li><li><strong>Toutes les factures</strong> : l’historique complet.</li><li><strong>Impayés et relances</strong> : les factures à relancer.</li></ul>'
