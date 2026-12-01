@@ -76,6 +76,13 @@
       <div class="section-title">Propositions</div>
       <button class="btn btn-primary" onclick="openModal('proposition')">+ Créer une proposition</button>
     </div>
+    <div style="position:relative;margin-bottom:12px;max-width:420px">
+      <input type="search" id="proposition-search" placeholder="🔍 Rechercher une proposition (nom, matériel, catégorie…)" autocomplete="off"
+        oninput="rechercherPropositions(this.value)"
+        style="width:100%;padding:9px 34px 9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:inherit;box-sizing:border-box">
+      <button type="button" id="proposition-search-clear" onclick="effacerRecherchePropositions()" title="Effacer la recherche"
+        style="display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:16px;cursor:pointer;color:var(--ink3)">✕</button>
+    </div>
     <div style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px" id="proposition-cat-filters">
       <div class="filter-chip active" onclick="filterPropositions('all', this)">Tout</div>
       <div class="filter-chip" onclick="filterPropositions('Sensoriel', this)">👂 Sensoriel</div>

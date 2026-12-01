@@ -295,6 +295,24 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 
 // ─── PROPOSITIONS ─────────────────────────────────────────────────────────
 
+let propositionRecherche = '';
+// minuscules, sans accents, espaces simplifiés : recherche tolérante
+function kkNorm(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function rechercherPropositions(v) {
+  propositionRecherche = v || '';
+  const x = document.getElementById('proposition-search-clear');
+  if (x) x.style.display = propositionRecherche ? 'block' : 'none';
+  renderPropositions();
+}
+function effacerRecherchePropositions() {
+  const i = document.getElementById('proposition-search');
+  if (i) i.value = '';
+  rechercherPropositions('');
+  if (i) i.focus();
+}
+
 function renderPropositions() {
   const list = document.getElementById('proposition-list');
   if (!list) return;
@@ -309,8 +327,26 @@ function renderPropositions() {
     }
   }
 
+  const q = kkNorm(propositionRecherche);
+  if (q) {
+    const mots = q.split(' ').filter(Boolean);
+    data = data.filter(p => {
+      const ids = typeof p.articles === 'string' ? JSON.parse(p.articles||'[]') : (p.articles||[]);
+      const idsE = typeof p.articles_enrichissement === 'string' ? JSON.parse(p.articles_enrichissement||'[]') : (p.articles_enrichissement||[]);
+      const noms = ids.concat(idsE).map(id => (ARTICLES.find(a => a.id === id) || {}).nom || '').join(' ');
+      const texte = kkNorm([p.nom, p.desc, p.cat, p.creche, p.conseils, noms].join(' '));
+      return mots.every(m => texte.includes(m));
+    });
+  }
+
   if (data.length === 0) {
-    list.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--ink3)">
+    list.innerHTML = q
+      ? `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--ink3)">
+      <div style="font-size:48px;margin-bottom:12px">🔍</div>
+      <div style="font-weight:600;font-size:16px;margin-bottom:8px">Aucune proposition trouvée</div>
+      <div style="font-size:13px">Essayez un autre mot ou effacez la recherche</div>
+    </div>`
+      : `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--ink3)">
       <div style="font-size:48px;margin-bottom:12px">🧸</div>
       <div style="font-weight:600;font-size:16px;margin-bottom:8px">Aucune proposition créée</div>
       <div style="font-size:13px">Cliquez sur "+ Créer une proposition" pour commencer</div>
@@ -478,13 +514,13 @@ function _buildPickerHTML(creche, selectedIds, prefix) {
     const byCat = {};
     articles.forEach(a => { if (!byCat[a.cat]) byCat[a.cat] = []; byCat[a.cat].push(a); });
     return Object.entries(byCat).map(([cat, arts]) => `
-      <div style="background:var(--bg);padding:6px 12px;font-size:11px;font-weight:700;letter-spacing:0.5px;color:var(--ink3);text-transform:uppercase;position:sticky;top:0">
+      <div class="article-picker-cat-head" style="background:var(--bg);padding:6px 12px;font-size:11px;font-weight:700;letter-spacing:0.5px;color:var(--ink3);text-transform:uppercase">
         ${CAT_ICONS[cat]||'📦'} ${cat}
       </div>
       ${arts.map(a => {
         const nom = a.nom.replace(/\s*\([\d.,]+[\s€]*\)\s*/g,'').replace(/\s*\{.*?\}\s*/g,'').trim();
         const checked = selectedIds.includes(a.id) ? 'checked' : '';
-        return `<div class="article-picker-row" onclick="document.getElementById('${prefix}${a.id}').click()">
+        return `<div class="article-picker-row" data-q="${kkNorm(nom + ' ' + a.cat).replace(/"/g,'')}" onclick="document.getElementById('${prefix}${a.id}').click()">
           <input type="checkbox" id="${prefix}${a.id}" ${checked} onclick="event.stopPropagation()">
           <div class="article-picker-label">${nom}</div>
           <span class="article-picker-cat">${a.stock} en stock</span>
@@ -501,7 +537,13 @@ function _buildPickerHTML(creche, selectedIds, prefix) {
   const listCon = `${prefix}list-conso`;
 
   return `
-    <div style="display:flex;gap:0;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface)">
+    <div style="position:sticky;top:0;z-index:2;background:var(--surface)">
+    <div style="padding:6px 8px;border-bottom:1px solid var(--border)">
+      <input type="search" id="${prefix}search" placeholder="🔍 Rechercher un article…" autocomplete="off"
+        oninput="filtrerPicker('${prefix}')" onkeydown="if(event.key==='Enter')event.preventDefault()"
+        style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;box-sizing:border-box">
+    </div>
+    <div style="display:flex;gap:0;border-bottom:1px solid var(--border)">
       <button id="${tabMat}" onclick="switchPickerTab('${prefix}')"
         style="flex:1;padding:8px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid var(--accent);color:var(--accent)">
         🧸 Matériel (${materiel.length})
@@ -511,9 +553,38 @@ function _buildPickerHTML(creche, selectedIds, prefix) {
         🧴 Consommables (${conso.length})
       </button>
     </div>
+    </div>
     <div id="${listMat}">${buildList(materiel)}</div>
     <div id="${listCon}" style="display:none">${buildList(conso)}</div>
+    <div id="${prefix}vide" style="display:none;padding:12px;color:var(--ink3);font-size:13px">Aucun article ne correspond à la recherche</div>
   `;
+}
+// filtre les lignes du sélecteur (matériel + consommables) selon le texte saisi
+function filtrerPicker(prefix) {
+  const q = kkNorm((document.getElementById(`${prefix}search`) || {}).value);
+  const mots = q.split(' ').filter(Boolean);
+  const nb = {};
+  ['list-mat', 'list-conso'].forEach(k => {
+    const liste = document.getElementById(prefix + k);
+    if (!liste) return;
+    let n = 0, tete = null, teteN = 0;
+    const fermer = () => { if (tete) tete.style.display = teteN ? '' : 'none'; };
+    Array.from(liste.children).forEach(el => {
+      if (el.classList.contains('article-picker-cat-head')) { fermer(); tete = el; teteN = 0; return; }
+      if (!el.classList.contains('article-picker-row')) return;
+      const ok = mots.every(m => (el.dataset.q || '').includes(m));
+      el.style.display = ok ? '' : 'none';
+      if (ok) { n++; teteN++; }
+    });
+    fermer();
+    nb[k] = n;
+  });
+  const vide = document.getElementById(prefix + 'vide');
+  const courant = document.getElementById(`${prefix}list-mat`)?.style.display !== 'none' ? 'list-mat' : 'list-conso';
+  const autre = courant === 'list-mat' ? 'list-conso' : 'list-mat';
+  // si rien dans l'onglet affiché mais des résultats dans l'autre, on bascule
+  if (mots.length && !nb[courant] && nb[autre]) switchPickerTab(prefix, autre === 'list-mat' ? 'mat' : 'conso');
+  if (vide) vide.style.display = (mots.length && !nb['list-mat'] && !nb['list-conso']) ? 'block' : 'none';
 }
 function buildArticlePicker(creche, selectedIds = []) {
   const picker = document.getElementById('p-articles-picker');
