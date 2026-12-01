@@ -2550,6 +2550,10 @@
     <div class="fg" id="inc-type-libre-wrap" style="display:none"><label class="flabel">Précisez le type d'incident (repas MCM)</label><input class="finput" id="inc-type-libre" placeholder="Ex. plat non conforme au menu, allergène non signalé..."/></div>
     <div class="fg" id="inc-severity-wrap"><label class="flabel">Sévérité</label><select class="finput" id="inc-severity"><option value="info">ℹ️ Information</option><option value="leger">🟠 Léger</option><option value="grave">🔴 Grave / urgence médicale</option></select></div>
     <div class="fg"><label class="flabel">Description</label><textarea class="finput" id="inc-desc" rows="3" style="resize:vertical"></textarea></div>
+    <div class="fg"><label class="flabel">Pièces jointes (photo, bon de livraison, PDF…)</label>
+      <input type="file" id="inc-pj-input" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" onchange="incPJChoisir(event)" style="font-size:13px"/>
+      <div id="inc-pj-liste"></div>
+      <div style="font-size:11px;color:var(--text3,#888);margin-top:3px">5 fichiers maximum, 10&nbsp;Mo chacun. Pas de nom d'enfant sur une photo si ce n'est pas nécessaire.</div></div>
     <div class="fg"><label class="flabel">Actions menées</label><textarea class="finput" id="inc-actions" rows="2" style="resize:vertical"></textarea></div>
     <div class="fg"><label class="flabel">Déclarant</label><input class="finput" id="inc-reporter" placeholder="Prénom Nom"/></div>
     <div class="info-box warning"><i class="ti ti-alert-circle" style="font-size:15px"></i> En cas d'urgence médicale, appelez le 15 (SAMU) immédiatement.</div>
