@@ -1220,12 +1220,17 @@ async function saveFill(silent){
     creche_id:crecheId,
     enfant_id:enfantId,
     statut,
-    donnees,rempli_par:ME.id,
-    rempli_par_nom:PROF?PROF.name:null,
+    donnees,
     updated_at:new Date().toISOString()
   };
   let error;
   if(fillRep){
+    /* Modification : le créateur reste inchangé. Une direction qui ouvre ou corrige
+       un document rempli par quelqu'un d'autre n'en devient pas l'auteure
+       (rempli_par / rempli_par_nom ne sont écrits qu'à la création), et sa
+       crèche (null pour la direction) n'écrase pas celle du document, sans quoi
+       la référente de la crèche ne le retrouverait plus (RLS). */
+    if(!row.creche_id&&fillRep.creche_id)row.creche_id=fillRep.creche_id;
     /* .select('id') OBLIGATOIRE : un update refuse par la RLS ne leve pas
        d'erreur, il ne touche simplement aucune ligne et PostgREST repond 204.
        Sans cette clause, l'ecran affiche « enregistre » alors que rien n'a ete
@@ -1239,6 +1244,8 @@ async function saveFill(silent){
     }
   }
   else{
+    row.rempli_par=ME.id;
+    row.rempli_par_nom=PROF?PROF.name:null;
     const{data,error:ie}=await sb.from('documents_reponses').insert(row).select().maybeSingle();
     error=ie;
     if(data)fillRep=data;          /* evite les doublons aux enregistrements suivants */
