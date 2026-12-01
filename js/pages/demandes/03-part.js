@@ -789,10 +789,59 @@ function toggleIncTypeLibre(){const libre=document.getElementById('inc-type').va
 function setIncFilter(f,btn){activeIncFilter=f;document.querySelectorAll('#incident-filters .fchip').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderIncidents();}
 function setMcmIncFilter(f,btn){activeMcmIncFilter=f;document.querySelectorAll('#mcm-incident-filters .fchip').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderMcmIncidents();}
 function isIncRepas(i){return /^repas/i.test(i.type||'')||/^Repas MCM/i.test(i.type||'');}
+/* Pièces jointes d'un incident : bucket privé `incidents` (`<creche_id>/<fichier>`),
+   colonne `incidents.pieces_jointes` ([{path,name}]), `sql/incidents_pieces_jointes.sql`.
+   Les fichiers ne partent qu'à l'enregistrement ; ouverture par lien signé (2 min), journalisée. */
+let incPJ=[];
+const INC_PJ_MAX=5,INC_PJ_TAILLE=10*1024*1024;
+function incPJRendre(){
+  const el=document.getElementById('inc-pj-liste');if(!el)return;
+  el.innerHTML=incPJ.map((f,i)=>'<div style="display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px">📎 <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(f.name)+'</span><button type="button" class="btn-cancel" style="padding:0 6px" title="Retirer" onclick="incPJRetirer('+i+')">✕</button></div>').join('');
+}
+function incPJChoisir(ev){
+  const files=[...(ev.target.files||[])];ev.target.value='';
+  files.forEach(f=>{
+    if(incPJ.length>=INC_PJ_MAX){alert('Maximum '+INC_PJ_MAX+' fichiers par incident.');return;}
+    if(f.size>INC_PJ_TAILLE){alert('« '+f.name+' » dépasse 10 Mo.');return;}
+    incPJ.push(f);
+  });
+  incPJRendre();
+}
+function incPJRetirer(i){incPJ.splice(i,1);incPJRendre();}
+/* Envoie les fichiers choisis ; renvoie la liste [{path,name}] ou null si l'un échoue (rien n'est gardé). */
+async function incPJEnvoyer(crecheId){
+  const ok=[];
+  for(const f of incPJ){
+    const ext=(f.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+    const path=crecheId+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+(ext?'.'+ext:'');
+    const{error}=await sb.storage.from('incidents').upload(path,f,{contentType:f.type||undefined});
+    if(error){console.error('[incPJEnvoyer]',error);incPJSupprimer(ok);alert('Envoi de « '+f.name+' » impossible : '+(error.message||'erreur')+'. Incident non enregistré.');return null;}
+    ok.push({path:path,name:f.name});
+  }
+  return ok;
+}
+function incPJSupprimer(list){
+  const chemins=(Array.isArray(list)?list:[]).map(p=>p&&p.path).filter(Boolean);
+  if(chemins.length)Promise.resolve(sb.storage.from('incidents').remove(chemins)).catch(()=>{});
+}
+async function incPJOuvrir(id,idx){
+  const inc=cacheIncidents.find(x=>x.id===id);const p=inc&&Array.isArray(inc.pieces_jointes)?inc.pieces_jointes[idx]:null;
+  if(!p)return;
+  const w=window.open('','_blank');
+  const{data,error}=await sb.storage.from('incidents').createSignedUrl(p.path,120);
+  if(error||!data){if(w)w.close();alert('Ouverture impossible.');return;}
+  if(typeof kkJournaliserAcces==='function')kkJournaliserAcces('incidents',p.path,{entite_type:'incident',entite_id:id,libelle:p.name});
+  if(w)w.location.href=data.signedUrl;else window.location.href=data.signedUrl;
+}
+function incPJHtml(i){
+  const l=Array.isArray(i.pieces_jointes)?i.pieces_jointes:[];
+  if(!l.length)return'';
+  return'<div style="margin-top:6px;display:flex;flex-direction:column;gap:3px">'+l.map((p,k)=>'<a href="#" onclick="incPJOuvrir(\''+i.id+'\','+k+');return false" style="font-size:12px;color:var(--koala);text-decoration:none;display:inline-flex;align-items:center;gap:4px"><i class="ti ti-paperclip"></i> '+escHtml(p.name||'Pièce jointe')+'</a>').join('')+'</div>';
+}
 function incidentCardHtml(i,showSev){
   const creche=cacheCreches.find(c=>c.id===i.creche_id);
   const si={grave:'🔴',leger:'🟠',info:'ℹ️'};
-  return'<div class="incident-card '+i.severity+'">'+(showSev?'<div style="font-size:22px;flex-shrink:0">'+si[i.severity]+'</div>':'')+'<div class="inc-meta"><div class="inc-child"><i class="ti ti-user" style="font-size:11px"></i> '+(i.child_name||'Enfant non précisé')+(creche?' — '+creche.name:'')+'</div><div class="inc-title">'+(INC_TYPE_LABELS[i.type]||i.type||'')+' · '+(i.incident_date||'')+' '+(i.incident_time?'à '+i.incident_time:'')+'</div><div class="inc-body" style="margin-top:4px">'+(i.description||'—')+'</div>'+(i.actions?'<div style="margin-top:6px;font-size:12px;color:var(--green);background:var(--green-light);border-radius:6px;padding:4px 8px"><strong>Actions :</strong> '+i.actions+'</div>':'')+'<div class="inc-foot">'+(showSev?'<span class="badge" style="background:'+(i.severity==='grave'?'var(--red-light)':i.severity==='leger'?'var(--orange-light)':'var(--blue-light)')+';color:'+(i.severity==='grave'?'#c0392b':i.severity==='leger'?'var(--orange-dark)':'var(--blue)')+'">'+({grave:'Grave',leger:'Léger',info:'Information'}[i.severity]||i.severity)+'</span>':'')+(i.reporter?'<span class="meta-txt">'+i.reporter+'</span>':'')+(i.treated?'<span class="badge b-traite">✅ Traité</span>':'<span class="badge b-attente">⏳ En cours</span>')+'</div></div><div class="dactions"><button class="ibtn" onclick="toggleIncident(\''+i.id+'\','+i.treated+')"><i class="ti ti-'+(i.treated?'rotate-clockwise':'check')+'"></i></button>'+(isDirection?'<button class="ibtn del" onclick="deleteIncident(\''+i.id+'\')"><i class="ti ti-trash"></i></button>':'')+'</div></div>';
+  return'<div class="incident-card '+i.severity+'">'+(showSev?'<div style="font-size:22px;flex-shrink:0">'+si[i.severity]+'</div>':'')+'<div class="inc-meta"><div class="inc-child"><i class="ti ti-user" style="font-size:11px"></i> '+(i.child_name||'Enfant non précisé')+(creche?' — '+creche.name:'')+'</div><div class="inc-title">'+(INC_TYPE_LABELS[i.type]||i.type||'')+' · '+(i.incident_date||'')+' '+(i.incident_time?'à '+i.incident_time:'')+'</div><div class="inc-body" style="margin-top:4px">'+(i.description||'—')+'</div>'+incPJHtml(i)+(i.actions?'<div style="margin-top:6px;font-size:12px;color:var(--green);background:var(--green-light);border-radius:6px;padding:4px 8px"><strong>Actions :</strong> '+i.actions+'</div>':'')+'<div class="inc-foot">'+(showSev?'<span class="badge" style="background:'+(i.severity==='grave'?'var(--red-light)':i.severity==='leger'?'var(--orange-light)':'var(--blue-light)')+';color:'+(i.severity==='grave'?'#c0392b':i.severity==='leger'?'var(--orange-dark)':'var(--blue)')+'">'+({grave:'Grave',leger:'Léger',info:'Information'}[i.severity]||i.severity)+'</span>':'')+(i.reporter?'<span class="meta-txt">'+i.reporter+'</span>':'')+(i.treated?'<span class="badge b-traite">✅ Traité</span>':'<span class="badge b-attente">⏳ En cours</span>')+'</div></div><div class="dactions"><button class="ibtn" onclick="toggleIncident(\''+i.id+'\','+i.treated+')"><i class="ti ti-'+(i.treated?'rotate-clockwise':'check')+'"></i></button>'+(isDirection?'<button class="ibtn del" onclick="deleteIncident(\''+i.id+'\')"><i class="ti ti-trash"></i></button>':'')+'</div></div>';
 }
 function renderIncidents(){
   const list=document.getElementById('incidents-list');
@@ -823,6 +872,7 @@ function openIncidentModal(cat){
   document.getElementById('inc-creche').innerHTML='<option value="">-- Choisir --</option>'+cacheCreches.map(c=>'<option value="'+c.id+'"'+((!isDirection&&c.id===currentProfile?.creche_id)?' selected':'')+'>'+c.name+'</option>').join('');
   document.getElementById('inc-date').value=todayStr();document.getElementById('inc-time').value=new Date().toTimeString().slice(0,5);
   ['inc-child','inc-desc','inc-actions','inc-reporter','inc-type-libre'].forEach(id=>document.getElementById(id).value='');
+  incPJ=[];incPJRendre();
   const isRepas=incModalCategory==='repas';
   document.getElementById('inc-type').innerHTML=incTypeOptionsHtml(incModalCategory);
   document.getElementById('inc-type').value=isRepas?'repas_corps_etranger':'comportement';
@@ -830,13 +880,13 @@ function openIncidentModal(cat){
   toggleIncTypeLibre();
   document.getElementById('modal-incident-wrap').classList.add('open');
 }
-async function saveIncident(){const desc=document.getElementById('inc-desc').value.trim();if(!desc){alert('Description requise.');return;}let type=document.getElementById('inc-type').value;if(type==='repas_libre'){const libre=document.getElementById('inc-type-libre').value.trim();if(!libre){alert('Précisez le type d\'incident repas MCM.');return;}type='Repas MCM – '+libre;}const severity=incModalCategory==='repas'?'info':document.getElementById('inc-severity').value;const row={creche_id:document.getElementById('inc-creche').value,child_name:document.getElementById('inc-child').value.trim(),incident_date:document.getElementById('inc-date').value,incident_time:document.getElementById('inc-time').value||null,type:type,severity:severity,description:desc,actions:document.getElementById('inc-actions').value.trim(),reporter:document.getElementById('inc-reporter').value.trim(),treated:false};const saved=await dbInsert('incidents',row);if(saved){cacheIncidents.unshift(saved);updateBadges();
+async function saveIncident(){const desc=document.getElementById('inc-desc').value.trim();if(!desc){alert('Description requise.');return;}let type=document.getElementById('inc-type').value;if(type==='repas_libre'){const libre=document.getElementById('inc-type-libre').value.trim();if(!libre){alert('Précisez le type d\'incident repas MCM.');return;}type='Repas MCM – '+libre;}const severity=incModalCategory==='repas'?'info':document.getElementById('inc-severity').value;const row={creche_id:document.getElementById('inc-creche').value,child_name:document.getElementById('inc-child').value.trim(),incident_date:document.getElementById('inc-date').value,incident_time:document.getElementById('inc-time').value||null,type:type,severity:severity,description:desc,actions:document.getElementById('inc-actions').value.trim(),reporter:document.getElementById('inc-reporter').value.trim(),treated:false};if(!row.creche_id&&incPJ.length){alert('Choisissez la crèche avant de joindre des fichiers.');return;}const btnInc=document.querySelector('#modal-incident-wrap .btn-primary');if(btnInc)btnInc.disabled=true;const pj=await incPJEnvoyer(row.creche_id);if(pj===null){if(btnInc)btnInc.disabled=false;return;}if(pj.length)row.pieces_jointes=pj;const saved=await dbInsert('incidents',row);if(btnInc)btnInc.disabled=false;if(!saved&&pj.length)incPJSupprimer(pj);if(saved){cacheIncidents.unshift(saved);updateBadges();
 /* Alerte immediate a la direction et a la referente si l'incident est grave.
    Aucun nom d'enfant ni detail n'est transmis par courriel (cf. notify-infirmerie). */
 if(saved.severity==='grave'){callFn('notify-infirmerie',{creche_id:saved.creche_id,motif:'grave',date:saved.incident_date,heure:saved.incident_time,source:'incident'});showBanner('Incident enregistré. Direction et directeur/trice technique alertées.');}else showBanner('Incident enregistré.');
 closeModal('modal-incident-wrap');renderIncidents();renderMcmIncidents();}else showBanner('Erreur.','error');}
 async function toggleIncident(id,treated){const ok=await dbUpdate('incidents',id,{treated:!treated});if(ok){const i=cacheIncidents.find(x=>x.id===id);if(i)i.treated=!treated;updateBadges();renderIncidents();renderMcmIncidents();}}
-async function deleteIncident(id){if(!confirm('Supprimer ?'))return;await dbDelete('incidents',id);cacheIncidents=cacheIncidents.filter(i=>i.id!==id);updateBadges();renderIncidents();renderMcmIncidents();}
+async function deleteIncident(id){if(!confirm('Supprimer ?'))return;const _inc=cacheIncidents.find(i=>i.id===id);await dbDelete('incidents',id);if(_inc)incPJSupprimer(_inc.pieces_jointes);cacheIncidents=cacheIncidents.filter(i=>i.id!==id);updateBadges();renderIncidents();renderMcmIncidents();}
 
 // EVENEMENTS / RENDEZ-VOUS (CALENDRIER)
 const CAL_TYPE_INFO={

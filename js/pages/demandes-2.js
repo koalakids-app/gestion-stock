@@ -556,6 +556,7 @@ incidents: `
   <li>Renseignez la <strong>date</strong> exacte de l'incident</li>
   <li>Choisissez la <strong>gravité</strong> : 🔴 Grave, 🟠 Léger ou 🔵 Info</li>
   <li>Décrivez précisément l'incident et les <strong>actions menées</strong></li>
+  <li>Joignez si besoin des <strong>pièces jointes</strong> (photo du corps étranger, bon de livraison, PDF : 5 fichiers max, 10 Mo chacun) ; elles s'ouvrent d'un clic depuis la carte de l'incident</li>
   <li>Cliquez <strong>Enregistrer</strong></li>
 </ol>
 <div style="font-weight:700;font-size:14px;margin-bottom:10px">🔴 Niveaux de gravité</div>
