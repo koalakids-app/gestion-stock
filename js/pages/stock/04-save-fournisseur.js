@@ -234,7 +234,7 @@ function showPage(page, btn) {
   if (page === 'historique') { renderHistorique(); }
   if (page === 'couches') { renderCouches(); coucheChargerRecap(); }
   if (page === 'nettoyages') { renderNettoyages(); }
-  if (page === 'produits') { renderProduitsEntretien(); }
+  if (page === 'produits') { PDT_CHARGE = false; renderProduitsEntretien(); }
   if (page === 'inventaire') {
     switchInvTab(currentInvTab); // réaffiche le bon tableau
     renderStats();

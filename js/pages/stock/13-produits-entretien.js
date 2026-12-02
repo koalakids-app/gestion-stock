@@ -137,6 +137,16 @@ async function renderProduitsEntretien() {
 function pdtRecharger() { PDT_CHARGE = false; renderProduitsEntretien(); }
 
 // ── Gestion (direction) ───────────────────────────────────────────────────
+// Une écriture qui ne touche aucune ligne : soit le produit n'existe plus (liste restée ouverte
+// pendant qu'un autre l'a supprimé), soit les droits manquent. On relit la liste pour le savoir.
+async function pdtEcritureVide(id) {
+  await pdtCharger(true);
+  renderProduitsEntretien();
+  const existe = PDT_LISTE.some(p => p.id === id);
+  return existe
+    ? 'modification refusée : seule la direction peut modifier la nomenclature (compte connecté : ' + ((typeof SK_PROFILE !== 'undefined' && SK_PROFILE && SK_PROFILE.role) || 'inconnu') + ')'
+    : 'ce produit n’existe plus, la liste vient d’être rechargée';
+}
 function pdtProchainCode() {
   const n = PDT_LISTE.map(p => /^PE-(\d+)$/.exec(p.code || '')).filter(Boolean).map(m => Number(m[1]));
   return 'PE-' + String((n.length ? Math.max(...n) : 0) + 1).padStart(2, '0');
@@ -172,7 +182,7 @@ async function pdtEnregistrer() {
   try {
     if (PDT_EDIT_ID) {
       const rows = await sbUpdate('produits_entretien', PDT_EDIT_ID, ligne);
-      if (!rows || !rows.length) throw new Error('modification refusée (droits insuffisants)');
+      if (!rows || !rows.length) { closeModal('modal-produit-entretien'); throw new Error(await pdtEcritureVide(PDT_EDIT_ID)); }
     } else {
       const rows = await sbInsert('produits_entretien', { ...ligne, code: pdtProchainCode(), ordre: PDT_LISTE.length + 1 });
       if (!rows || !rows.length) throw new Error('ajout refusé (droits insuffisants)');
@@ -243,9 +253,12 @@ async function pdtEnvoyerFiche(id, fichier) {
     const r = await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PDT_BUCKET}/${chemin}`, {
       method: 'POST', headers: { 'Content-Type': fichier.type || 'application/pdf' }, body: fichier
     });
-    if (!r.ok) throw new Error('envoi refusé (' + r.status + ')');
+    if (!r.ok) throw new Error('envoi refusé (' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 160) + ')');
     const rows = await sbUpdate('produits_entretien', id, { fiche_path: chemin, fiche_nom: fichier.name });
-    if (!rows || !rows.length) throw new Error('enregistrement refusé (droits insuffisants)');
+    if (!rows || !rows.length) {
+      await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PDT_BUCKET}/${chemin}`, { method: 'DELETE' }).catch(() => {});
+      throw new Error(await pdtEcritureVide(id));
+    }
     // Ancienne fiche supprimée seulement après le succès du remplacement
     if (p.fiche_path) await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PDT_BUCKET}/${p.fiche_path}`, { method: 'DELETE' }).catch(() => {});
     showNotif('✓ Fiche technique jointe : ' + p.nom);
