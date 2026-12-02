@@ -74,12 +74,19 @@ function pdtCarteHtml(p) {
          <button class="btn btn-secondary btn-sm" title="Modifier" onclick="pdtOuvrir('${p.id}')">✏️</button>
          <button class="btn btn-secondary btn-sm" title="Retirer de la nomenclature" onclick="pdtRetirer('${p.id}')">🗑</button>
        </div>` : '';
+  // Fiche technique (PDF du fournisseur, bucket privé produits-fiches) : tout le monde l'ouvre, la direction la gère
+  const fiche = p.fiche_path
+    ? `<button class="btn btn-secondary btn-sm" title="${pdtEsc(p.fiche_nom || 'Fiche technique')}" onclick="pdtOuvrirFiche('${p.id}')">📄 Fiche technique</button>` : '';
+  const ficheGestion = pdtEstDirection()
+    ? `<button class="btn btn-secondary btn-sm" onclick="pdtChoisirFiche('${p.id}')">${p.fiche_path ? '↻ Remplacer la fiche' : '📎 Joindre la fiche technique'}</button>`
+      + (p.fiche_path ? ` <button class="btn btn-secondary btn-sm" title="Retirer la fiche" onclick="pdtRetirerFiche('${p.id}')">✕</button>` : '') : '';
   const infos = [
     p.usage ? `<div><b>Usage :</b> ${pdtEsc(p.usage)}</div>` : '',
     p.dilution ? `<div><b>Dilution / dosage :</b> ${pdtEsc(p.dilution)}</div>` : '',
     `<div><b>Rinçage :</b> ${p.rincage ? 'oui' : 'non'}${p.contact_alimentaire ? ' · <span class="badge badge-green">Contact alimentaire autorisé</span>' : ''}</div>`,
     p.precautions ? `<div><b>Précautions :</b> ${pdtEsc(p.precautions)}</div>` : '',
-    p.fournisseur ? `<div><b>Fournisseur / marque :</b> ${pdtEsc(p.fournisseur)}</div>` : ''
+    p.fournisseur ? `<div><b>Fournisseur / marque :</b> ${pdtEsc(p.fournisseur)}</div>` : '',
+    (fiche || ficheGestion) ? `<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">${fiche}${ficheGestion}</div>` : ''
   ].join('');
   return `<div class="nett-ligne">
     <div class="nett-nom"><b>${pdtEsc(p.nom)}</b> <span class="badge badge-blue">${pdtEsc(p.code)}</span>
@@ -207,4 +214,65 @@ function pdtExportCSV() {
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'produits_entretien.csv';
   document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ── Fiches techniques (PDF) ───────────────────────────────────────────────
+// Chemin : <org_id>/<id du produit>-<horodatage>.<ext> dans le bucket privé produits-fiches
+// (sql/produits_entretien_fiches.sql). Ouverture par lien signé de 2 minutes.
+const PDT_BUCKET = 'produits-fiches';
+let PDT_FICHE_ID = null;
+function pdtChoisirFiche(id) {
+  PDT_FICHE_ID = id;
+  let inp = document.getElementById('pdt-fichier');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.type = 'file'; inp.id = 'pdt-fichier'; inp.style.display = 'none';
+    inp.accept = 'application/pdf,image/*';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) pdtEnvoyerFiche(PDT_FICHE_ID, f); };
+    document.body.appendChild(inp);
+  }
+  inp.click();
+}
+async function pdtEnvoyerFiche(id, fichier) {
+  const p = PDT_LISTE.find(x => x.id === id);
+  if (!p) return;
+  if (fichier.size > 15 * 1024 * 1024) return showNotif('⚠ Fichier trop lourd (15 Mo maximum).');
+  const ext = (fichier.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
+  const chemin = `${p.org_id}/${id}-${Date.now()}.${ext}`;
+  try {
+    const r = await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PDT_BUCKET}/${chemin}`, {
+      method: 'POST', headers: { 'Content-Type': fichier.type || 'application/pdf' }, body: fichier
+    });
+    if (!r.ok) throw new Error('envoi refusé (' + r.status + ')');
+    const rows = await sbUpdate('produits_entretien', id, { fiche_path: chemin, fiche_nom: fichier.name });
+    if (!rows || !rows.length) throw new Error('enregistrement refusé (droits insuffisants)');
+    // Ancienne fiche supprimée seulement après le succès du remplacement
+    if (p.fiche_path) await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PDT_BUCKET}/${p.fiche_path}`, { method: 'DELETE' }).catch(() => {});
+    showNotif('✓ Fiche technique jointe : ' + p.nom);
+    pdtRecharger();
+  } catch (e) { showNotif('⚠ Fiche non enregistrée : ' + (e.message || e)); }
+}
+async function pdtOuvrirFiche(id) {
+  const p = PDT_LISTE.find(x => x.id === id);
+  if (!p || !p.fiche_path) return;
+  const fen = window.open('', '_blank');   // ouverte tout de suite : sinon le navigateur bloque la fenêtre
+  try {
+    const r = await sbFetchAuth(`${SUPA_URL}/storage/v1/object/sign/${PDT_BUCKET}/${p.fiche_path}`, {
+      method: 'POST', headers: { ...SUPA_HEADERS, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 120 })
+    });
+    const j = r.ok ? await r.json() : null;
+    if (!j || !j.signedURL) throw new Error('lien indisponible');
+    const url = `${SUPA_URL}/storage/v1${j.signedURL}`;
+    if (fen) fen.location.href = url; else window.location.href = url;
+  } catch (e) { if (fen) fen.close(); showNotif('⚠ Ouverture impossible : ' + (e.message || e)); }
+}
+async function pdtRetirerFiche(id) {
+  const p = PDT_LISTE.find(x => x.id === id);
+  if (!p || !p.fiche_path || !confirm('Retirer la fiche technique de « ' + p.nom + ' » ?')) return;
+  try {
+    const rows = await sbUpdate('produits_entretien', id, { fiche_path: null, fiche_nom: null });
+    if (!rows || !rows.length) throw new Error('modification refusée (droits insuffisants)');
+    await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PDT_BUCKET}/${p.fiche_path}`, { method: 'DELETE' }).catch(() => {});
+    pdtRecharger();
+  } catch (e) { showNotif('⚠ Retrait impossible : ' + (e.message || e)); }
 }
