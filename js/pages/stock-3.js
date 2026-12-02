@@ -276,6 +276,7 @@ produits: `
   <li>Un produit retiré sort de la liste ; les nettoyages déjà notés gardent son nom</li>
   <li>Dans <strong>Nettoyages</strong>, chaque ligne du plan peut avoir un produit prévu, et le produit utilisé se choisit dans cette liste</li>
   <li>Le <strong>plan de maîtrise sanitaire</strong> (Documents) affiche la nomenclature dans le bloc de nettoyage, dans son PDF et sur la fiche 4 « Nettoyage et désinfection »</li>
+  <li><strong>📄 Fiche technique</strong> : la direction joint le PDF du fournisseur à chaque produit (<strong>📎 Joindre</strong>, <strong>↻ Remplacer</strong>, ✕ pour retirer) ; toutes les crèches l'ouvrent depuis la liste. Le fichier est stocké en privé, jamais publié</li>
   <li><strong>⬇ Exporter (CSV)</strong> produit la liste complète</li>
 </ul>
 `,
