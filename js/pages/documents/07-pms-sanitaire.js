@@ -198,14 +198,30 @@ const PMS_NETT={};  /* nom court de la crèche → {plan, journal, erreur} */
 const PMS_NETT_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
 const PMS_NETT_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 function pmsNettCle(cr){return cr?shortCrecheName(cr.name):'';}
+/* Nomenclature commune des produits d'entretien (Stock › Produits d'entretien) : null = indisponible */
+let PMS_PRODUITS=null;
+const PMS_PDT_CAT={detergent:'Détergent',detergent_desinfectant:'Détergent-désinfectant',desinfectant_alimentaire:'Désinfectant alimentaire',vaisselle:'Vaisselle et biberonnerie',lessive:'Linge et lessive',sols:'Sols',vitres:'Vitres et surfaces',sanitaires:'Sanitaires et détartrage',mains:'Hygiène des mains',autre:'Autre'};
+async function pmsChargerProduits(){
+  try{
+    const r=await sb.from('produits_entretien').select('id,code,nom,categorie,usage,dilution,rincage,contact_alimentaire,precautions').eq('actif',true).order('categorie').order('ordre').order('nom');
+    PMS_PRODUITS=r.error?null:(r.data||[]);
+  }catch(e){PMS_PRODUITS=null;}
+  return PMS_PRODUITS;
+}
+const pmsProduitNom=id=>{const p=id&&PMS_PRODUITS&&PMS_PRODUITS.find(x=>x.id===id);return p?p.nom:'';};
 async function pmsChargerNett(cr){
   const cle=pmsNettCle(cr);if(!cle)return null;
   const depuis=new Date(Date.now()-62*864e5).toISOString().slice(0,10);
+  await pmsChargerProduits();
+  const planReq=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',cle).eq('actif',true).order('type').order('ordre');
   try{
-    const [p,j]=await Promise.all([
-      sb.from('nettoyage_plan').select('id,type,libelle,frequence,methode,ordre').eq('creche',cle).eq('actif',true).order('type').order('ordre'),
+    const [p0,j]=await Promise.all([
+      planReq('id,type,libelle,frequence,methode,ordre'+(PMS_PRODUITS?',produit_id':'')),
       sb.from('nettoyage_journal').select('plan_id,type,libelle,fait_le,fait_par,produit,observation,created_at').eq('creche',cle).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(1000)
     ]);
+    let p=p0;
+    /* colonne produit_id pas encore ajoutée (sql/produits_entretien.sql, partie 3) : on relit sans */
+    if(p.error&&PMS_PRODUITS)p=await planReq('id,type,libelle,frequence,methode,ordre');
     if(p.error||j.error)PMS_NETT[cle]={plan:[],journal:[],erreur:(p.error||j.error).message||'erreur'};
     else PMS_NETT[cle]={plan:p.data||[],journal:j.data||[],erreur:''};
   }catch(e){PMS_NETT[cle]={plan:[],journal:[],erreur:String(e&&e.message||e)};}
@@ -224,7 +240,7 @@ function pmsNettSynthese(d){
     const der=fait[0];
     return {type:l.type,libelle:l.libelle,freq:PMS_NETT_FREQ[l.frequence]||l.frequence,methode:l.methode||'',
       n:rec.length,der:der?new Date(der.fait_le+'T12:00:00').toLocaleDateString('fr-FR'):'aucun',par:der?(der.fait_par||'non renseigné'):'—',
-      prod:pmsNettProduits(rec).map(p=>p.nom).join(', ')||'—'};
+      prod:pmsNettProduits(rec).map(p=>p.nom).join(', ')||(pmsProduitNom(l.produit_id)?'Prévu : '+pmsProduitNom(l.produit_id):'—')};
   });
 }
 /* produits réellement saisis dans le registre (30 jours), regroupés sans tenir compte de la casse */
@@ -242,6 +258,15 @@ function pmsNettListeProduits(d){
   const lim=pmsNettJoursAvant(30);
   return pmsNettProduits(d.journal.filter(x=>x.fait_le>=lim)).map(p=>({nom:p.nom,n:p.n,der:new Date(p.der+'T12:00:00').toLocaleDateString('fr-FR')}));
 }
+/* Nomenclature commune : une ligne par produit (identique dans toutes les crèches) */
+function pmsNomenclatureHtml(){
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const titre='<p style="margin:10px 0 4px"><b>Produits d’entretien du réseau (nomenclature commune)</b></p>';
+  if(PMS_PRODUITS===null)return titre+'<p class="hint">Nomenclature indisponible (script <b>sql/produits_entretien.sql</b> à exécuter dans Supabase).</p>';
+  if(!PMS_PRODUITS.length)return titre+'<p class="hint">Aucun produit dans la nomenclature. <a href="stock.html" target="_blank">Ouvrir Stock › Produits d’entretien</a></p>';
+  return titre+'<table class="ft"><tr><th>Code</th><th>Produit</th><th>Catégorie</th><th>Usage</th><th>Dilution</th><th>Rinçage</th><th>Précautions</th></tr>'
+    +PMS_PRODUITS.map(p=>'<tr><td>'+esc(p.code)+'</td><td>'+esc(p.nom)+(p.contact_alimentaire?' (contact alimentaire)':'')+'</td><td>'+esc(PMS_PDT_CAT[p.categorie]||p.categorie)+'</td><td>'+esc(p.usage||'')+'</td><td>'+esc(p.dilution||'')+'</td><td>'+(p.rincage?'oui':'non')+'</td><td>'+esc(p.precautions||'')+'</td></tr>').join('')+'</table>';
+}
 function pmsNettHtml(){
   const cr=pmsCrecheChoisie(),cle=pmsNettCle(cr);
   if(!cr)return '<p class="hint">Choisissez une crèche pour afficher son registre des nettoyages.</p>';
@@ -250,13 +275,13 @@ function pmsNettHtml(){
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const lien=' <a href="stock.html" target="_blank">Ouvrir Stock › Nettoyages</a>';
   if(d.erreur)return '<p class="hint">Registre des nettoyages indisponible ('+esc(d.erreur)+').'+lien+'</p>';
-  if(!d.plan.length)return '<p class="hint">Aucun plan de nettoyage défini pour cette crèche.'+lien+'</p>';
+  if(!d.plan.length)return '<p class="hint">Aucun plan de nettoyage défini pour cette crèche.'+lien+'</p>'+pmsNomenclatureHtml();
   const lignes=pmsNettSynthese(d).map(l=>'<tr><td>'+esc(PMS_NETT_TYPE[l.type]||l.type)+'</td><td>'+esc(l.libelle)+'</td><td>'+esc(l.freq)+'</td><td>'+l.n+'</td><td>'+esc(l.der)+'</td><td>'+esc(l.par)+'</td><td>'+esc(l.prod)+'</td></tr>').join('');
   const prods=pmsNettListeProduits(d);
   const listeProd='<p style="margin:10px 0 4px"><b>Produits utilisés (30 derniers jours)</b></p>'+(prods.length
     ?'<table class="ft"><tr><th>Produit</th><th>Utilisations</th><th>Dernier usage</th></tr>'+prods.map(p=>'<tr><td>'+esc(p.nom)+'</td><td>'+p.n+'</td><td>'+esc(p.der)+'</td></tr>').join('')+'</table>'
     :'<p class="hint">Aucun produit renseigné dans le registre sur la période.</p>');
-  return '<table class="ft"><tr><th>Type</th><th>Jeux / espace</th><th>Fréquence</th><th>Fait (30 j)</th><th>Dernier nettoyage</th><th>Fait par</th><th>Produits utilisés</th></tr>'+lignes+'</table>'+listeProd+'<p class="hint">Lecture en direct du registre ; les produits viennent de ce qui est saisi à chaque nettoyage. Le PDF reprend cette synthèse et le détail des 14 derniers jours.'+lien+'</p>';
+  return '<table class="ft"><tr><th>Type</th><th>Jeux / espace</th><th>Fréquence</th><th>Fait (30 j)</th><th>Dernier nettoyage</th><th>Fait par</th><th>Produits utilisés</th></tr>'+lignes+'</table>'+pmsNomenclatureHtml()+listeProd+'<p class="hint">Lecture en direct du registre ; les produits viennent de ce qui est saisi à chaque nettoyage. Le PDF reprend cette synthèse et le détail des 14 derniers jours.'+lien+'</p>';
 }
 async function pmsMajNett(){
   const cr=pmsCrecheChoisie();
@@ -690,6 +715,12 @@ TPL.pms_sanitaire={
       y=pdfGrid(doc,M,y,[20,36,22,14,20,28,42],[{head:true,cells:['Type','Jeux / espace','Fréquence','Fait (30 j)','Dernier','Fait par','Produits utilisés']}]
         .concat(syn.map(l=>({cells:[PMS_NETT_TYPE[l.type]||l.type,l.libelle,l.freq,String(l.n),l.der,l.par,l.prod]}))),{fs:8,minH:7});
       y+=3;
+      P('Produits d’entretien du réseau (nomenclature commune)',9,true);
+      if(PMS_PRODUITS&&PMS_PRODUITS.length){
+        y=pdfGrid(doc,M,y,[14,42,26,40,30,12,18],[{head:true,cells:['Code','Produit','Catégorie','Usage','Dilution','Rinç.','Alim.']}]
+          .concat(PMS_PRODUITS.map(p=>({cells:[p.code,p.nom,PMS_PDT_CAT[p.categorie]||p.categorie,p.usage||'',p.dilution||'',p.rincage?'oui':'non',p.contact_alimentaire?'oui':'non']}))),{fs:7.5,minH:7});
+        y+=3;
+      }else{P('Nomenclature non renseignée (Stock › Produits d’entretien).',9);y+=2;}
       const prods=pmsNettListeProduits(d);
       P('Produits utilisés (30 derniers jours)',9,true);
       if(prods.length)y=pdfGrid(doc,M,y,[100,30,52],[{head:true,cells:['Produit','Utilisations','Dernier usage']}]
@@ -771,6 +802,11 @@ TPL.pms_sanitaire={
     doc.setFontSize(13);doc.setFont(undefined,'bold');doc.text(pdfSafe(f[0]),M,y+2);y+=8;
     doc.setFontSize(9);doc.setFont(undefined,'normal');doc.setTextColor(90);
     doc.text(pdfSafe((nom?nom+' · ':'')+'PMS '+(g('pms_version')||'')),M,y);doc.setTextColor(30);y+=5;
+    if(f[0].indexOf('Fiche 4')===0&&PMS_PRODUITS&&PMS_PRODUITS.length){
+      doc.setFontSize(8);doc.setFont(undefined,'normal');
+      const lg=doc.splitTextToSize(pdfSafe('Produits référencés (nomenclature du réseau) : '+PMS_PRODUITS.map(p=>p.code+' '+p.nom).join(' ; ')),W);
+      doc.text(lg,M,y+1);y+=lg.length*3.6+3;
+    }
     const rows=[{head:true,cells:f[1]}];
     if(f[3]){
       /* fiche hebdomadaire : cinq lignes par jour (jour inscrit sur la première) */
