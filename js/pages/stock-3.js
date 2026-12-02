@@ -262,6 +262,24 @@ couches: `
 <div style="font-size:13px;color:var(--ink3)">Un enfant sans taille de couche sur sa fiche n'est pas décompté : renseignez-la dans le dossier de l'enfant.</div>
 `,
 
+produits: `
+<h3 style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:16px">🧴 Nomenclature des produits d'entretien</h3>
+
+<div style="background:var(--accent-lt);border-left:4px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#1E40AF">
+  💡 Une liste <strong>unique pour toutes les crèches</strong> : mêmes produits, mêmes usages, mêmes dilutions. Ce n'est <strong>pas une gestion de stock</strong> (aucune quantité, aucune commande). Elle sert de référence commune.
+</div>
+
+<ul style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
+  <li>Tout le monde peut la <strong>consulter</strong> ; seule la <strong>direction</strong> la modifie (+ Ajouter, ✏️, 🗑)</li>
+  <li>Sans liste, le bouton <strong>Charger la liste type</strong> crée des produits génériques (liquide vaisselle, détergent-désinfectant, désinfectant alimentaire…) à renommer avec vos marques et vos dosages. Vérifiez les dilutions sur la fiche technique de chaque produit</li>
+  <li>Chaque produit porte un <strong>code</strong> (PE-01…), une catégorie, un usage, une dilution, l'indication <strong>rinçage</strong> et <strong>contact alimentaire</strong>, et des précautions</li>
+  <li>Un produit retiré sort de la liste ; les nettoyages déjà notés gardent son nom</li>
+  <li>Dans <strong>Nettoyages</strong>, chaque ligne du plan peut avoir un produit prévu, et le produit utilisé se choisit dans cette liste</li>
+  <li>Le <strong>plan de maîtrise sanitaire</strong> (Documents) affiche la nomenclature dans le bloc de nettoyage, dans son PDF et sur la fiche 4 « Nettoyage et désinfection »</li>
+  <li><strong>⬇ Exporter (CSV)</strong> produit la liste complète</li>
+</ul>
+`,
+
 nettoyages: `
 <h3 style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:16px">🧽 Nettoyage des jeux et des espaces</h3>
 
@@ -273,7 +291,7 @@ nettoyages: `
 <ol style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
   <li>Ouvrez l'onglet <strong>Nettoyages</strong> : le plan de votre crèche est organisé en <strong>Jeux et jouets</strong> et <strong>Espaces et mobilier</strong></li>
   <li>Cliquez sur <strong>✓ Fait</strong> en face de la ligne nettoyée : la date, votre nom et l'heure sont enregistrés</li>
-  <li>Le bouton <strong>…</strong> permet d'indiquer <strong>qui a fait le nettoyage</strong> (nom prérempli avec votre compte, à corriger si quelqu'un d'autre l'a fait ; le bouton ✓ Fait enregistre directement le nom de votre compte), le <strong>produit utilisé</strong> (proposé depuis les articles « Entretien » du stock), une observation, ou une date des 7 derniers jours</li>
+  <li>Le bouton <strong>…</strong> permet d'indiquer <strong>qui a fait le nettoyage</strong> (nom prérempli avec votre compte, à corriger si quelqu'un d'autre l'a fait ; le bouton ✓ Fait enregistre directement le nom de votre compte), le <strong>produit utilisé</strong> (proposé depuis la <strong>nomenclature des produits d'entretien</strong>, préremplie avec le produit prévu au plan), une observation, ou une date des 7 derniers jours</li>
   <li>Une pastille indique l'état de la période en cours : <strong>Fait</strong>, <strong>À faire aujourd'hui / cette semaine / ce mois-ci</strong> ou le nombre de nettoyages pour les lignes « après chaque usage »</li>
 </ol>
 
@@ -282,6 +300,7 @@ nettoyages: `
   <li>Sans plan, le bouton <strong>Charger le plan type</strong> propose une base de lignes à ajuster (jouets, tapis, sols, change, sanitaires, dortoir…). Ce sont des repères d'usage à valider avec votre DDPP</li>
   <li><strong>+ Ajouter une ligne</strong>, ✏️ pour modifier (jeu ou espace, fréquence, méthode) et 🗑 pour retirer. Une ligne retirée sort du plan, mais les nettoyages déjà notés restent dans le registre</li>
   <li>Fréquences possibles : après chaque usage, chaque jour, chaque semaine, chaque mois</li>
+  <li>Chaque ligne peut avoir un <strong>produit prévu</strong>, choisi dans la nomenclature commune : il s'affiche sous la ligne et sert de produit par défaut quand on clique sur ✓ Fait</li>
 </ul>
 
 <div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--ink)">📋 Registre et export</div>

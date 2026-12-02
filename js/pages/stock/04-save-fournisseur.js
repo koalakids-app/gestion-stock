@@ -211,7 +211,7 @@ function addHisto(type, article, qty, creche, user, note='') {
 // ─── PAGES ────────────────────────────────────────────────────────────────
 function showPage(page, btn) {
   currentPage = page;
-  ['inventaire','commandes','fournisseurs','historique','couches','nettoyages'].forEach(p => {
+  ['inventaire','commandes','fournisseurs','historique','couches','nettoyages','produits'].forEach(p => {
     document.getElementById(`page-${p}`).style.display = p === page ? 'block' : 'none';
   });
   // Le contenu défile avec la fenêtre (.main n'a pas son propre scroll) : sans
@@ -226,7 +226,7 @@ function showPage(page, btn) {
   requestAnimationFrame(() => window.scrollTo(0, 0));
   document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  const titles = { inventaire:'Inventaire', commandes:'Commandes', fournisseurs:'Fournisseurs', historique:'Historique des mouvements', couches:'Couches', nettoyages:'Nettoyages' };
+  const titles = { inventaire:'Inventaire', commandes:'Commandes', fournisseurs:'Fournisseurs', historique:'Historique des mouvements', couches:'Couches', nettoyages:'Nettoyages', produits:'Produits d\'entretien' };
   document.getElementById('pageTitle').textContent = titles[page];
   // Re-render page content when switching to ensure fresh data
   if (page === 'commandes') { renderCommandes(); }
@@ -234,6 +234,7 @@ function showPage(page, btn) {
   if (page === 'historique') { renderHistorique(); }
   if (page === 'couches') { renderCouches(); coucheChargerRecap(); }
   if (page === 'nettoyages') { renderNettoyages(); }
+  if (page === 'produits') { renderProduitsEntretien(); }
   if (page === 'inventaire') {
     switchInvTab(currentInvTab); // réaffiche le bon tableau
     renderStats();

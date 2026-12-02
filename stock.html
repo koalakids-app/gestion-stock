@@ -113,6 +113,9 @@ if (location.protocol === 'https:') {
   <button class="nav-item" onclick="showPage('nettoyages', this)">
     <span class="nav-icon">🧽</span> Nettoyages
   </button>
+  <button class="nav-item" onclick="showPage('produits', this)">
+    <span class="nav-icon">🧴</span> Produits d'entretien
+  </button>
 
   <div class="sidebar-section-title">Structures</div>
  <div class="creche-badge active" onclick="filterCreche('all', this)">
@@ -424,6 +427,20 @@ if (location.protocol === 'https:') {
         que le plan de maîtrise sanitaire (PMS) de la crèche reprend automatiquement. Un nettoyage noté ne se modifie pas.
       </div>
       <div id="nett-contenu" style="padding:12px 0 24px"></div>
+    </div>
+
+    <!-- ── PAGE PRODUITS D'ENTRETIEN — nomenclature commune, reprise dans le PMS ── -->
+    <div id="page-produits" style="display:none">
+      <div class="section-header">
+        <div class="section-title">Nomenclature des produits d'entretien</div>
+        <a class="btn btn-secondary btn-sm" href="documents.html?tpl=pms_sanitaire" title="La nomenclature est reprise dans le plan de maîtrise sanitaire">🍽️ Plan de maîtrise sanitaire</a>
+      </div>
+      <div style="padding:0 20px 4px;font-size:12.5px;color:var(--ink3);line-height:1.6">
+        Une liste unique pour <b>toutes les crèches</b> : mêmes produits, mêmes usages, mêmes dilutions. Elle est proposée dans
+        <b>Nettoyages</b> et reprise dans le <b>plan de maîtrise sanitaire (PMS)</b>. Ce n'est pas une gestion de stock : aucune quantité ici.
+        Seule la direction modifie la liste.
+      </div>
+      <div id="pdt-contenu" style="padding:12px 0 24px"></div>
     </div>
 
   </div><!-- /content -->
@@ -783,6 +800,7 @@ if (location.protocol === 'https:') {
 <script src="js/pages/stock/10-nettoyages.js"></script>
 <script src="js/pages/stock/11-recap-couches.js"></script>
 <script src="js/pages/stock/12-liste-tailles.js"></script>
+<script src="js/pages/stock/13-produits-entretien.js"></script>
   <div class="modal-overlay" id="modal-import" onclick="closeModalClick(event,'modal-import')">
   <div class="modal" style="max-width:500px">
     <div class="modal-header">
@@ -914,7 +932,11 @@ if (location.protocol === 'https:') {
           <input type="text" id="np-libelle" placeholder="Ex : Jouets en bois">
         </div>
         <div class="form-group full">
-          <label>Méthode et produit</label>
+          <label>Produit prévu (nomenclature commune)</label>
+          <select id="np-produit"><option value="">— Aucun —</option></select>
+        </div>
+        <div class="form-group full">
+          <label>Méthode</label>
           <textarea id="np-methode" rows="2" placeholder="Ex : Eau chaude et détergent, rinçage, séchage"></textarea>
         </div>
       </div>
@@ -922,6 +944,65 @@ if (location.protocol === 'https:') {
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('modal-nett-plan')">Annuler</button>
       <button class="btn btn-primary" onclick="nettEnregistrerPlan()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL PRODUIT D'ENTRETIEN (nomenclature, direction) ── -->
+<div class="modal-overlay" id="modal-produit-entretien" onclick="closeModalClick(event,'modal-produit-entretien')">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <h2 id="pd-titre">Ajouter un produit</h2>
+      <button class="modal-close" onclick="closeModal('modal-produit-entretien')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Nom du produit *</label>
+          <input type="text" id="pd-nom" maxlength="120" placeholder="Ex : Détergent-désinfectant surfaces (marque, référence)">
+        </div>
+        <div class="form-group full">
+          <label>Catégorie</label>
+          <select id="pd-cat">
+            <option value="detergent">Détergent</option>
+            <option value="detergent_desinfectant">Détergent-désinfectant</option>
+            <option value="desinfectant_alimentaire">Désinfectant alimentaire</option>
+            <option value="vaisselle">Vaisselle et biberonnerie</option>
+            <option value="lessive">Linge et lessive</option>
+            <option value="sols">Sols</option>
+            <option value="vitres">Vitres et surfaces</option>
+            <option value="sanitaires">Sanitaires et détartrage</option>
+            <option value="mains">Hygiène des mains</option>
+            <option value="autre">Autre</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Usage</label>
+          <textarea id="pd-usage" rows="2" placeholder="Ex : Tables, plans de change, poignées"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Dilution / dosage</label>
+          <input type="text" id="pd-dilution" maxlength="160" placeholder="Ex : 1 dose de 10 ml dans 1 litre d'eau, ou : prêt à l'emploi">
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="pd-rincage" checked> Rinçage nécessaire</label>
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="pd-alim"> Contact alimentaire autorisé</label>
+        </div>
+        <div class="form-group full">
+          <label>Précautions</label>
+          <input type="text" id="pd-precautions" maxlength="200" placeholder="Ex : ne jamais mélanger, aérer, hors de portée des enfants">
+        </div>
+        <div class="form-group full">
+          <label>Fournisseur / marque (facultatif)</label>
+          <input type="text" id="pd-fournisseur" maxlength="120">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-produit-entretien')">Annuler</button>
+      <button class="btn btn-primary" onclick="pdtEnregistrer()">💾 Enregistrer</button>
     </div>
   </div>
 </div>
@@ -943,6 +1024,7 @@ if (location.protocol === 'https:') {
       <button class="notice-tab" onclick="switchNoticeTab('historique',this)" style="padding:10px 16px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink3);white-space:nowrap">📋 Historique</button>
       <button class="notice-tab" onclick="switchNoticeTab('couches',this)" style="padding:10px 16px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink3);white-space:nowrap">🍼 Couches</button>
       <button class="notice-tab" onclick="switchNoticeTab('nettoyages',this)" style="padding:10px 16px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink3);white-space:nowrap">🧽 Nettoyages</button>
+      <button class="notice-tab" onclick="switchNoticeTab('produits',this)" style="padding:10px 16px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink3);white-space:nowrap">🧴 Produits d'entretien</button>
       <button class="notice-tab" onclick="switchNoticeTab('sauvegardes',this)" style="padding:10px 16px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink3);white-space:nowrap">💾 Sauvegardes</button>
     </div>
 

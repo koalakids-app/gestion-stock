@@ -106,7 +106,8 @@ async function nettCharger(creche) {
   try {
     const depuis = nettJour(new Date(Date.now() - NETT_JOURS_CHARGES * 864e5));
     const c = encodeURIComponent(creche);
-    const [plan, jour] = await Promise.all([
+    const [, plan, jour] = await Promise.all([
+      (typeof pdtCharger === 'function' ? pdtCharger() : null),
       sbGet('nettoyage_plan', `select=*&creche=eq.${c}&actif=eq.true&order=type.asc,ordre.asc,libelle.asc`),
       sbGet('nettoyage_journal', `select=*&creche=eq.${c}&fait_le=gte.${depuis}&order=fait_le.desc,created_at.desc`)
     ]);
@@ -134,6 +135,10 @@ function nettBadgeStatut(p, s) {
   return `<span class="badge" style="background:var(--bg);color:var(--ink2)">${s.n} fois ${per}</span>`;
 }
 
+// Produit prévu pour une ligne du plan (nomenclature commune), '' si aucun.
+function nettProduitPrevu(p) {
+  return p && p.produit_id && typeof pdtNom === 'function' ? pdtNom(p.produit_id) : '';
+}
 function nettLigneHtml(p) {
   const s = nettStatut(p);
   const gestion = nettPeutGerer()
@@ -141,7 +146,7 @@ function nettLigneHtml(p) {
        <button class="btn btn-secondary btn-sm" title="Retirer du plan" onclick="nettRetirerPlan('${p.id}')">🗑</button>`
     : '';
   return `<div class="nett-ligne">
-    <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}</div>
+    <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}${nettProduitPrevu(p) ? `<div class="nett-methode">🧴 Produit : <b>${nettEsc(nettProduitPrevu(p))}</b></div>` : ''}</div>
     <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}</span>
     ${nettBadgeStatut(p, s)}
     <div class="nett-actions">
@@ -245,13 +250,20 @@ async function nettEnregistrer(p, extra) {
   if (NETT_ENVOI[p.id]) return false;
   NETT_ENVOI[p.id] = true;
   try {
-    const rows = await sbInsert('nettoyage_journal', {
+    // Produit : celui choisi, sinon celui prévu au plan. Le nom reste en texte ; le lien
+    // (produit_id) n'est posé que si le produit vient de la nomenclature commune.
+    const nomProduit = (extra && extra.produit) || (extra ? '' : nettProduitPrevu(p)) || '';
+    const refProduit = nomProduit && typeof PDT_LISTE !== 'undefined'
+      ? PDT_LISTE.find(x => x.nom.toLowerCase() === nomProduit.toLowerCase()) : null;
+    const ligne = {
       plan_id: p.id, creche: p.creche, type: p.type, libelle: p.libelle, frequence: p.frequence,
       fait_le: (extra && extra.date) || nettJour(),
       fait_par: (extra && extra.par) || nettQui() || null,
-      produit: (extra && extra.produit) || null,
+      produit: nomProduit || null,
       observation: (extra && extra.observation) || null
-    });
+    };
+    if (refProduit) ligne.produit_id = refProduit.id;
+    const rows = await sbInsert('nettoyage_journal', ligne);
     if (!rows || !rows.length) throw new Error('refusé');
     NETT_JOURNAL.push(rows[0]);
     NETT_JOURNAL.sort((a, b) => (b.fait_le + (b.created_at || '')).localeCompare(a.fait_le + (a.created_at || '')));
@@ -281,11 +293,12 @@ function nettOuvrirFait(planId) {
   d.min = nettJour(new Date(Date.now() - 7 * 864e5));
   d.value = nettJour();
   document.getElementById('nf-par').value = nettQui();
-  document.getElementById('nf-produit').value = '';
+  document.getElementById('nf-produit').value = nettProduitPrevu(p);
   document.getElementById('nf-obs').value = '';
-  // Produits d'entretien du stock : proposés pour garder le lien avec l'inventaire
-  const noms = [...new Set((typeof ARTICLES !== 'undefined' ? ARTICLES : [])
-    .filter(a => a.cat === 'Entretien' && a.nom).map(a => a.nom))].sort((a, b) => a.localeCompare(b, 'fr'));
+  // Produits proposés : la nomenclature commune d'abord, puis les articles « Entretien » du stock
+  const nomenclature = typeof PDT_LISTE !== 'undefined' ? PDT_LISTE.map(x => x.nom) : [];
+  const noms = [...new Set(nomenclature.concat((typeof ARTICLES !== 'undefined' ? ARTICLES : [])
+    .filter(a => a.cat === 'Entretien' && a.nom).map(a => a.nom).sort((a, b) => a.localeCompare(b, 'fr'))))];
   document.getElementById('nf-produits').innerHTML = noms.map(n => `<option value="${nettEsc(n)}">`).join('');
   openModal('nett-fait');
 }
@@ -330,6 +343,11 @@ function nettOuvrirPlan(id) {
   document.getElementById('np-libelle').value = p ? p.libelle : '';
   document.getElementById('np-freq').value = p ? p.frequence : 'hebdomadaire';
   document.getElementById('np-methode').value = p ? (p.methode || '') : '';
+  const sel = document.getElementById('np-produit');
+  const liste = typeof PDT_LISTE !== 'undefined' ? PDT_LISTE : [];
+  sel.innerHTML = '<option value="">— Aucun —</option>' + liste.map(x => `<option value="${x.id}">${nettEsc(x.nom)}</option>`).join('');
+  sel.value = p && p.produit_id ? p.produit_id : '';
+  sel.disabled = !liste.length;
   openModal('nett-plan');
 }
 async function nettEnregistrerPlan() {
@@ -343,6 +361,8 @@ async function nettEnregistrerPlan() {
     frequence: document.getElementById('np-freq').value,
     methode: document.getElementById('np-methode').value.trim() || null
   };
+  // Colonne produit_id seulement si la nomenclature existe (script sql/produits_entretien.sql appliqué)
+  if (typeof PDT_LISTE !== 'undefined' && PDT_LISTE.length) ligne.produit_id = document.getElementById('np-produit').value || null;
   try {
     if (NETT_EDIT_ID) {
       const rows = await sbUpdate('nettoyage_plan', NETT_EDIT_ID, ligne);
