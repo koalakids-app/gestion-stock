@@ -469,7 +469,8 @@ function prefillEnfant(){
 /* ---------- ORDONNANCE JOINTE (autorisation de medicament ponctuelle) ----------
    Piece medicale : bucket PRIVE « carnets » (PDF / images, 8 Mo, referents),
    lue ensuite par URL signee de courte duree, jamais par lien public. Le
-   formulaire ne garde que le chemin et le nom d'origine (champs caches). */
+   formulaire ne garde que le chemin et le nom d'origine (champs caches).
+   Chemin : <enfant_id>/ordonnances/<fichier> (1er dossier = id de l'enfant, exige par les policies). */
 const MP_ORD_BUCKET='carnets',MP_ORD_MAX=8*1024*1024,MP_ORD_TYPES=['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif'];
 function mpOrdRender(){
   const box=document.getElementById('mpOrdEtat');if(!box)return;
@@ -486,8 +487,11 @@ async function mpOrdChoisir(input){
   if(!f)return;
   if(MP_ORD_TYPES.indexOf(f.type)<0)return toast('Format non accepté : PDF ou image (JPG, PNG, WEBP, HEIC).');
   if(f.size>MP_ORD_MAX)return toast('Fichier trop volumineux (8 Mo maximum).');
-  const eid=((document.getElementById('fillEnfant')||{}).value)||'sans-enfant';
-  const path='ordonnances/'+eid+'/'+Date.now()+'_'+slug(f.name);
+  const eid=((document.getElementById('fillEnfant')||{}).value)||'';
+  /* Les policies du bucket « carnets » lisent le 1er dossier comme l'id de l'enfant
+     (kk_acces_dossier) : sans enfant choisi, ou avec un autre préfixe, la référente est refusée. */
+  if(!eid)return toast('Choisissez d’abord l’enfant concerné, puis importez l’ordonnance.');
+  const path=eid+'/ordonnances/'+Date.now()+'_'+slug(f.name);
   const{error}=await sb.storage.from(MP_ORD_BUCKET).upload(path,f,{contentType:f.type});
   if(error){console.warn('mpOrdChoisir',error);return toast('Import impossible : '+(error.message||'erreur'));}
   mpOrdLiberer();
