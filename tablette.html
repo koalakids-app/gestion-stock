@@ -26,12 +26,7 @@
 </div>
 
 <div class="main" id="main">
-  <div class="mode-switch" id="modeSwitch">
-    <button class="on" data-mode="enfant" onclick="setMode('enfant')">Enfant</button>
-    <button data-mode="perso" onclick="setMode('perso')">Personnel</button>
-  </div>
-
-  <div id="modeEnfant">
+  <div id="pointage">
     <div class="prompt-group">
       <div class="prompt">Choisis tes 4 images</div>
       <div class="subprompt">dans l'ordre</div>
@@ -39,16 +34,6 @@
     <div class="picto-slots" id="pictoSlots"></div>
     <div class="picto-grid" id="pictoGrid"></div>
     <button class="picto-reset" onclick="resetPictos()">↺ Recommencer</button>
-  </div>
-
-  <div id="modePerso" class="hidden">
-    <div class="prompt-group">
-      <div class="prompt">Choisissez vos 4 images</div>
-      <div class="subprompt">dans l'ordre</div>
-    </div>
-    <div class="picto-slots" id="pictoSlotsPerso"></div>
-    <div class="picto-grid" id="pictoGridPerso"></div>
-    <button class="picto-reset" onclick="resetPictosPerso()">↺ Recommencer</button>
   </div>
 </div>
 

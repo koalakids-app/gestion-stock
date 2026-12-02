@@ -37,7 +37,6 @@ const main=document.getElementById('main');
 const stateBox=document.getElementById('stateBox');
 let busy=false;
 let resetTimer=null;
-let mode='enfant';
 
 // Pool de pictogrammes — DOIT rester identique, dans le même ordre, à
 // kk_pictos_pool() dans sql/claude_37-kiosque-code-images.sql.
@@ -94,16 +93,6 @@ pictoGridEl.addEventListener('click',e=>{
   if(pictoCode.length===4)submitPictoCode();
 });
 
-function setMode(m){
-  mode=m;
-  document.querySelectorAll('#modeSwitch button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
-  document.getElementById('modeEnfant').classList.toggle('hidden',m!=='enfant');
-  document.getElementById('modePerso').classList.toggle('hidden',m!=='perso');
-  resetPictos();
-  resetPictosPerso();
-}
-window.setMode=setMode;
-
 function showMain(){
   stateBox.classList.add('hidden');
   main.classList.remove('hidden');
@@ -114,6 +103,10 @@ function showState(html){
   stateBox.classList.remove('hidden');
 }
 
+/* Une seule interface pour les enfants et le personnel : la fonction SQL
+   kk_kiosk_pointer_unifie (sql/pointage_unifie.sql) retrouve la personne d'après le code
+   (un code désigne une seule personne dans la crèche, sql/pointage_codes_uniques_enfants_personnel.sql).
+   Réponse : label = prénom (enfant : prénom + initiale), sub = fonction du personnel. */
 async function submitPictoCode(){
   if(busy)return;
   busy=true;
@@ -123,11 +116,11 @@ async function submitPictoCode(){
     showErrorPictosThenReset('Tablette non configurée','Contactez la direction pour reconfigurer cet appareil.',0);
     return;
   }
-  const{data,error}=await sb.rpc('kk_kiosk_pointer_enfant_pictos',{p_token:TOKEN,p_code:pictoCode,p_appareil:APPAREIL});
+  const{data,error}=await sb.rpc('kk_kiosk_pointer_unifie',{p_token:TOKEN,p_code:pictoCode,p_appareil:APPAREIL});
   busy=false;
   const row=Array.isArray(data)?data[0]:data;
   if(error||!row){
-    console.error('kk_kiosk_pointer_enfant_pictos',error);
+    console.error('kk_kiosk_pointer_unifie',error);
     showErrorPictosThenReset('Connexion impossible','Vérifiez le Wi-Fi de la tablette et réessayez.',3000);
     return;
   }
@@ -141,7 +134,7 @@ async function submitPictoCode(){
     <div class="state ok">
       <i>✓</i>
       <h2>${esc(verbe)}</h2>
-      <p>${esc(row.prenom||'')}${row.nom?' '+esc(row.nom):''} — ${esc(heure)}</p>
+      <p>${esc(row.label||'')}${row.sub?' · '+esc(row.sub):''} — ${esc(heure)}</p>
     </div>`);
   clearTimeout(resetTimer);
   resetTimer=setTimeout(resetPictos,6000);
@@ -168,105 +161,6 @@ function showErrorPictosThenReset(title,msg,delay){
   renderPictoGrid();
   clearTimeout(resetTimer);
   if(delay>0)resetTimer=setTimeout(resetPictos,delay);
-}
-
-/* ===================== Mode personnel : code image ==========================
-   Depuis sql/kiosque_code_pictos_personnel.sql, le personnel pointe aussi par
-   séquence de 4 pictogrammes (à la place du code à 4 chiffres). Grille et
-   emplacements dédiés (pictoGridPerso/pictoSlotsPerso), distincts de ceux du
-   mode enfant : kk_kiosk_pointer_pictos(token, code_pictos[]) exige le token de la
-   tablette en plus du code, comme kk_kiosk_pointer_enfant_pictos (enfants) ;
-   chemin de vérification séparé car le personnel a sa propre table de codes. */
-let pictoCodePerso=[];
-const pictoSlotsPersoEl=document.getElementById('pictoSlotsPerso');
-const pictoGridPersoEl=document.getElementById('pictoGridPerso');
-
-function renderPictoSlotsPerso(){
-  pictoSlotsPersoEl.innerHTML=[0,1,2,3].map(i=>{
-    const p=pictoCodePerso[i]?pictoById[pictoCodePerso[i]]:null;
-    return '<div class="picto-slot'+(p?' filled':'')+'">'+(p?'<img src="'+p.url+'" alt="">':'')+'</div>';
-  }).join('');
-}
-function renderPictoGridPerso(){
-  pictoGridPersoEl.innerHTML=PICTOS.map(p=>
-    '<button class="picto-key'+(pictoCodePerso.includes(p.id)?' used':'')+'" data-p="'+p.id+'">'
-    +'<img src="'+p.url+'" alt=""></button>'
-  ).join('');
-}
-function shakePictoSlotsPerso(){
-  pictoSlotsPersoEl.classList.remove('shake');
-  void pictoSlotsPersoEl.offsetWidth;
-  pictoSlotsPersoEl.classList.add('shake');
-}
-function resetPictosPerso(){
-  pictoCodePerso=[];
-  renderPictoSlotsPerso();
-  renderPictoGridPerso();
-  clearTimeout(resetTimer);
-  showMain();
-}
-window.resetPictosPerso=resetPictosPerso;
-
-pictoGridPersoEl.addEventListener('click',e=>{
-  const btn=e.target.closest('.picto-key');
-  if(!btn||busy||pictoCodePerso.length>=4)return;
-  const id=btn.dataset.p;
-  if(pictoCodePerso.includes(id))return;
-  pictoCodePerso.push(id);
-  renderPictoSlotsPerso();
-  renderPictoGridPerso();
-  if(pictoCodePerso.length===4)submitPictoCodePerso();
-});
-
-async function submitPictoCodePerso(){
-  if(busy)return;
-  busy=true;
-  showState(`<div class="state busy"><i>⏳</i><h2>Vérification…</h2></div>`);
-  const{data,error}=await sb.rpc('kk_kiosk_pointer_pictos',{p_token:TOKEN,p_code:pictoCodePerso,p_appareil:APPAREIL});
-  busy=false;
-  const row=Array.isArray(data)?data[0]:data;
-  if(error||!row){
-    console.error('kiosk pointer (perso)',error);
-    showErrorPictosPersoThenReset('Connexion impossible','Vérifiez le Wi-Fi de la tablette et réessayez.',3000);
-    return;
-  }
-  if(!row.ok){
-    handleErrorPerso(row.error);
-    return;
-  }
-  const verbe=row.action==='arrivee'?'Arrivée enregistrée':'Départ enregistré';
-  const heure=row.horodatage?new Date(row.horodatage).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
-  showState(`
-    <div class="state ok">
-      <i>✓</i>
-      <h2>${esc(verbe)}</h2>
-      <p>${esc(row.label||'')}${row.sub?' · '+esc(row.sub):''} — ${esc(heure)}</p>
-    </div>`);
-  clearTimeout(resetTimer);
-  resetTimer=setTimeout(resetPictosPerso,6000);
-}
-
-function handleErrorPerso(err){
-  const messages={
-    token_invalide:['Tablette non configurée','Contactez la direction pour reconfigurer cet appareil.',0],
-    trop_de_tentatives:['Trop de tentatives','Merci de patienter quelques minutes avant de réessayer.',4000],
-    code_invalide:['Code invalide','Choisissez 4 images distinctes.',2000],
-    code_inconnu:['Code inconnu','Vérifiez les images et réessayez.',2000],
-    code_ambigu:['Code ambigu','Contactez la direction pour changer votre code.',3000],
-    ...MSG_APPAREIL
-  };
-  const[title,msg,delay]=messages[err]||['Erreur','Une erreur inattendue est survenue.',3000];
-  showErrorPictosPersoThenReset(title,msg,delay);
-}
-
-function showErrorPictosPersoThenReset(title,msg,delay){
-  showState(`<div class="state err"><i>✕</i><h2>${esc(title)}</h2><p>${esc(msg)}</p></div>`);
-  shakePictoSlotsPerso();
-  pictoCodePerso=[];
-  renderPictoSlotsPerso();
-  renderPictoGridPerso();
-  clearTimeout(resetTimer);
-  if(delay>0)resetTimer=setTimeout(resetPictosPerso,delay);
 }
 
 function tickClock(){

@@ -43,12 +43,8 @@ body{font-family:'Nunito',system-ui,sans-serif;background:var(--cream);color:#2B
 .result-acts .undo{background:#F1EFF7;color:var(--muted)}
 .result-acts .undo:active{background:#E6E2F2}
 
-#modeEnfant,#modePerso{display:flex;flex-direction:column;align-items:center;gap:26px}
+#pointage{display:flex;flex-direction:column;align-items:center;gap:26px}
 
-.mode-switch{display:flex;gap:6px;background:#F1EFF7;border-radius:14px;padding:4px}
-.mode-switch button{border:none;background:transparent;color:var(--muted);font-family:'Nunito';
-       font-weight:800;font-size:13.5px;padding:9px 18px;border-radius:10px;cursor:pointer}
-.mode-switch button.on{background:#fff;color:var(--violet);box-shadow:0 2px 8px rgba(43,39,64,.1)}
 
 .picto-slots{display:flex;gap:12px}
 .picto-slot{width:52px;height:52px;border-radius:14px;border:2.5px solid var(--line);background:#fff;
