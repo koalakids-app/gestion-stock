@@ -1099,7 +1099,7 @@ couches: `
 kiosque: `
 <h3 style="font-family:sans-serif;font-size:17px;font-weight:700;margin-bottom:16px">📱 Pointage</h3>
 <div style="background:#EEEDF8;border-left:4px solid #3D3580;border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#3D3580">
-  💡 Le pointage des arrivées et départs se fait <strong>uniquement sur la tablette de la crèche</strong> (code à 4 images). L’ancien « Mode kiosque » connecté a été retiré : il permettait de pointer depuis n’importe quel appareil.
+  💡 Le pointage des arrivées et départs se fait <strong>uniquement sur la tablette de la crèche</strong> (code à 4 images). <strong>Un seul écran pour les enfants et le personnel</strong> : chacun saisit son code, la tablette reconnaît la personne et affiche son prénom (enfant : prénom et initiale) ; un code ne peut désigner qu’une seule personne dans la crèche. L’ancien « Mode kiosque » connecté a été retiré : il permettait de pointer depuis n’importe quel appareil.
 </div>
 <div style="font-weight:700;font-size:14px;margin-bottom:10px">🔗 Mettre en place une tablette</div>
 <ul style="font-size:13px;line-height:1.9;margin:0 0 18px 18px;padding:0">
