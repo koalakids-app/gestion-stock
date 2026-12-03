@@ -222,6 +222,32 @@ function pmcDessiner(){
 window.addEventListener('beforeprint',()=>{document.querySelectorAll('details.bloc').forEach(e=>{e.dataset.avant=e.open?'1':'';e.open=true;});});
 window.addEventListener('afterprint',()=>{document.querySelectorAll('details.bloc').forEach(e=>{e.open=e.dataset.avant==='1';});});
 
+/* Signature numérique « Vu par la direction » : tracée à l'écran, imprimée avec le dossier.
+   Rien n'est enregistré (page en lecture seule) : la signature disparaît au rechargement. */
+function pmcSignature(){
+  const c=$('sig-canvas');if(!c)return;
+  const ctx=c.getContext('2d');
+  const MIN=24;let on=false,ink=0,last=null;
+  function dim(){const r=c.getBoundingClientRect();if(!r.width)return;
+    const img=ink>=MIN?c.toDataURL():null;
+    c.width=r.width*2;c.height=r.height*2;
+    ctx.setTransform(2,0,0,2,0,0);ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#2B2740';
+    if(img){const i=new Image();i.onload=()=>ctx.drawImage(i,0,0,r.width,r.height);i.src=img;}}
+  const pt=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];};
+  const date=()=>{$('sig-date').textContent=ink>=MIN?new Date().toLocaleDateString('fr-FR'):'…………………';};
+  c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);on=true;last=pt(e);ctx.beginPath();ctx.moveTo(...last);});
+  c.addEventListener('pointermove',e=>{if(!on)return;e.preventDefault();const p=pt(e);ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;ctx.lineTo(...p);ctx.stroke();});
+  const fin=()=>{if(!on)return;on=false;
+    if(ink<MIN){ctx.clearRect(0,0,c.width,c.height);ink=0;}
+    date();};
+  c.addEventListener('pointerup',fin);c.addEventListener('pointercancel',fin);
+  $('sig-effacer').onclick=()=>{ctx.clearRect(0,0,c.width,c.height);ink=0;last=null;date();};
+  dim();
+  window.addEventListener('resize',()=>{if(ink<MIN)dim();});
+  /* le bloc est masqué tant que le contenu n'est pas affiché : mesurer dès qu'il apparaît */
+  new ResizeObserver(()=>{if(ink<MIN)dim();}).observe(c);
+}
+
 window.addEventListener('DOMContentLoaded',async function(){
   try{
     const {data:{session}}=await sb.auth.getSession();
@@ -229,6 +255,8 @@ window.addEventListener('DOMContentLoaded',async function(){
     const {data:ref}=await sb.from('referents').select('id,name,role,creche_id').eq('user_id',session.user.id).maybeSingle();
     if(!ref||(ref.role!=='direction'&&ref.role!=='referent')){pmcEtat('<strong>Accès réservé</strong><br>Cette page est réservée à la direction et aux référent·e·s.<br><br><a href="index.html">Retour au portail</a>');return;}
     PMC.moi=ref;
+    pmcSignature();
+    if(ref.name&&!$('sig-nom').value)$('sig-nom').value=ref.name;
     const r=await sb.from('creches').select('id,name,addr,capacity').order('name');
     if(r.error)throw r.error;
     PMC.creches=(r.data||[]).filter(c=>ref.role==='direction'||String(c.id)===String(ref.creche_id));
