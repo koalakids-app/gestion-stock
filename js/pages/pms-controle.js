@@ -241,11 +241,57 @@ function pmcSignature(){
     if(ink<MIN){ctx.clearRect(0,0,c.width,c.height);ink=0;}
     date();};
   c.addEventListener('pointerup',fin);c.addEventListener('pointercancel',fin);
+  /* signature reçue du téléphone : posée dans le cadre */
+  PMC.poserSignature=url=>{const i=new Image();i.onload=()=>{const r=c.getBoundingClientRect();
+    ctx.clearRect(0,0,r.width,r.height);
+    const k=Math.min(r.width/i.width,r.height/i.height,1);
+    const w=i.width*k,h=i.height*k;ctx.drawImage(i,(r.width-w)/2,(r.height-h)/2,w,h);
+    ink=MIN+1;date();};i.src=url;};
+  $('sig-mobile').onclick=pmcSignerMobile;
   $('sig-effacer').onclick=()=>{ctx.clearRect(0,0,c.width,c.height);ink=0;last=null;date();};
   dim();
   window.addEventListener('resize',()=>{if(ink<MIN)dim();});
   /* le bloc est masqué tant que le contenu n'est pas affiché : mesurer dès qu'il apparaît */
   new ResizeObserver(()=>{if(ink<MIN)dim();}).observe(c);
+}
+
+/* Signature à distance : même circuit que Documents (table signatures_pending, page signature.html).
+   La ligne ne rattache aucun document : seule l'image revient ici, rien n'est conservé ensuite. */
+let PMC_QR=null;
+function pmcJeton(){const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,32);}
+function pmcChargerQr(){
+  if(typeof QRCode==='function')return Promise.resolve(true);
+  return new Promise(res=>{const sc=document.createElement('script');const t=setTimeout(()=>res(false),8000);
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+    sc.onload=()=>{clearTimeout(t);res(typeof QRCode==='function');};sc.onerror=()=>{clearTimeout(t);res(false);};
+    document.head.appendChild(sc);});
+}
+function pmcFermerQr(supprimer){
+  if(PMC_QR){clearInterval(PMC_QR.timer);if(supprimer)sb.from('signatures_pending').delete().eq('token',PMC_QR.token).then(()=>{},()=>{});PMC_QR=null;}
+  $('sig-ov').hidden=true;
+}
+async function pmcSignerMobile(){
+  if(PMC_QR)pmcFermerQr(true);
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return alert('Session expirée : reconnectez-vous.');
+  const token=pmcJeton();
+  const nom=($('sig-nom').value||'').trim()||(PMC.moi&&PMC.moi.name)||'Direction';
+  const {error}=await sb.from('signatures_pending').insert({token,role_sign:'direction',signataire:nom,
+    contexte:'Plan de maîtrise sanitaire — vu par la direction'+(PMC.creche?' — '+pmcCourt(PMC.creche.name):''),created_by:session.user.id});
+  if(error){console.error('[pms] sig',error);return alert('Impossible de créer le lien de signature : '+error.message);}
+  const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'signature.html?t='+token;
+  const box=$('sig-qr');box.innerHTML='';
+  $('sig-lien').textContent=url;
+  $('sig-attente').textContent='En attente de la signature… (lien valable 30 min)';
+  $('sig-ov').hidden=false;
+  if(await pmcChargerQr()){try{new QRCode(box,{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});}catch(e){box.textContent='QR indisponible : copiez le lien.';}}
+  else box.textContent='QR indisponible : copiez le lien.';
+  $('sig-copier').onclick=()=>navigator.clipboard.writeText(url).then(()=>{$('sig-copier').textContent='Lien copié';},()=>alert('Copie impossible'));
+  $('sig-annuler').onclick=()=>pmcFermerQr(true);
+  PMC_QR={token,timer:setInterval(async()=>{
+    const {data}=await sb.from('signatures_pending').select('signature_data').eq('token',token).maybeSingle();
+    if(data&&data.signature_data){const img=data.signature_data;pmcFermerQr(true);PMC.poserSignature(img);}
+  },3000)};
 }
 
 window.addEventListener('DOMContentLoaded',async function(){
