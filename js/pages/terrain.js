@@ -82,6 +82,7 @@ async function submitSetPassword(){
   btn.disabled=false;
   if(error){err.textContent='Erreur : '+error.message;return;}
   HASH_INFO.type=null;
+  kkTciMailMarquer();   /* mot de passe défini via le lien d'invitation : session légitime, reprise sur la tablette */
   document.getElementById('setPwdBox').style.display='none';
   try{history.replaceState(null,'',location.pathname);}catch(e){}
   toast('Mot de passe défini.');
@@ -94,6 +95,9 @@ async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){showLoginView(/error/.test(location.hash)?'Lien invalide ou expiré — demandez une nouvelle invitation à la direction.':'');return;}
   if(HASH_INFO.type==='invite'||HASH_INFO.type==='recovery'){showSetPassword();return;}
+  /* Tablette d'une crèche avec code image : une session déjà ouverte ailleurs (Demandes…) n'ouvre pas l'Accès terrain.
+     Seules la session par code image ou une connexion e-mail faite sur cet écran (kkTciMailOk) sont reprises. */
+  if(!(await kkTciSessionActive(sb))&&!kkTciMailOk()&&await kkTciTabletteActive(sb)){showLoginView();return;}
   ME=session.user;
   const {data:p}=await sb.from('referents').select('*').eq('user_id',ME.id).maybeSingle();
   if(!p){toast("Profil introuvable. Contactez la direction.",true);await sb.auth.signOut();location.reload();return;}
@@ -134,6 +138,8 @@ async function mfaGateCheckAndProceed(){
   try{
     // Session ouverte par code image sur la tablette de la crèche : pas de code à 6 chiffres.
     if(await kkTciSessionActive(sb)){kkTciVerrouillageAuto(sb);await terrainGrantAccess();return;}
+    /* Tablette de crèche : une session par mot de passe se verrouille aussi après 5 min d'inactivité. */
+    if(await kkTciTabletteActive(sb))kkTciVerrouillageAuto(sb);
     const{data,error}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if(error)throw error;
     if(data.currentLevel==='aal2'){await terrainGrantAccess();return;}
@@ -236,6 +242,7 @@ async function doLogin(){
   const {error}=await sb.auth.signInWithPassword({email:e,password:p});
   if(error){document.getElementById('liErr').textContent='Identifiants incorrects';return;}
   try{localStorage.removeItem(KK_TCI_FLAG);}catch(_e){}
+  kkTciMailMarquer();
   location.reload();
 }
 
