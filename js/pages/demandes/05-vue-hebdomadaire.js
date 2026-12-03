@@ -166,6 +166,23 @@ async function renderPresenceHebdo(){
       });
     });
   }catch(err){console.warn('[Hebdo] lecture contrats',err);}
+  /* Absences déclarées (table enfants_absences) : comme dans la vue Jour, l'enfant n'est
+     plus compté (effectifs, commande repas) sauf s'il a été réellement pointé ce jour-là. */
+  const absDecl={};
+  try{
+    const{data:abData,error:abErr}=await sb.from('enfants_absences').select('enfant_id,date_debut,date_fin')
+      .in('enfant_id',allEnfants.map(e=>e.id)).lte('date_debut',dateStrs[dateStrs.length-1]).gte('date_fin',dateStrs[0]);
+    if(abErr)throw abErr;
+    (abData||[]).forEach(function(a){
+      dateStrs.forEach(function(ds,i){
+        if(a.date_debut<=ds&&a.date_fin>=ds)absDecl[String(a.enfant_id)+'_'+i]=true;
+      });
+    });
+  }catch(err){console.warn('[Hebdo] lecture absences déclarées',err);}
+  function absenceDeclaree(enfantId,i){
+    if(!absDecl[String(enfantId)+'_'+i])return false;
+    return !presData.some(function(p){return p.enfant_id===enfantId&&p.presence_date===dateStrs[i]&&p.source==='pointage';});
+  }
   /* Format compact de la feuille d'origine : « 8h-18h », « 7h45-17h45 ». */
   function hCompact(t){
     const m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));
@@ -194,6 +211,7 @@ async function renderPresenceHebdo(){
     const repas=enfRepasCode(e);
     const cells=days5.map(function(d,i){
       if(contratTermine(e.id,i))return{present:false,slot:null,horaires:'',repas:''};
+      if(absenceDeclaree(e.id,i))return{present:false,slot:null,horaires:'',repas:''};
       if(prevision){
         /* Un contrat qui couvre la semaine prime sur l'historique : un changement de
            contrat (nouveaux jours) ne se lit pas encore dans les 4 semaines précédentes. */
