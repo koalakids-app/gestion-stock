@@ -6,11 +6,16 @@
    ouvre SA session (droits, crèche et journaux inchangés). La session est
    marquée localement (FLAG) ; elle dispense du code à 6 chiffres, se verrouille
    après 5 minutes d'inactivité et ne déconnecte jamais les autres appareils.
+   Sur une telle tablette, une session déjà ouverte par mot de passe (Demandes, etc.) n'est PAS reprise :
+   l'écran des images s'affiche (kkTciTabletteActive) ; la direction et les référent·e·s passent par le lien
+   « e-mail » (repère d'onglet KK_TCI_MAIL) et ce poste se verrouille aussi après 5 minutes d'inactivité.
    Chargé avant terrain.js et infirmerie.js (utilisé par leur portail MFA).
    ================================================================ */
 const KK_TCI_FLAG='kk_terrain_code_session';
 const KK_TCI_TOKEN='kk_terrain_k';
 const KK_TCI_IDLE_MS=5*60*1000;
+/* Connexion par e-mail et mot de passe faite DEPUIS l'écran de la tablette (direction, référent·e) : repère propre à l'onglet. */
+const KK_TCI_MAIL='kk_terrain_mail_ok';
 /* Même pool, même ordre que kk_pictos_pool() et js/pages/tablette.js. */
 const KK_TCI_PICTOS=['ours','arc_en_ciel','zebre','hochet','baleine','cubes_alphabet','camionnette_rouge','pingouin'];
 const KK_TCI_BASE='https://juyrceadazrovlitxceb.supabase.co/storage/v1/object/public/assets/pictos-kiosque/';
@@ -26,6 +31,22 @@ function kkTciToken(){
   return k.length>=20?k:'';
 }
 
+/* Cette page est-elle ouverte sur la tablette d'une crèche qui a activé le code image ?
+   (lien ?k=<jeton> connu + option active côté serveur). Indisponible ou hors ligne : false, comme avant. */
+let _kkTciTablette=null;
+function kkTciTabletteActive(sb){
+  if(_kkTciTablette)return _kkTciTablette;
+  const k=kkTciToken();
+  if(!k)return(_kkTciTablette=Promise.resolve(false));
+  return(_kkTciTablette=(async()=>{
+    try{const{data,error}=await sb.rpc('kk_terrain_mode',{p_token:k});return !error&&data===true;}
+    catch(e){return false;}
+  })());
+}
+function kkTciMailOk(){try{return sessionStorage.getItem(KK_TCI_MAIL)==='1';}catch(e){return false;}}
+function kkTciMailMarquer(){try{sessionStorage.setItem(KK_TCI_MAIL,'1');}catch(e){}}
+function kkTciMailEffacer(){try{sessionStorage.removeItem(KK_TCI_MAIL);}catch(e){}}
+
 /* Session ouverte par code image : repère local + aucune trace de mot de passe ni de TOTP dans le jeton. */
 async function kkTciSessionActive(sb){
   try{
@@ -40,6 +61,7 @@ async function kkTciSessionActive(sb){
 
 async function kkTciVerrouiller(sb){
   try{localStorage.removeItem(KK_TCI_FLAG);}catch(e){}
+  kkTciMailEffacer();
   try{await sb.auth.signOut({scope:'local'});}catch(e){}
   location.href='terrain.html';
 }
@@ -55,6 +77,7 @@ function kkTciVerrouillageAuto(sb){
 async function kkTciDeconnecter(sb){
   const parCode=await kkTciSessionActive(sb);
   try{localStorage.removeItem(KK_TCI_FLAG);}catch(e){}
+  kkTciMailEffacer();
   await sb.auth.signOut(parCode?{scope:'local'}:undefined);
   if(parCode)location.href='terrain.html'; else location.reload();
 }
