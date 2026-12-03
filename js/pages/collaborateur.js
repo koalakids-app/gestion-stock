@@ -848,12 +848,20 @@ function loadCodeImage(){
 }
 
 const extrait=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).trimEnd()+'…':t;};
+/* Lien joint à un message : seulement http(s), ouvert dans un nouvel onglet. */
+function lienMsg(u){
+  u=String(u||'').trim();
+  if(!/^https?:\/\//i.test(u))return '';
+  let h;try{h=new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}
+  return '<p><a class="btn btn-g" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><i class="ti ti-external-link"></i> Ouvrir le lien ('+esc(h)+')</a></p>';
+}
 async function loadMessages(){
   const box=document.getElementById('msgBox');
   if(COLLAB_TYPE!=='employe'||!box)return;
-  const{data,error}=await sb.from('messages_employes_destinataires')
-    .select('message_id,lu_le,messages_employes(titre,corps,auteur_nom,created_at)')
-    .eq('employe_id',COLLAB.id).limit(100);
+  const lire=cols=>sb.from('messages_employes_destinataires').select('message_id,lu_le,messages_employes('+cols+')').eq('employe_id',COLLAB.id).limit(100);
+  let{data,error}=await lire('titre,corps,lien,auteur_nom,created_at');
+  /* Colonne « lien » pas encore créée (sql/messages_employes_lien.sql) : on relit sans elle. */
+  if(error)({data,error}=await lire('titre,corps,auteur_nom,created_at'));
   if(error){box.innerHTML='<p class="hint">Messages indisponibles pour le moment.</p>';return;}
   const rows=(data||[]).filter(r=>r.messages_employes).sort((a,b)=>String(b.messages_employes.created_at).localeCompare(String(a.messages_employes.created_at))).slice(0,30);
   MSG_NONLUS=rows.filter(r=>!r.lu_le).map(r=>r.message_id);
@@ -877,7 +885,7 @@ async function loadMessages(){
     const m=r.messages_employes;
     return '<details class="msg-d"'+(i===0?' open':'')+'><summary><span class="msg-t">'+esc(m.titre)
       +(r.lu_le?'':' <span class="nouveau">Nouveau</span>')+'</span><span class="date">'+esc(dfr(m.created_at))+'</span></summary>'
-      +'<p>'+esc(m.corps)+'</p>'+(m.auteur_nom?'<div class="date">De '+esc(m.auteur_nom)+'</div>':'')+'</details>';
+      +'<p>'+esc(m.corps)+'</p>'+lienMsg(m.lien)+(m.auteur_nom?'<div class="date">De '+esc(m.auteur_nom)+'</div>':'')+'</details>';
   }).join('');
   if(ONGLET==='infos')marquerMessagesLus();
 }

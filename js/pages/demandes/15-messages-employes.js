@@ -10,6 +10,7 @@ function meNom(e){return((e.prenom||'')+' '+(e.nom||'')).trim()||'(sans nom)';}
 function openMsgEmployes(){
   document.getElementById('me-titre').value='';
   document.getElementById('me-corps').value='';
+  document.getElementById('me-lien').value='';
   const sel=document.getElementById('me-creche');
   if(isDirection){
     sel.innerHTML='<option value="">Toutes les crèches</option>'+cacheCreches.map(c=>'<option value="'+c.id+'">'+escHtml(c.name||'')+'</option>').join('');
@@ -58,6 +59,10 @@ async function saveMsgEmployes(){
   if(mePending)return;
   const titre=document.getElementById('me-titre').value.trim(),corps=document.getElementById('me-corps').value.trim();
   if(!titre||!corps){alert('Le titre et le message sont requis.');return;}
+  /* Lien facultatif : https (ou http) seulement, complété si l'adresse commence par « www. ». */
+  let lien=document.getElementById('me-lien').value.trim();
+  if(lien&&/^www\./i.test(lien))lien='https://'+lien;
+  if(lien&&!/^https?:\/\/[^\s]+\.[^\s]+$/i.test(lien)){alert('Le lien doit commencer par https:// (adresse complète).');return;}
   const mode=meModeChoisi();
   let dest=mode==='creche'
     ?meCandidats().filter(e=>e.user_id)
@@ -69,7 +74,7 @@ async function saveMsgEmployes(){
     /* Crèche visée : celle choisie ; pour des personnes précises d'une seule crèche, cette crèche ; sinon null (direction). */
     let crecheId=meCrecheChoisie();
     if(!crecheId&&mode==='personnes'){const cs=new Set(dest.map(e=>e.creche_id));if(cs.size===1)crecheId=[...cs][0];}
-    const saved=await dbInsert('messages_employes',{creche_id:crecheId,auteur_id:currentProfile.id,auteur_nom:currentProfile.name||'',titre:titre,corps:corps});
+    const saved=await dbInsert('messages_employes',Object.assign({creche_id:crecheId,auteur_id:currentProfile.id,auteur_nom:currentProfile.name||'',titre:titre,corps:corps},lien?{lien:lien}:{}));
     if(!saved){showBanner('Erreur envoi'+(window._lastDbError?' : '+window._lastDbError:'')+'.','error');return;}
     const{error}=await sb.from('messages_employes_destinataires').insert(dest.map(e=>({message_id:saved.id,employe_id:e.id})));
     if(error){console.warn('[messages_employes] destinataires',error);showBanner('Message créé mais destinataires en erreur : '+error.message,'error');return;}
