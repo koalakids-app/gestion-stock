@@ -33,6 +33,11 @@ const SP_GAP_MIN = 10;
 
 let _spData = null;
 
+const SP_NOTE_PAUSE = '<div style="background:var(--amber-lt);border-left:4px solid var(--orange);border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:var(--orange)">'
+  + '<strong>Pauses : heure estimée.</strong><br>Ce PDF indique la durée des pauses mais pas leur heure. Elles sont placées vers le milieu de la journée (entre 11h30 et 13h30 quand c’est possible) ; vous pourrez ajuster une case dans le planning.</div>';
+function spAPausesEstimees(jours) { return jours.some(j => j.salaries.some(s => s.pauseEstimee)); }
+
+
 // ── Parsing PDF ────────────────────────────────────────────────────────
 
 // Accepte une liste de fichiers : chaque PDF apporte ses journées, on les
@@ -55,6 +60,19 @@ async function spParsePdf(files) {
     for (let p = 1; p <= pdf.numPages; p++) {
       const page = await pdf.getPage(p);
       try {
+        const its = await spItemsPage(page);
+        if (spEstTexteEquipe(its)) {
+          const g = spLireGrilleEquipe(its);
+          g.jours.forEach(j => {
+            if (vues.has(j.dateISO)) {
+              warnings.push(spDateFr(j.dateISO) + ' apparaît dans plusieurs fichiers : seule la première lecture est conservée.');
+              return;
+            }
+            vues.add(j.dateISO);
+            jours.push(j);
+          });
+          continue;
+        }
         const r = await spParsePage(page);
         if (r.title) titles.push(r.title);
         if (vues.has(r.dateISO)) {
@@ -71,6 +89,139 @@ async function spParsePdf(files) {
   jours.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   return { jours, warnings, titles: [...new Set(titles)] };
 }
+
+// ── Format « Planning de l'équipe » (PDF texte, une page par semaine) ───────
+// Grille lundi → vendredi : une ligne par personne, une case par jour
+// (« 6h30 – 15h45 » + « pause 30 min », ou Repos / Cours / Fermé). Aucune barre
+// verte : tout est dans la couche texte. Le PDF donne la DURÉE de la pause mais
+// pas son heure : elle est placée vers le milieu de la journée (entre 11h30 et
+// 13h30 quand c'est possible), à titre indicatif, et signalée dans l'aperçu.
+const SP_MOIS_EQ = { janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7,
+  aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12 };
+const SP_JOUR_EQ = /^(Lun|Mar|Mer|Jeu|Ven)\b/i;
+
+function spMoisEq(t) {
+  return SP_MOIS_EQ[String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '')] || null;
+}
+function spHM(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+
+// « Semaine du 30 novembre au 4 décembre 2026 » / « du 7 au 11 décembre 2026 » -> lundi (ISO)
+function spLundiEquipe(txt) {
+  const flat = String(txt || '').normalize('NFC').replace(/\s+/g, ' ');
+  const m = flat.match(/Semaine\s+du\s+(\d{1,2})(?:er)?(?:\s+([A-Za-zÀ-ÿ]+))?\s+au\s+(\d{1,2})(?:er)?\s+([A-Za-zÀ-ÿ]+)\s+(\d{4})/i);
+  if (!m) throw new Error('semaine introuvable dans le titre');
+  const moisFin = spMoisEq(m[4]), moisDeb = m[2] ? spMoisEq(m[2]) : moisFin;
+  if (!moisFin || !moisDeb) throw new Error('mois non reconnu');
+  const anFin = parseInt(m[5], 10), anDeb = moisDeb > moisFin ? anFin - 1 : anFin;
+  return anDeb + '-' + String(moisDeb).padStart(2, '0') + '-' + m[1].padStart(2, '0');
+}
+
+function spAjouterJours(iso, n) {
+  const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// Pause de `pause` min dans [debut, fin] (minutes) : au milieu, ramenée entre 11h30 et 13h30
+// si la journée le permet, au quart d'heure, avec au moins 1 h de travail de chaque côté.
+function spPlacerPause(debut, fin, pause) {
+  const ideal = debut + (fin - debut - pause) / 2;
+  const lo = Math.max(debut + 60, 11 * 60 + 30), hi = Math.min(fin - pause - 60, 13 * 60 + 30);
+  let d = lo <= hi ? Math.min(hi, Math.max(lo, ideal)) : ideal;
+  d = Math.round(d / 15) * 15;
+  return d;
+}
+
+function spCaseEquipe(texte) {
+  const t = String(texte || '').replace(/\s+/g, ' ').trim();
+  const h = t.match(/(\d{1,2})\s*h\s*(\d{2})?\s*[–—-]\s*(\d{1,2})\s*h\s*(\d{2})?/i);
+  if (!h) return null;   // Repos, Cours, Fermé, vide
+  const debut = parseInt(h[1], 10) * 60 + (h[2] ? parseInt(h[2], 10) : 0);
+  const fin = parseInt(h[3], 10) * 60 + (h[4] ? parseInt(h[4], 10) : 0);
+  if (!(fin > debut)) return null;
+  let pause = 0;
+  const ph = t.match(/pause\s*(\d+)\s*h(?:\s*(\d{1,2}))?/i), pm = t.match(/pause\s*(\d+)\s*min/i);
+  if (ph) pause = parseInt(ph[1], 10) * 60 + (ph[2] ? parseInt(ph[2], 10) : 0);
+  else if (pm) pause = parseInt(pm[1], 10);
+  if (pause > 0 && pause < fin - debut - 120) {
+    const d = spPlacerPause(debut, fin, pause);
+    return { segments: [{ debut: spHM(debut), fin: spHM(d) }, { debut: spHM(d + pause), fin: spHM(fin) }], pauseEstimee: true };
+  }
+  return { segments: [{ debut: spHM(debut), fin: spHM(fin) }], pauseEstimee: false };
+}
+
+// items : [{texte, x, y, w}] avec y croissant vers le bas. Fonction pure (testable hors navigateur).
+function spLireGrilleEquipe(items) {
+  const texteTotal = items.map(i => i.texte).join(' ');
+  const lundi = spLundiEquipe(texteTotal);
+
+  const entetes = items.filter(i => SP_JOUR_EQ.test(i.texte)).sort((a, b) => a.y - b.y || a.x - b.x);
+  if (!entetes.length) throw new Error('en-têtes des jours introuvables');
+  const yEnt = entetes[0].y;
+  const cols = entetes.filter(i => Math.abs(i.y - yEnt) < 4).sort((a, b) => a.x - b.x)
+    .map(i => ({ c: i.x + i.w / 2 }));
+  if (cols.length < 3) throw new Error('colonnes des jours introuvables');
+  const larg = (cols[cols.length - 1].c - cols[0].c) / (cols.length - 1);
+  const xNoms = cols[0].c - larg / 2;
+
+  const legende = items.filter(i => i.y > yEnt && /^(Ouverture|Milieu|Fermeture|\*\s*Care)/i.test(i.texte)).sort((a, b) => a.y - b.y)[0];
+  const yBas = legende ? legende.y - 2 : Infinity;
+  const zone = items.filter(i => i.y > yEnt + 3 && i.y < yBas);
+
+  // Lignes de noms (colonne de gauche) ; « alternante » est la suite du nom précédent.
+  const noms = zone.filter(i => i.x + i.w / 2 < xNoms).sort((a, b) => a.y - b.y || a.x - b.x);
+  const lignes = [];
+  noms.forEach(i => {
+    const l = lignes[lignes.length - 1];
+    if (l && Math.abs(i.y - l.y) < 2) l.toks.push(i.texte); else lignes.push({ y: i.y, toks: [i.texte] });
+  });
+  const personnes = lignes.filter(l => !/^alternan/i.test(l.toks.join(' ').trim()));
+  if (!personnes.length) throw new Error('aucune personne trouvée');
+
+  const salaries = {};   // par jour (0-4)
+  personnes.forEach((p, k) => {
+    const nom = p.toks.join(' ').replace(/\*/g, ' ').replace(/\b\d+\s*j\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    const y0 = p.y - 6, y1 = k + 1 < personnes.length ? personnes[k + 1].y - 6 : yBas;
+    const cases = zone.filter(i => i.x + i.w / 2 >= xNoms && i.y >= y0 && i.y < y1);
+    for (let d = 0; d < Math.min(5, cols.length); d++) {
+      const txt = cases.filter(i => {
+        let best = 0;
+        cols.forEach((c, n) => { if (Math.abs(i.x + i.w / 2 - c.c) < Math.abs(i.x + i.w / 2 - cols[best].c)) best = n; });
+        return best === d;
+      }).sort((a, b) => a.y - b.y || a.x - b.x).map(i => i.texte).join(' ');
+      const cr = spCaseEquipe(txt);
+      if (!cr) continue;
+      (salaries[d] = salaries[d] || []).push({ nomPdf: nom, segments: cr.segments, pauseEstimee: cr.pauseEstimee, source: 'PDF planning équipe — ' + nom });
+    }
+  });
+
+  const jours = [];
+  Object.keys(salaries).map(Number).sort().forEach(d => {
+    jours.push({ dateISO: spAjouterJours(lundi, d), salaries: salaries[d], title: '', formatEquipe: true });
+  });
+  return { jours, lundi };
+}
+
+async function spItemsPage(page) {
+  const viewport = page.getViewport({ scale: 1 });
+  const tc = await page.getTextContent();
+  return tc.items.filter(it => (it.str || '').trim()).map(it => {
+    const t = pdfjsLib.Util.transform(viewport.transform, it.transform);
+    return { texte: it.str.trim(), x: t[4], y: t[5], w: it.width };
+  });
+}
+function spEstTexteEquipe(items) {
+  const t = items.map(i => i.texte).join(' ').normalize('NFC');
+  return /Planning\s+de\s+l.{0,2}[ée]quipe/i.test(t) && /Semaine\s+du/i.test(t);
+}
+
+// Le fichier est-il un « Planning de l'équipe » ? (lecture de la 1re page seulement)
+async function spEstPdfEquipe(fichier) {
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: await fichier.arrayBuffer() }).promise;
+    return spEstTexteEquipe(await spItemsPage(await pdf.getPage(1)));
+  } catch (e) { return false; }
+}
+
 
 async function spParsePage(page) {
   const viewport = page.getViewport({ scale: SP_SCALE });
@@ -599,6 +750,7 @@ function spRenderPreview() {
   const aVerifier = _spData.jours.reduce((n, j) =>
     n + j.salaries.filter(s => spVersCreneau(s.segments).multi).length, 0);
   const semaines = new Set(_spData.jours.map(j => mondayOfISO(j.dateISO))).size;
+  if (spAPausesEstimees(_spData.jours)) html += SP_NOTE_PAUSE;
   html += '<div style="font-weight:700;margin:16px 0 8px">Horaires détectés \u2014 '
     + _spData.jours.length + ' journée(s) sur ' + semaines + ' semaine(s)</div>';
   html += '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">'
@@ -678,7 +830,7 @@ async function spConfirmImport() {
         semaine, jour: jourIdx, type: 'presence',
         label: creche?.name || '', lieu: creche?.name || '',
         hdebut: cr.hdebut, hfin: cr.hfin, pause: cr.pause,
-        source_cell: 'PDF présences — ' + s.nomPdf,
+        source_cell: s.source || ('PDF présences — ' + s.nomPdf),
         creneau_label: cr.label,
         import_batch_id: batchId
       }, { onConflict: 'creche_id,prenom,semaine,jour' });
@@ -785,7 +937,15 @@ async function uniHandleFile(event) {
   // 1) Présences des enfants (couche texte du PDF)
   let presPages = [];
   _ipDiag = [];
-  try { for (const f of files) presPages.push(...await ipParsePdf(f)); presPages = ipDedoublonnerPages(presPages, _ipDiag); }
+  let equipeSeule = true;
+  try {
+    for (const f of files) {
+      if (await spEstPdfEquipe(f)) continue;   // planning d'équipe : pas de présences enfants
+      equipeSeule = false;
+      presPages.push(...await ipParsePdf(f));
+    }
+    presPages = ipDedoublonnerPages(presPages, _ipDiag);
+  }
   catch (e) { console.error('[ImportUnifie] présences', e); showBanner('Impossible de lire les présences dans ce PDF.', 'error'); return; }
 
   // 2) Horaires des salariés (rendu image du PDF)
@@ -842,7 +1002,7 @@ async function uniHandleFile(event) {
   showBanner('Lecture des horaires enfants…');
   let epWarn = [];
   try {
-    const eh = await epParsePdf(files);
+    const eh = presPages.length ? await epParsePdf(files) : { parDate: {}, warnings: [] };
     epWarn = eh.warnings || [];
     presPages.forEach(pg => {
       const parNom = (eh.parDate || {})[pg.date] || {};
@@ -866,7 +1026,7 @@ async function uniHandleFile(event) {
 
   _uniData = {
     crecheId, referentId, referentNom,
-    pres: { pages: presPages, nameMap, crecheEnfantIds: enfCreche.map(e => e.id), titles: presTitles, crecheMatch: presCrecheMatch, forceCreche: false, replace: true,
+    pres: { equipeSeule, pages: presPages, nameMap, crecheEnfantIds: enfCreche.map(e => e.id), titles: presTitles, crecheMatch: presCrecheMatch, forceCreche: false, replace: true,
             contratsParEnfant, propositions: ipProposerContrats(presPages), epWarn, diag: _ipDiag.slice() },
     sal: { jours, mapping, connus, warnings: parsedSal.warnings, titles: parsedSal.titles, crecheMatch: salCrecheMatch, replace: true, referentPrenom: spPrenomReferente(referentNom, mapping) }
   };
@@ -885,7 +1045,7 @@ function uniRenderPreview() {
   let totalPres = 0; const totalNew = toCreateUnique.length;
   html += '<div style="font-weight:800;color:var(--koala);margin-bottom:6px"><i class="ti ti-users"></i> Présences des enfants</div>';
   if (!pres.pages.length) {
-    html += '<div style="font-size:12px;color:var(--muted);margin-bottom:14px">Aucune présence enfant détectée dans ce PDF.</div>';
+    html += '<div style="font-size:12px;color:var(--muted);margin-bottom:14px">' + (pres.equipeSeule ? 'Ce PDF est un planning d’équipe : il ne contient pas de présences d’enfants.' : 'Aucune présence enfant détectée dans ce PDF.') + '</div>';
     html += ipHtmlDiag(pres.diag);
   } else {
     html += ipHtmlDiag(pres.diag);
@@ -953,6 +1113,7 @@ function uniRenderPreview() {
 
     const aVerifier = sal.jours.reduce((n, j) => n + j.salaries.filter(s => spVersCreneau(s.segments).multi).length, 0);
     const semaines = new Set(sal.jours.map(j => mondayOfISO(j.dateISO))).size;
+    if (spAPausesEstimees(sal.jours)) html += SP_NOTE_PAUSE;
     html += '<div style="font-weight:700;margin:16px 0 8px">Horaires détectés — ' + sal.jours.length + ' journée(s) sur ' + semaines + ' semaine(s)</div>';
     html += '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Horaires lus tels quels dans le PDF, au quart d’heure, pauses comprises.'
       + (aVerifier ? ' <strong style="color:var(--orange)">' + aVerifier + ' journée(s) à plus de deux plages</strong>, à vérifier.' : '') + '</div>';
@@ -1108,7 +1269,7 @@ async function uniConfirmImport() {
           creche_id: crecheId, prenom, semaine, jour: jourIdx, type: 'presence',
           label: creche?.name || '', lieu: creche?.name || '',
           hdebut: cr.hdebut, hfin: cr.hfin, pause: cr.pause,
-          source_cell: 'PDF présences — ' + s.nomPdf,
+          source_cell: s.source || ('PDF présences — ' + s.nomPdf),
           creneau_label: cr.label, import_batch_id: batchId
         }, { onConflict: 'creche_id,prenom,semaine,jour' });
         if (error) { console.error('[ImportUnifie]', error.message); failed++; } else { saved++; }
