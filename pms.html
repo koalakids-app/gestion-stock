@@ -36,10 +36,27 @@
   <div class="synthese" id="synthese"></div>
   <div id="blocs"></div>
   <div class="signature">
-    <div><strong>Vu par la direction le …………………</strong><br><span style="font-size:12px;color:#6b6b72">Nom et signature</span></div>
-    <div class="case"></div>
+    <div class="sig-infos">
+      <strong>Vu par la direction le <span id="sig-date">…………………</span></strong>
+      <label class="sig-nom"><span>Nom</span><input id="sig-nom" type="text" placeholder="Nom et fonction" autocomplete="off"></label>
+      <span class="sig-aide no-print">Signez dans le cadre avec le doigt, le stylet ou la souris.</span>
+      <button class="btn btn-sec no-print" id="sig-mobile" type="button">📱 Signer sur mobile</button>
+      <button class="btn btn-sec no-print" id="sig-effacer" type="button">Effacer la signature</button>
+    </div>
+    <div class="case"><canvas id="sig-canvas"></canvas></div>
   </div>
 </main>
+
+<div class="sig-ov no-print" id="sig-ov" hidden>
+  <div class="sig-modal">
+    <h2>Signer sur mobile</h2>
+    <p class="sig-aide">Scannez ce QR code avec le téléphone du signataire : il signe au doigt, sans compte.</p>
+    <div id="sig-qr" style="display:flex;justify-content:center;margin:10px 0"></div>
+    <div id="sig-lien" class="sig-aide" style="word-break:break-all"></div>
+    <p class="sig-aide" id="sig-attente">En attente de la signature… (lien valable 30 min)</p>
+    <div class="sig-actions"><button class="btn btn-sec" id="sig-copier" type="button">Copier le lien</button><button class="btn btn-sec" id="sig-annuler" type="button">Annuler</button></div>
+  </div>
+</div>
 
 <footer class="pied-page">Koala Kids © 2026 — Application créée par David Bucari</footer>
 

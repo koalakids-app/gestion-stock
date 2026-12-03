@@ -15,7 +15,7 @@
       html: '<p>Le dossier à présenter lors d’un contrôle (PMI, DDPP) : tout est <strong>en lecture seule</strong>, rien ne se modifie ici. Réservé à la direction et aux référent·e·s.</p>' +
         '<p><strong>Choisir</strong> la crèche (direction) et la période en haut de page. Les quatre cartes résument la période : <em>remise en température</em>, <em>réfrigérateur</em>, <em>nettoyages</em> et <em>produits d’entretien</em> ; une carte rouge signale un écart (relevé non conforme, ligne du plan de nettoyage sans passage).</p>' +
         '<p><strong>Les blocs</strong> se déplient d’un clic : identité et responsables, remise en température (63 °C à cœur en moins d’1 heure), température du réfrigérateur (4 °C maximum), nettoyage des jeux et des espaces, produits d’entretien, plan écrit. Les lignes non conformes sont en rouge. Les relevés viennent de l’Accès terrain et de Stock › Nettoyages ; l’identité, les responsables et le plan écrit viennent du PMS enregistré dans Documents.</p>' +
-        '<p><strong>Imprimer / PDF</strong> sort le dossier en A4 paysage, tous les blocs dépliés, avec une case « Vu par la direction ». <strong>PMS complet (Documents)</strong> ouvre le plan rédigé, exportable en PDF avec les fiches vierges.</p>'
+        '<p><strong>Imprimer / PDF</strong> sort le dossier en A4 paysage, tous les blocs dépliés, avec le bloc « Vu par la direction » : la direction signe à l\'écran (doigt, stylet ou souris, ou « Signer sur mobile » : QR code à scanner avec un téléphone) et la signature s\'imprime avec la date et le nom ; elle n\'est pas enregistrée. <strong>PMS complet (Documents)</strong> ouvre le plan rédigé, exportable en PDF avec les fiches vierges.</p>'
     },
     'supports-pedagogiques': {
       titre: 'Supports pédagogiques',
