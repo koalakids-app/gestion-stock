@@ -1,0 +1,80 @@
+* { box-sizing: border-box; }
+:root { --o:#f57c1f; --o2:#fff1e4; --t:#1d1d1f; --g:#6b6b72; --l:#e8e6e3; --bg:#faf8f5; --v:#2f9e5e; --vb:#e3f6e8; --r:#c0392b; --rb:#fdeceb; }
+body { margin:0; font-family:'Instrument Sans','Inter','Segoe UI',system-ui,sans-serif; color:var(--t); background:var(--bg); min-height:100vh; }
+a { color:inherit; text-decoration:none; }
+button, select { font-family:inherit; }
+[hidden] { display:none !important; }
+
+.top { display:flex; align-items:center; gap:12px; padding:12px 22px; background:#fff; border-bottom:1px solid var(--l); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+.retour { color:var(--g); font-size:14px; font-weight:600; }
+.top h1 { font-size:20px; margin:0; flex:1; min-width:200px; }
+.top h1 small { display:block; font-size:12px; font-weight:500; color:var(--g); }
+.choix { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--g); }
+.choix select { border:1px solid var(--l); border-radius:10px; padding:8px 10px; font-size:14px; background:#fff; color:var(--t); }
+.btn { border:0; background:var(--o); color:#fff; font:600 14px inherit; padding:10px 16px; border-radius:22px; cursor:pointer; display:inline-block; }
+.btn-sec { background:#fff; color:var(--t); border:1px solid var(--l); }
+
+.etat { padding:60px 20px; text-align:center; color:var(--g); }
+.etat a { color:var(--o); font-weight:700; }
+
+main { max-width:1100px; margin:0 auto; padding:20px 18px 60px; }
+.entete-print { display:none; }
+
+.synthese { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:20px; }
+.carte { background:#fff; border:1px solid var(--l); border-radius:14px; padding:14px 16px; }
+.carte h3 { margin:0 0 6px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--g); }
+.carte .gros { font-size:26px; font-weight:800; line-height:1.1; }
+.carte .sous { font-size:13px; color:var(--g); margin-top:4px; }
+.carte.ok { border-color:#bfe5cb; background:var(--vb); }
+.carte.ko { border-color:#f1c2bd; background:var(--rb); }
+.carte.ko .gros { color:var(--r); }
+
+details.bloc { background:#fff; border:1px solid var(--l); border-radius:14px; margin-bottom:14px; overflow:hidden; }
+details.bloc > summary { cursor:pointer; padding:14px 18px; font-weight:700; font-size:16px; list-style:none; display:flex; align-items:center; gap:10px; }
+details.bloc > summary::-webkit-details-marker { display:none; }
+details.bloc > summary::before { content:'▸'; color:var(--o); transition:transform .15s; }
+details.bloc[open] > summary::before { transform:rotate(90deg); }
+details.bloc > summary .pastille { margin-left:auto; font-size:12px; font-weight:600; padding:3px 10px; border-radius:12px; background:var(--bg); color:var(--g); }
+details.bloc > summary .pastille.ko { background:var(--rb); color:var(--r); }
+details.bloc > summary .pastille.ok { background:var(--vb); color:var(--v); }
+.corps { padding:0 18px 16px; overflow-x:auto; }
+.corps h4 { margin:16px 0 6px; font-size:14px; }
+.corps p.note { font-size:13px; color:var(--g); margin:8px 0; }
+
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th, td { border:1px solid var(--l); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--bg); font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--g); }
+tr.nc td { background:var(--rb); }
+td.oui { color:var(--v); font-weight:700; }
+td.non { color:var(--r); font-weight:700; }
+table.id th { width:34%; text-transform:none; letter-spacing:0; font-size:13.5px; color:var(--t); background:var(--bg); }
+
+.signature { margin-top:22px; display:flex; gap:20px; align-items:flex-start; }
+.signature .case { border:1px solid #bbb; border-radius:8px; width:300px; height:80px; padding:6px 10px; font-size:13px; }
+
+.pied-page { text-align:center; font-size:12px; color:var(--g); padding:18px 10px 28px; }
+
+@media (max-width: 640px) {
+  .top { padding:10px 14px; }
+  main { padding:14px 10px 50px; }
+  .corps { padding:0 10px 14px; }
+}
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background:#fff; font-size:11px; }
+  .top, .retour, .no-print, #etat { display:none !important; }
+  .entete-print { display:block; margin:0 0 10px; }
+  .entete-print h1 { font-size:18px; margin:0 0 2px; }
+  .entete-print p { margin:0; font-size:12px; color:#444; }
+  main { max-width:none; padding:0; }
+  .carte, details.bloc { break-inside:avoid-page; border-color:#999; }
+  details.bloc > summary::before { content:''; }
+  details.bloc > summary .pastille { border:1px solid #999; background:#fff; color:#000; }
+  .corps { overflow:visible; }
+  table { font-size:10.5px; }
+  th, td { padding:3px 5px; border-color:#999; }
+  tr { break-inside:avoid; }
+  tr.nc td { background:#eee; }
+  .pied-page { position:fixed; bottom:0; left:0; right:0; padding:0; font-size:9px; }
+}

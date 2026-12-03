@@ -10,6 +10,13 @@
       html: '<p>Chaque tuile ouvre un module : <strong>Gestion des stocks</strong>, <strong>Ludothèque</strong>, <strong>Gestion crèches</strong> (Demandes), <strong>Suivi de l’enfant</strong>, <strong>Familles &amp; contrats</strong> (Devis, Contrats d’accueil, Facturation), <strong>Base documentaire</strong> (Documents, Base réglementaire), <strong>Équipe</strong> (Mon espace, Accès terrain) et <strong>Paramètres</strong>.</p>' +
         '<p>Les liens annexes (Padlets, Genially, site internet…) ouvrent des outils extérieurs.</p>'
     },
+    pms: {
+      titre: 'Plan de maîtrise sanitaire',
+      html: '<p>Le dossier à présenter lors d’un contrôle (PMI, DDPP) : tout est <strong>en lecture seule</strong>, rien ne se modifie ici. Réservé à la direction et aux référent·e·s.</p>' +
+        '<p><strong>Choisir</strong> la crèche (direction) et la période en haut de page. Les quatre cartes résument la période : <em>remise en température</em>, <em>réfrigérateur</em>, <em>nettoyages</em> et <em>produits d’entretien</em> ; une carte rouge signale un écart (relevé non conforme, ligne du plan de nettoyage sans passage).</p>' +
+        '<p><strong>Les blocs</strong> se déplient d’un clic : identité et responsables, remise en température (63 °C à cœur en moins d’1 heure), température du réfrigérateur (4 °C maximum), nettoyage des jeux et des espaces, produits d’entretien, plan écrit. Les lignes non conformes sont en rouge. Les relevés viennent de l’Accès terrain et de Stock › Nettoyages ; l’identité, les responsables et le plan écrit viennent du PMS enregistré dans Documents.</p>' +
+        '<p><strong>Imprimer / PDF</strong> sort le dossier en A4 paysage, tous les blocs dépliés, avec une case « Vu par la direction ». <strong>PMS complet (Documents)</strong> ouvre le plan rédigé, exportable en PDF avec les fiches vierges.</p>'
+    },
     'supports-pedagogiques': {
       titre: 'Supports pédagogiques',
       html: '<p>La bibliothèque de formation des équipes (elle remplace le Padlet « Supports pédagogiques Koalakids »). Les supports sont classés par <strong>thématique</strong> (menu de gauche) : vidéos YouTube, PDF, documents Word / PowerPoint, images et liens vers des articles ou podcasts.</p>' +
