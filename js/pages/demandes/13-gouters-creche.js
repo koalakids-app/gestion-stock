@@ -128,12 +128,21 @@ async function gouterEffectifsSemaine(crecheId,semaine){
         ctJ[String(c.enfant_id)+'_'+i]=true;
       });
     });
+    const absG={};
+    try{
+      const ab=await sb.from('enfants_absences').select('enfant_id,date_debut,date_fin')
+        .in('enfant_id',enfants.map(function(e){return e.id;})).lte('date_debut',dateStrs[dateStrs.length-1]).gte('date_fin',dateStrs[0]);
+      (ab.data||[]).forEach(function(a){dateStrs.forEach(function(ds,i){
+        if(a.date_debut<=ds&&a.date_fin>=ds&&!pres.some(function(p){return p.enfant_id===a.enfant_id&&p.presence_date===ds&&p.source==='pointage';}))absG[String(a.enfant_id)+'_'+i]=true;
+      });});
+    }catch(e){console.warn('[Goûters crèche] absences déclarées',e);}
     const prevision=pres.length?null:(typeof hebdoPrevision==='function'?await hebdoPrevision(enfants,days5):null);
     const rows=enfants.map(function(e){
       const aPres=pres.some(function(p){return p.enfant_id===e.id;});
       const aContrat=[0,1,2,3,4].some(function(j){return ctJ[String(e.id)+'_'+j];});
       const cells=dateStrs.map(function(ds,i){
         let slot=null;
+        if(absG[String(e.id)+'_'+i])return{present:false,slot:null,repas:''};
         if(prevision)slot=aContrat?(ctJ[String(e.id)+'_'+i]?'j':null):(prevision[e.id]||[])[i]||null;
         else if(!aPres&&aContrat)slot=ctJ[String(e.id)+'_'+i]?'j':null;
         else{
