@@ -116,6 +116,8 @@ async function terrainGrantAccess(){
   document.getElementById('loginView').style.display='none';
   document.getElementById('appView').style.display='block';
   document.getElementById('whoAmI').textContent=(PROF.name||'')+(IS_DIRECTION?' · Direction':'');
+  /* dossier de contrôle du PMS (pms.html) : direction et référent·e·s seulement, pas les comptes employé */
+  const qPms=document.getElementById('qPms');if(qPms)qPms.style.display=IS_EMPLOYE?'none':'';
   document.getElementById('hello').innerHTML='Bonjour '+esc(PROF.name||'')+' <small>Suivi de l\'enfant, registre d\'infirmerie, incidents et autorisation de médicament, en un tap.</small>';
 }
 // --- Portail MFA obligatoire (identique à infirmerie.html) ---

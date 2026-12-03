@@ -37,6 +37,7 @@ input:focus{outline:none;border-color:var(--orange)}
 .qbtn.couches{background:var(--orange-l);color:#B4530F}
 .qbtn.inc{background:var(--red-l);color:var(--red)}
 .qbtn.auto{background:var(--violet-l);color:var(--violet);text-decoration:none}
+.qbtn.pms{background:var(--orange-l);color:#B4530F;text-decoration:none}
 .qbtn:active{transform:scale(.98)}
 @media(max-width:520px){
   .quick{grid-template-columns:1fr}
