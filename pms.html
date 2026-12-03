@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koala Kids — Plan de maîtrise sanitaire</title>
+<script src="vendor/supabase-js/supabase.js"></script>
+<link rel="stylesheet" href="css/pages/pms-controle.css">
+</head>
+<body>
+
+<div class="top no-print">
+  <a href="index.html" class="retour">‹ Portail</a>
+  <h1>Plan de maîtrise sanitaire<small>Dossier de contrôle : registres et plan de la crèche, en lecture seule</small></h1>
+  <span class="choix" id="choix-creche" hidden><label for="creche">Crèche</label><select id="creche"></select></span>
+  <span class="choix"><label for="periode">Période</label>
+    <select id="periode">
+      <option value="14">14 derniers jours</option>
+      <option value="30" selected>30 derniers jours</option>
+      <option value="90">3 derniers mois</option>
+      <option value="365">12 derniers mois</option>
+    </select>
+  </span>
+  <button class="btn" id="btn-imprimer" type="button" hidden>🖨️ Imprimer / PDF</button>
+  <a class="btn btn-sec" id="btn-pms" href="documents.html?tpl=pms_sanitaire" hidden>📄 PMS complet (Documents)</a>
+</div>
+
+<div id="etat" class="etat">Chargement…</div>
+
+<main id="contenu" hidden>
+  <div class="entete-print">
+    <h1>Plan de maîtrise sanitaire — dossier de contrôle</h1>
+    <p id="entete-print-sous"></p>
+  </div>
+  <div class="synthese" id="synthese"></div>
+  <div id="blocs"></div>
+  <div class="signature">
+    <div><strong>Vu par la direction le …………………</strong><br><span style="font-size:12px;color:#6b6b72">Nom et signature</span></div>
+    <div class="case"></div>
+  </div>
+</main>
+
+<footer class="pied-page">Koala Kids © 2026 — Application créée par David Bucari</footer>
+
+<script src="js/pages/pms-controle.js"></script>
+<script src="js/portail-bouton.js?v=1"></script>
+<script src="js/notice-flottante.js"></script>
+</body>
+</html>

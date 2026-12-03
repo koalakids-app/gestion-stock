@@ -126,6 +126,7 @@ body {
 .card-regl  .card-icon { background: #fff; padding: 6px; width: 155px; height: 155px; }
 .card-regl  .card-icon img { width: 100%; height: 100%; object-fit: contain; }
 .card-docs2 .card-icon { background: #fff; padding: 6px; width: 155px; height: 155px; }
+.card-pms   .card-icon { background: var(--orange-l); width: 155px; height: 155px; font-size: 64px; }
 .card-docs2 .card-icon img { width: 100%; height: 100%; object-fit: contain; }
 .card-terrain .card-icon { background: #fff; padding: 6px; width: 155px; height: 155px; }
 .card-terrain .card-icon img { width: 100%; height: 100%; object-fit: contain; }
@@ -197,7 +198,7 @@ body {
   .card-ctr .card-icon { width: 118px; height: 118px; }
   .card-fact .card-icon { width: 118px; height: 118px; }
   .card-genially .card-icon, .card-padlet .card-icon, .card-gestion .card-icon, .card-site .card-icon, .card-canva .card-icon, .card-coursesu .card-icon { width: 118px; height: 118px; }
-  .card-docs2 .card-icon { width: 118px; height: 118px; }
+  .card-docs2 .card-icon, .card-pms .card-icon { width: 118px; height: 118px; }
   .card-regl .card-icon { width: 118px; height: 118px; }
   .card-terrain .card-icon { width: 118px; height: 118px; }
 }
@@ -222,7 +223,7 @@ body {
   .card-ctr .card-icon { width: 98px; height: 98px; }
   .card-fact .card-icon { width: 98px; height: 98px; }
   .card-genially .card-icon, .card-padlet .card-icon, .card-gestion .card-icon, .card-site .card-icon, .card-canva .card-icon, .card-coursesu .card-icon { width: 98px; height: 98px; }
-  .card-docs2 .card-icon { width: 98px; height: 98px; }
+  .card-docs2 .card-icon, .card-pms .card-icon { width: 98px; height: 98px; }
   .card-regl .card-icon { width: 98px; height: 98px; }
   .card-terrain .card-icon { width: 98px; height: 98px; }
   .card-text h2 { font-size: 14px; }
