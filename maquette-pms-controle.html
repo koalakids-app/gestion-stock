@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maquette — Contrôle PMI (PMS)</title>
+<style>
+* { box-sizing: border-box; }
+:root { --o:#f57c1f; --o2:#fff1e4; --t:#1d1d1f; --g:#6b6b72; --l:#e8e6e3; --bg:#faf8f5; --v:#2f9e5e; --vb:#e3f6e8; --r:#c0392b; --rb:#fdeceb; }
+body { margin:0; font-family:'Instrument Sans','Inter','Segoe UI',system-ui,sans-serif; color:var(--t); background:var(--bg); min-height:100vh; }
+a { color:inherit; text-decoration:none; }
+button, select { font-family:inherit; }
+[hidden] { display:none !important; }
+
+.top { display:flex; align-items:center; gap:12px; padding:12px 22px; background:#fff; border-bottom:1px solid var(--l); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+.retour { color:var(--g); font-size:14px; font-weight:600; }
+.top h1 { font-size:20px; margin:0; flex:1; min-width:200px; }
+.top h1 small { display:block; font-size:12px; font-weight:500; color:var(--g); }
+.choix { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--g); }
+.choix select { border:1px solid var(--l); border-radius:10px; padding:8px 10px; font-size:14px; background:#fff; color:var(--t); }
+.btn { border:0; background:var(--o); color:#fff; font:600 14px inherit; padding:10px 16px; border-radius:22px; cursor:pointer; display:inline-block; }
+.btn-sec { background:#fff; color:var(--t); border:1px solid var(--l); }
+
+.etat { padding:60px 20px; text-align:center; color:var(--g); }
+.etat a { color:var(--o); font-weight:700; }
+
+main { max-width:1100px; margin:0 auto; padding:20px 18px 60px; }
+.entete-print { display:none; }
+
+.synthese { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:20px; }
+.carte { background:#fff; border:1px solid var(--l); border-radius:14px; padding:14px 16px; }
+.carte h3 { margin:0 0 6px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--g); }
+.carte .gros { font-size:26px; font-weight:800; line-height:1.1; }
+.carte .sous { font-size:13px; color:var(--g); margin-top:4px; }
+.carte.ok { border-color:#bfe5cb; background:var(--vb); }
+.carte.ko { border-color:#f1c2bd; background:var(--rb); }
+.carte.ko .gros { color:var(--r); }
+
+details.bloc { background:#fff; border:1px solid var(--l); border-radius:14px; margin-bottom:14px; overflow:hidden; }
+details.bloc > summary { cursor:pointer; padding:14px 18px; font-weight:700; font-size:16px; list-style:none; display:flex; align-items:center; gap:10px; }
+details.bloc > summary::-webkit-details-marker { display:none; }
+details.bloc > summary::before { content:'▸'; color:var(--o); transition:transform .15s; }
+details.bloc[open] > summary::before { transform:rotate(90deg); }
+details.bloc > summary .pastille { margin-left:auto; font-size:12px; font-weight:600; padding:3px 10px; border-radius:12px; background:var(--bg); color:var(--g); }
+details.bloc > summary .pastille.ko { background:var(--rb); color:var(--r); }
+details.bloc > summary .pastille.ok { background:var(--vb); color:var(--v); }
+.corps { padding:0 18px 16px; overflow-x:auto; }
+.corps h4 { margin:16px 0 6px; font-size:14px; }
+.corps p.note { font-size:13px; color:var(--g); margin:8px 0; }
+
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th, td { border:1px solid var(--l); padding:6px 9px; text-align:left; vertical-align:top; }
+th { background:var(--bg); font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--g); }
+tr.nc td { background:var(--rb); }
+td.oui { color:var(--v); font-weight:700; }
+td.non { color:var(--r); font-weight:700; }
+table.id th { width:34%; text-transform:none; letter-spacing:0; font-size:13.5px; color:var(--t); background:var(--bg); }
+
+.signature { margin-top:22px; display:flex; gap:20px; align-items:flex-start; }
+.signature .case { border:1px solid #bbb; border-radius:8px; width:300px; height:80px; padding:6px 10px; font-size:13px; }
+
+.pied-page { text-align:center; font-size:12px; color:var(--g); padding:18px 10px 28px; }
+
+@media (max-width: 640px) {
+  .top { padding:10px 14px; }
+  main { padding:14px 10px 50px; }
+  .corps { padding:0 10px 14px; }
+}
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background:#fff; font-size:11px; }
+  .top, .retour, .no-print, #etat { display:none !important; }
+  .entete-print { display:block; margin:0 0 10px; }
+  .entete-print h1 { font-size:18px; margin:0 0 2px; }
+  .entete-print p { margin:0; font-size:12px; color:#444; }
+  main { max-width:none; padding:0; }
+  .carte, details.bloc { break-inside:avoid-page; border-color:#999; }
+  details.bloc > summary::before { content:''; }
+  details.bloc > summary .pastille { border:1px solid #999; background:#fff; color:#000; }
+  .corps { overflow:visible; }
+  table { font-size:10.5px; }
+  th, td { padding:3px 5px; border-color:#999; }
+  tr { break-inside:avoid; }
+  tr.nc td { background:#eee; }
+  .pied-page { position:fixed; bottom:0; left:0; right:0; padding:0; font-size:9px; }
+}
+
+.maq { background:#fff3cd; border-bottom:1px solid #e6cf85; color:#6b5200; text-align:center; font-size:13px; padding:6px 10px; }
+@media print { .maq { display:none; } }
+
+</style>
+</head>
+<body>
+<div class="maq">MAQUETTE : données fictives, rien n'est relié à la base. Les boutons ne font rien, sauf « Imprimer / PDF ».</div>
+
+<div class="top no-print">
+  <a href="#" class="retour">‹ Portail</a>
+  <h1>Contrôle PMI — Plan de maîtrise sanitaire<small>Registres et plan de la crèche, en lecture seule</small></h1>
+  <span class="choix"><label>Crèche</label><select><option>Ollioules</option><option>Brunet</option><option>Cuers</option><option>Picot 1</option><option>Picot 2</option><option>St Jean</option></select></span>
+  <span class="choix"><label>Période</label><select><option>14 derniers jours</option><option selected>30 derniers jours</option><option>3 derniers mois</option><option>12 derniers mois</option></select></span>
+  <button class="btn" type="button" onclick="window.print()">🖨️ Imprimer / PDF</button>
+  <a class="btn btn-sec" href="#">📄 PMS complet (Documents)</a>
+</div>
+
+<main>
+  <div class="entete-print">
+    <h1>Plan de maîtrise sanitaire — dossier de contrôle</h1>
+    <p>Micro-crèche d'Ollioules · période du 03/11/2026 au 03/12/2026 · édité le 03/12/2026</p>
+  </div>
+
+  <div class="synthese">
+    <div class="carte ok"><h3>Remise en température</h3><div class="gros">96 plats</div><div class="sous">0 non conforme · dernier relevé aujourd'hui</div></div>
+    <div class="carte ko"><h3>Réfrigérateur</h3><div class="gros">2 non conformes</div><div class="sous">21 jours relevés sur 30 · dernier : 3,8 °C ce matin</div></div>
+    <div class="carte ok"><h3>Nettoyages</h3><div class="gros">412 faits</div><div class="sous">12 lignes du plan, toutes passées sur la période</div></div>
+    <div class="carte"><h3>Produits d'entretien</h3><div class="gros">9 produits</div><div class="sous">nomenclature commune du réseau</div></div>
+  </div>
+
+  <details class="bloc" open>
+    <summary>1. Identité de la crèche et responsables</summary>
+    <div class="corps">
+      <table class="id">
+        <tr><th>Crèche</th><td>Micro-crèche d'Ollioules</td></tr>
+        <tr><th>Adresse</th><td>12 rue des Oliviers, 83190 Ollioules</td></tr>
+        <tr><th>Gestionnaire · SIRET</th><td>Koalakids · 000 000 000 00000</td></tr>
+        <tr><th>Agrément PMI</th><td>N° 2024-XX du 15/03/2024</td></tr>
+        <tr><th>Capacité · horaires</th><td>10 enfants · 7h30 – 18h30</td></tr>
+        <tr><th>Responsable du PMS</th><td>Direction (nom saisi dans Documents)</td></tr>
+        <tr><th>Référent·e hygiène</th><td>Nom saisi dans Documents</td></tr>
+        <tr><th>Prestataire repas</th><td>Les mamans cuisinières du monde (MCM) · liaison froide</td></tr>
+        <tr><th>PMS</th><td>Version 3 · mis à jour le 18/11/2026 · déclaration DDPP du 02/09/2024</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="bloc" open>
+    <summary>2. Remise en température des plats <span class="pastille ok">96 relevés · 0 non conforme</span></summary>
+    <div class="corps">
+      <p class="note">Critère du PMS : 63 °C à cœur atteints en moins d'1 heure. Relevés saisis par les équipes dans l'Accès terrain.</p>
+      <table>
+        <tr><th>Date</th><th>Plat</th><th>Mise en chauffe</th><th>Fin de réchauffe</th><th>Après mixage</th><th>Conforme</th><th>Observation</th><th>Visa</th></tr>
+        <tr><td>03/12/2026</td><td>Poulet, haricots verts</td><td>8 °C · 11:05</td><td>72 °C · 11:32</td><td>71 °C</td><td class="oui">Oui</td><td></td><td>Camille D.</td></tr>
+        <tr><td>03/12/2026</td><td>Semoule, ratatouille</td><td>9 °C · 11:07</td><td>69 °C · 11:36</td><td></td><td class="oui">Oui</td><td></td><td>Camille D.</td></tr>
+        <tr><td>02/12/2026</td><td>Poisson, purée de carottes</td><td>7 °C · 11:03</td><td>74 °C · 11:29</td><td>73 °C</td><td class="oui">Oui</td><td></td><td>Sam R.</td></tr>
+        <tr><td>02/12/2026</td><td>Pâtes, sauce tomate</td><td>8 °C · 11:06</td><td>70 °C · 11:40</td><td></td><td class="oui">Oui</td><td></td><td>Sam R.</td></tr>
+        <tr><td>01/12/2026</td><td>Lentilles, saucisse de volaille</td><td>9 °C · 11:04</td><td>66 °C · 11:48</td><td></td><td class="oui">Oui</td><td></td><td>Camille D.</td></tr>
+        <tr><td colspan="8" style="text-align:center;color:#6b6b72">… 91 autres relevés (affichage complet dans la vraie page)</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="bloc" open>
+    <summary>3. Température du réfrigérateur <span class="pastille ko">2 jours non conformes</span></summary>
+    <div class="corps">
+      <p class="note">Critère : 4 °C maximum. Trois relevés par jour : matin, avant la mise au four, fin de journée.</p>
+      <table>
+        <tr><th>Date</th><th>Matin</th><th>Avant le four</th><th>Fin de journée</th><th>Conforme</th><th>Observation</th><th>Visa</th></tr>
+        <tr><td>03/12/2026</td><td>3,8 °C · 07:45</td><td>3,6 °C · 10:50</td><td>—</td><td class="oui">Oui</td><td></td><td>Camille D.</td></tr>
+        <tr><td>02/12/2026</td><td>3,5 °C · 07:40</td><td>3,9 °C · 10:55</td><td>3,7 °C · 17:50</td><td class="oui">Oui</td><td></td><td>Sam R.</td></tr>
+        <tr class="nc"><td>27/11/2026</td><td>4,6 °C · 07:42</td><td>4,2 °C · 10:52</td><td>3,9 °C · 17:45</td><td class="non">Non</td><td>Porte mal fermée la veille ; plats contrôlés, rien jeté</td><td>Camille D.</td></tr>
+        <tr class="nc"><td>14/11/2026</td><td>4,3 °C · 07:48</td><td>3,8 °C · 10:50</td><td>3,6 °C · 17:55</td><td class="non">Non</td><td>Dégivrage fait, retour à 3,8 °C</td><td>Sam R.</td></tr>
+        <tr><td colspan="7" style="text-align:center;color:#6b6b72">… 17 autres jours</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="bloc" open>
+    <summary>4. Nettoyage des jeux et des espaces <span class="pastille ok">412 nettoyages</span></summary>
+    <div class="corps">
+      <table>
+        <tr><th>Type</th><th>Jeux / espace</th><th>Fréquence</th><th>Fait (30 j)</th><th>Dernier</th><th>Fait par</th><th>Produits utilisés</th></tr>
+        <tr><td>Jeux et jouets</td><td>Jouets en plastique</td><td>Chaque semaine</td><td>4</td><td>01/12/2026</td><td>Camille D.</td><td>Détergent-désinfectant D2</td></tr>
+        <tr><td>Jeux et jouets</td><td>Doudous et tapis d'éveil</td><td>Chaque semaine</td><td>4</td><td>30/11/2026</td><td>Sam R.</td><td>Lessive L1</td></tr>
+        <tr><td>Espaces et mobilier</td><td>Sols des salles de vie</td><td>Chaque jour</td><td>22</td><td>03/12/2026</td><td>Camille D.</td><td>Détergent sols S1</td></tr>
+        <tr><td>Espaces et mobilier</td><td>Plan de change</td><td>Après chaque usage</td><td>118</td><td>03/12/2026</td><td>Sam R.</td><td>Détergent-désinfectant D2</td></tr>
+        <tr><td>Espaces et mobilier</td><td>Sanitaires</td><td>Chaque jour</td><td>22</td><td>03/12/2026</td><td>Camille D.</td><td>Sanitaires WC1</td></tr>
+      </table>
+      <p class="note">12 lignes au plan, dont 7 non affichées ici. Détail des nettoyages disponible sur la période choisie.</p>
+    </div>
+  </details>
+
+  <details class="bloc">
+    <summary>5. Produits d'entretien (nomenclature du réseau) <span class="pastille">9 produits</span></summary>
+    <div class="corps">
+      <table>
+        <tr><th>Code</th><th>Produit</th><th>Catégorie</th><th>Dilution</th><th>Rinçage</th><th>Précautions</th></tr>
+        <tr><td>D2</td><td>Détergent-désinfectant</td><td>Détergent-désinfectant</td><td>10 ml / 5 L</td><td>non</td><td>Gants ; ne pas mélanger</td></tr>
+        <tr><td>A1</td><td>Désinfectant alimentaire (contact alimentaire)</td><td>Désinfectant alimentaire</td><td>Prêt à l'emploi</td><td>non</td><td>Laisser agir 1 min</td></tr>
+        <tr><td colspan="6" style="text-align:center;color:#6b6b72">… 7 autres produits, avec fiche technique ouvrable</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="bloc">
+    <summary>6. Le plan écrit (bonnes pratiques, analyse des dangers, traçabilité…) <span class="pastille">7 tableaux</span></summary>
+    <div class="corps">
+      <h4>Contacts utiles</h4>
+      <table>
+        <tr><th>Contact</th><th>Nom et téléphone</th></tr>
+        <tr><td>DDPP du Var</td><td>Renseigné dans Documents</td></tr>
+        <tr><td>MCM, prestataire repas</td><td>Renseigné dans Documents</td></tr>
+        <tr><td>Responsable PMS</td><td>Renseigné dans Documents</td></tr>
+      </table>
+      <p class="note">Les autres tableaux (bonnes pratiques d'hygiène, analyse des dangers, sonde, traçabilité, non-conformités, formation) s'affichent de la même façon, repliés à l'écran et dépliés à l'impression.</p>
+    </div>
+  </details>
+
+  <div class="signature">
+    <div><strong>Vu par la direction le …………………</strong><br><span style="font-size:12px;color:#6b6b72">Nom et signature (à l'impression)</span></div>
+    <div class="case"></div>
+  </div>
+</main>
+
+<footer class="pied-page">Koala Kids © 2026 — Application créée par David Bucari</footer>
+</body>
+</html>
