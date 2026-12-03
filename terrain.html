@@ -23,7 +23,7 @@
 <body>
 
 <div id="loginView" style="display:none">
-  <a href="index.html" style="display:inline-block;margin:16px;color:var(--muted);font-size:13px;font-weight:700;text-decoration:none">← Portail</a>
+  <a href="index.html" class="lien-portail" style="display:inline-block;margin:16px;color:var(--muted);font-size:13px;font-weight:700;text-decoration:none">← Portail</a>
   <div class="login" id="liFormBox">
     <h2>Accès terrain</h2>
     <div class="f"><label>Email</label><input type="email" id="liMail" autocomplete="username"></div>
@@ -71,7 +71,7 @@
 
 <div id="appView" style="display:none">
   <div class="topbar">
-    <a href="index.html" class="iconbtn" title="Retour au portail Koala Kids" style="width:auto;padding:0 10px;gap:5px;font-size:12.5px;font-weight:700;text-decoration:none"><i class="ti ti-arrow-left"></i> Portail</a>
+    <a href="index.html" class="iconbtn lien-portail" title="Retour au portail Koala Kids" style="width:auto;padding:0 10px;gap:5px;font-size:12.5px;font-weight:700;text-decoration:none"><i class="ti ti-arrow-left"></i> Portail</a>
     <h1>Accès terrain</h1>
     <span class="who" id="whoAmI"></span>
     <button class="iconbtn" id="btnLogout" title="Déconnexion"><i class="ti ti-logout"></i></button>
@@ -281,6 +281,16 @@
 <script src="js/notice-flottante.js?v=1"></script>
 <script src="js/garde-modales.js"></script>
 <script src="js/portail-bouton.js?v=1"></script>
+<script>
+/* Tablette (page ouverte avec le lien ?k=<jeton> de la crèche) : pas d'accès au portail depuis l'Accès terrain. */
+(function(){
+  try{
+    if(typeof kkTciToken==='function'&&kkTciToken()){
+      document.querySelectorAll('a.lien-portail').forEach(function(a){a.style.setProperty('display','none','important');});
+    }
+  }catch(e){}
+})();
+</script>
 <script src="js/pwd-toggle.js?v=1"></script>
 </body>
 </html>
