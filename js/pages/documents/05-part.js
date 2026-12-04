@@ -324,7 +324,7 @@ function clearSig(role){
    Un même document peut recevoir une signature par signataire ; l'état est relu
    dans signatures_pending à chaque chargement (sql/documents_signataires.sql). */
 let SIGNATAIRES=[];   // doc_signataires actifs, par ordre
-let SD_ETATS={};      // document_id -> { 'Nom (Fonction)': {token,signed_at,expire_at,created_at,signataire} }
+let SD_ETATS={};      // document_id -> { 'Nom (Fonction)': {id,signed_at,expire_at,created_at,signataire} }
 let sdTimer=null,sdToken=null;
 const sdLabel=s=>s.nom+(s.fonction?' ('+s.fonction+')':'');
 const sdNomCourt=l=>String(l||'').replace(/\s*\(.*\)\s*$/,'');
@@ -342,15 +342,19 @@ function sdEligible(d){
   return d.type!=='remplissable'&&!!d.fichier_url&&(!!d.signature_distance||sdCatFlag(d.categorie_id));
 }
 const sdSignes=d=>Object.values(SD_ETATS[d.id]||{}).filter(e=>e.signed_at).sort((a,b)=>a.signed_at<b.signed_at?-1:1);
+async function sdLireSignature(id){
+  const{data}=await sb.rpc('kk_sig_signature_lue',{p_id:id});
+  return{data:(data&&data[0])||null};
+}
 async function sdChargerEtats(){
   SD_ETATS={};
   const ids=DOCS.filter(sdEligible).map(d=>d.id);
   if(!ids.length)return;
   try{
-    const{data}=await sb.from('signatures_pending')
-      .select('token,document_id,signed_at,expire_at,created_at,signataire')
-      .in('document_id',ids).eq('role_sign','document_distance')
-      .order('created_at',{ascending:false});
+    /* RPC (sql/documents_signature_etats_lecture.sql) : la lecture directe de
+       signatures_pending est limitée au créateur de la demande. */
+    const{data,error}=await sb.rpc('kk_sig_etats_documents',{p_ids:ids});
+    if(error)throw error;
     (data||[]).forEach(r=>{
       const par=SD_ETATS[r.document_id]=SD_ETATS[r.document_id]||{};
       const cur=par[r.signataire];
@@ -475,7 +479,7 @@ function sdFermer(){
 async function sdVoirSignature(id,label){
   const e=(SD_ETATS[id]||{})[label],d=DOCS.find(x=>x.id===id);
   if(!e||!d)return;
-  const{data}=await sb.from('signatures_pending').select('signature_data,signed_at,signataire').eq('token',e.token).maybeSingle();
+  const{data}=await sdLireSignature(e.id);
   if(!data||!data.signature_data)return toast('Signature introuvable');
   document.getElementById('sdTitle').textContent=d.titre;
   document.getElementById('sdInfo').textContent='Signé par '+(data.signataire||'')+' le '+new Date(data.signed_at).toLocaleString('fr-FR');
@@ -489,7 +493,7 @@ async function sdBlocSignature(d){
   let out='';
   for(const e of sdSignes(d)){
     try{
-      const{data}=await sb.from('signatures_pending').select('signature_data,signed_at,signataire').eq('token',e.token).maybeSingle();
+      const{data}=await sdLireSignature(e.id);
       if(!data||!data.signature_data)continue;
       out+='<div style="margin-top:26px;padding-top:12px;border-top:2px solid #DED8EE;page-break-inside:avoid">'
         +'<p style="margin:0 0 4px"><b>Lu et approuvé</b> — signé à distance par <b>'+esc(data.signataire||'')+'</b></p>'
@@ -513,7 +517,7 @@ async function sdDocxSigne(d){
   if(!lignes.length)throw new Error('aucune signature enregistrée');
   const sigs=[];
   for(const e of lignes){
-    const{data}=await sb.from('signatures_pending').select('signature_data,signed_at,signataire').eq('token',e.token).maybeSingle();
+    const{data}=await sdLireSignature(e.id);
     if(data&&data.signature_data)sigs.push(data);
   }
   if(!sigs.length)throw new Error('signature introuvable');
