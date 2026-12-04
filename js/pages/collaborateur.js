@@ -321,6 +321,7 @@ async function grantAccess(){
   document.getElementById('whoAmI').textContent=COLLAB_TYPE==='referent'?(COLLAB.name||''):((COLLAB.prenom||'')+' '+(COLLAB.nom||''));
   document.getElementById('todayDate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   ONGLET='accueil';dessinerOnglets();
+  lierDocumentsSalaries();
   semaineDate=mondayOfISO(todayStr());
   const anneeSel=document.getElementById('anneeSelect');
   const anneeActuelle=new Date().getFullYear();
@@ -330,6 +331,20 @@ async function grantAccess(){
   if(COLLAB_TYPE==='employe'){document.getElementById('tuileMsg').style.display='';notifsEmployeInit();}
   await Promise.all([loadPlanning(),loadPointages(),loadCompteur(),loadFormation(),loadPlanningQuiz(),loadValidationMois(),loadMessages()]);
   loadCodeImage();
+}
+
+/* Documents de référence (règlement intérieur, convention collective) : PDF du dépôt, ouverts dans le
+   lecteur feuilletable de projet-pedagogique.html (?f=<url>&t=<titre>, pdf.js, sans iframe donc OK sur Android). */
+const DOCS_SALARIES=[
+  ['tuileReglement','documents-salaries/reglement-interieur-creches.pdf','Règlement intérieur'],
+  ['tuileConvention','documents-salaries/convention-collective-services-a-la-personne-idcc-3127.pdf','Convention collective – services à la personne (IDCC 3127)']
+];
+function lierDocumentsSalaries(){
+  DOCS_SALARIES.forEach(function(d){
+    const a=document.getElementById(d[0]);if(!a)return;
+    const url=new URL(d[1],location.href).href;
+    a.href='projet-pedagogique.html?f='+encodeURIComponent(url)+'&t='+encodeURIComponent(d[2]);
+  });
 }
 
 /* ---------- ONGLETS (même navigation que l'espace famille) ---------------
