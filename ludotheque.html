@@ -189,81 +189,103 @@
 
 <!-- ── MODAL PROPOSITION ── -->
 <div class="modal-overlay" id="modal-proposition" onclick="closeModalClick(event,'modal-proposition')">
-  <div class="modal" style="max-width:640px">
+  <div class="modal pw-modal">
     <div class="modal-header">
       <h2 id="modalPropositionTitle">Créer une proposition</h2>
       <button class="modal-close" onclick="closeModal('modal-proposition')">✕</button>
     </div>
+    <div class="pw-etapes" id="pw-etapes"></div>
     <div class="modal-body">
-      <div class="form-grid">
+      <!-- Étape 1 : l'idée -->
+      <div class="pw-step" data-step="1">
         <div class="form-group full">
           <label>Nom de la proposition *</label>
-          <input type="text" id="p-nom" placeholder="Ex : Bac sensoriel automne">
+          <input type="text" id="p-nom" class="pw-gros" placeholder="Ex : Bac sensoriel d'automne">
         </div>
-        <div class="form-group">
-          <label>Crèche *</label>
-          <select id="p-creche">
+        <div class="form-group full pw-bloc">
+          <label>Quel type de jeu ?</label>
+          <div class="pw-cats" id="pw-cats"></div>
+          <select id="p-cat" style="display:none">
+            <option>Sensoriel</option><option>Manipulation</option><option>Construction</option>
+            <option>Motricité</option><option>Imitation</option><option>Expression artistique</option>
+            <option>Multi-catégories</option>
+          </select>
+        </div>
+        <div class="form-group full pw-bloc" id="pw-creche-bloc">
+          <label>Pour quelle crèche ?</label>
+          <div class="pw-crs" id="pw-crs"></div>
+          <select id="p-creche" style="display:none">
             <option>Brunet</option><option>Cuers</option><option>Ollioules</option>
             <option>St Jean</option><option>Picot 1</option><option>Picot 2</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Catégorie principale</label>
-          <select id="p-cat">
-            <option>Sensoriel</option>
-            <option>Manipulation</option>
-            <option>Construction</option>
-            <option>Motricité</option>
-            <option>Imitation</option>
-            <option>Expression artistique</option>
-            <option>Multi-catégories</option>
-          </select>
+        <div class="form-grid pw-bloc">
+          <div class="form-group">
+            <label>Sous-catégorie <span style="font-weight:400;color:var(--ink3)">(facultatif)</span></label>
+            <select id="p-souscat"><option value="">— Aucune —</option></select>
+          </div>
+          <div class="form-group"></div>
+          <div class="form-group">
+            <label>Description / objectifs pédagogiques <span style="font-weight:400;color:var(--ink3)">(facultatif)</span></label>
+            <textarea id="p-desc" rows="5" placeholder="Décrivez l'objectif, le déroulement, les compétences travaillées..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>📷 Photos de l'ambiance <span style="font-weight:400;color:var(--ink3)">(facultatif)</span></label>
+            <div id="p-photos-preview" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+            <label for="p-photos-input" id="p-photos-label" class="pw-depot">
+              <span style="font-size:26px">📷</span>
+              <span>Prendre une photo ou choisir dans la galerie</span>
+            </label>
+            <input type="file" id="p-photos-input" accept="image/*" multiple style="display:none" onchange="addPropositionPhotos(event)">
+          </div>
         </div>
-        <div class="form-group">
-          <label>Sous-catégorie</label>
-          <select id="p-souscat">
-            <option value="">— Aucune —</option>
-          </select>
+      </div>
+
+      <!-- Étape 2 : le matériel, en photos -->
+      <div class="pw-step" data-step="2" style="display:none">
+        <p class="pw-aide">Touchez une photo pour l'ajouter. La loupe 🔍 l'affiche en grand. Une seconde touche la passe en <b style="color:#2A2460">enrichissement ✨</b>, une troisième la retire.</p>
+        <div class="pw-outils">
+          <input type="search" id="pw-rech" placeholder="🔎 Rechercher un article…" autocomplete="off" oninput="pwRecherche(this.value)" onkeydown="if(event.key==='Enter')event.preventDefault()">
+          <div class="pw-chips" id="pw-type"></div>
+          <div class="pw-taille">Taille
+            <button data-w="140" onclick="pwTaille(140)">▫</button>
+            <button data-w="200" onclick="pwTaille(200)">◻</button>
+            <button data-w="300" onclick="pwTaille(300)">⬜</button>
+          </div>
         </div>
-        <div class="form-group full">
-          <label>Description / Objectifs pédagogiques</label>
-          <textarea id="p-desc" rows="3" placeholder="Décrivez l'objectif, le déroulement, les compétences travaillées..."></textarea>
-        </div>
-        <div class="form-group full">
-          <label>📷 Photos de la proposition</label>
-          <div id="p-photos-preview" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
-          <label for="p-photos-input" id="p-photos-label"
-            style="display:flex;align-items:center;gap:10px;padding:12px 16px;border:2px dashed var(--border);border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink2);transition:border-color 0.2s"
-            onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
-            <span style="font-size:22px">📷</span>
-            <span>Appuyer pour prendre une photo ou choisir depuis la galerie</span>
-          </label>
-          <input type="file" id="p-photos-input" accept="image/*" multiple
-            style="display:none" onchange="addPropositionPhotos(event)">
-          <div style="font-size:11px;color:var(--ink3);margin-top:6px">Plusieurs photos possibles — appuyez sur une miniature pour la supprimer</div>
-        </div>
-        <div class="form-group full">
-          <label>🧸 Matériel principal <span style="font-weight:400;color:var(--ink3)">— articles de la crèche sélectionnée</span></label>
-          <div id="p-articles-picker" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:220px;overflow-y:auto"></div>
-          <div style="font-size:11px;color:var(--ink3);margin-top:6px">Cochez les articles qui constituent le cœur de la proposition</div>
-        </div>
-        <div class="form-group full">
-          <label>✨ Enrichissement <span style="font-weight:400;color:var(--ink3)">— articles complémentaires (optionnel)</span></label>
-          <div id="p-articles-enrichissement-picker" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:220px;overflow-y:auto"></div>
-          <div style="font-size:11px;color:var(--ink3);margin-top:6px">Articles pour enrichir ou faire évoluer la proposition dans le temps</div>
-        </div>
-        <div class="form-group full">
-          <label>Conseils de mise en scène</label>
-          <textarea id="p-conseils" rows="2" placeholder="Disposition, ambiance, musique d'ambiance..."></textarea>
+        <div class="pw-chips" id="pw-cats-art" style="margin-bottom:12px"></div>
+        <div class="pw-galerie" id="pw-galerie"></div>
+      </div>
+
+      <!-- Étape 3 : aperçu -->
+      <div class="pw-step" data-step="3" style="display:none">
+        <div class="pw-apercu">
+          <div id="pw-collage"></div>
+          <div>
+            <div id="pw-resume"></div>
+            <div class="pw-bloc"><h4>🧸 Matériel principal</h4><div id="pw-liste-p"></div></div>
+            <div class="pw-bloc"><h4>✨ Enrichissement <span style="font-weight:400;text-transform:none">— facultatif</span></h4><div id="pw-liste-e"></div></div>
+            <div class="form-group full pw-bloc">
+              <label>Conseils de mise en scène</label>
+              <textarea id="p-conseils" rows="2" placeholder="Disposition, ambiance, musique d'ambiance..."></textarea>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeModal('modal-proposition')">Annuler</button>
-      <button class="btn btn-primary" id="btn-save-proposition" onclick="saveProposition().catch(e=>{showNotif('⚠ '+e.message);console.error(e)})">✨ Enregistrer la proposition</button>
+    <!-- Plateau des articles choisis (étape 2) -->
+    <div class="pw-plateau" id="pw-plateau" style="display:none"></div>
+    <div class="modal-footer pw-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-proposition')" style="margin-right:auto">Annuler</button>
+      <button class="btn btn-secondary" id="pw-prec" onclick="pwAller(PW.etape-1)">← Précédent</button>
+      <button class="btn btn-primary" id="pw-suiv" onclick="pwAller(PW.etape+1)">Suivant →</button>
+      <button class="btn btn-primary" id="btn-save-proposition" style="display:none" onclick="saveProposition().catch(e=>{showNotif('⚠ '+e.message);console.error(e)})">✨ Enregistrer la proposition</button>
     </div>
   </div>
 </div>
+
+<!-- Agrandissement d'un article -->
+<div class="pw-voile" id="pw-voile" onclick="if(event.target===this)pwFermerZoom()"><div class="pw-zoom" id="pw-zoom"></div></div>
 
 <!-- ── MODAL DÉTAIL PROPOSITION ── -->
 <div class="modal-overlay" id="modal-proposition-detail" onclick="closeModalClick(event,'modal-proposition-detail')">
