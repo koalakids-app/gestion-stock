@@ -411,3 +411,23 @@ button.pw-role { cursor:pointer; }
   .pw-zoom-d { padding:14px; }
   .pw-collage .pw-photo:first-child .pw-ico { font-size:90px; }
 }
+
+/* ── Affichage d'une proposition : photos du matériel ── */
+.proposition-card-mosaic { display:grid; gap:2px; margin:-20px -20px 12px -20px; height:160px; border-radius:8px 8px 0 0; overflow:hidden; background:var(--bg); }
+.proposition-card-mosaic.n1 { grid-template-columns:1fr; }
+.proposition-card-mosaic.n2 { grid-template-columns:1fr 1fr; }
+.proposition-card-mosaic.n3, .proposition-card-mosaic.n4 { grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.proposition-card-mosaic.n3 .pw-photo:first-child { grid-row:span 2; }
+.proposition-card-mosaic .pw-photo { aspect-ratio:auto; height:100%; --w:90px; }
+.proposition-card-mosaic.n1 .pw-ico, .proposition-card-mosaic.n2 .pw-ico { font-size:64px; }
+.proposition-card-vignettes { display:flex; gap:6px; margin:8px 0 2px; }
+.pcv { width:42px; flex:none; border-radius:8px; overflow:hidden; border:2px solid #16A34A; --w:42px; }
+.pcv.enr { border-color:#2A2460; }
+.pcv .pw-ico { font-size:18px; }
+.pdet-grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; }
+.pdet-art { background:var(--surface2); border:1px solid var(--border); border-radius:12px; overflow:hidden; padding-bottom:8px; --w:130px; }
+.pdet-art .pw-ico { font-size:54px; }
+.pdet-nom { font-size:13px; font-weight:700; padding:8px 10px 0; line-height:1.25; }
+.pdet-meta { font-size:11px; color:var(--ink3); padding:0 10px; }
+.pdet-stock { font-size:11px; font-weight:600; padding:4px 10px 0; }
+.proposition-card-mosaic .pw-photo img { object-fit:cover; }
