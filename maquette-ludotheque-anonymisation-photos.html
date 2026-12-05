@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maquette — Anonymiser les visages des photos (écran de contrôle)</title>
+<style>
+:root{--bg:#F0EDE8;--surface:#FAFAF8;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--border:#E7E5E0;--accent:#2563EB;--accent-lt:#EFF6FF;--green:#16A34A;--amber:#D97706;--red:#DC2626;--shadow:0 1px 3px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.06);--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Instrument Sans',system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;min-height:100dvh;padding-bottom:40px}
+button{font:inherit;cursor:pointer}
+.bandeau{background:#fff8e1;border-bottom:1px solid #f2dc8a;color:#7a5b00;font-size:12px;padding:6px 16px;text-align:center}
+header{background:linear-gradient(135deg,#2A2460,#3D3580 60%,#F47920);color:#fff;padding:14px 20px}
+header h1{font-size:19px;font-weight:800}
+header small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+main{max-width:1150px;margin:auto;padding:16px 20px}
+h2{font-size:15px;margin-bottom:8px}
+.carte{background:var(--white);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.contexte{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.contexte label.case{display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;cursor:pointer}
+.contexte input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.contexte small{color:var(--ink2);flex-basis:100%}
+.etat{display:flex;gap:10px;align-items:center;border-radius:12px;padding:10px 14px;font-weight:600;margin-bottom:12px}
+.etat.warn{background:#FFFBEB;color:#92400E;border:1px solid #FDE68A}
+.etat.ok{background:#F0FDF4;color:#166534;border:1px solid #BBF7D0}
+.zone{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.zone{grid-template-columns:1fr}}
+/* scène */
+.scene{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#d9d2c5;touch-action:none;user-select:none}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.scene.ajout{cursor:crosshair;outline:3px dashed var(--accent);outline-offset:-3px}
+.emo{position:absolute;transform:translate(-50%,-50%);line-height:1;display:grid;place-items:center;cursor:grab;border-radius:50%;touch-action:none;filter:drop-shadow(0 2px 3px #0004)}
+.emo:active{cursor:grabbing}
+.emo.sel{outline:3px solid var(--accent);outline-offset:3px;background:#2563EB22}
+.scene.original .emo{opacity:0;pointer-events:none}
+.legende{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--ink2);font-size:12.5px}
+.barre{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid var(--border);background:var(--white);border-radius:10px;padding:10px 14px;font-weight:700;color:var(--ink)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.v{background:var(--green);border-color:var(--green);color:#fff}
+.btn.on{background:var(--accent-lt);border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.d{color:var(--red)}
+/* panneau */
+.liste{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.ligne{display:flex;align-items:center;gap:10px;border:2px solid var(--border);border-radius:12px;padding:6px 10px;cursor:pointer;background:var(--white)}
+.ligne.sel{border-color:var(--accent);background:var(--accent-lt)}
+.ligne .e{font-size:26px;width:36px;text-align:center}
+.ligne b{flex:1;font-size:13.5px}
+.ligne button{border:0;background:none;font-size:16px;padding:4px 8px;border-radius:8px}
+.ligne button:hover{background:#0001}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.palette button{width:44px;height:44px;border-radius:12px;border:2px solid var(--border);background:var(--white);font-size:24px}
+.palette button.on{border-color:var(--accent);background:var(--accent-lt)}
+.curseur{display:flex;gap:10px;align-items:center;margin:6px 0 12px}
+.curseur input{flex:1}
+.vide{color:var(--ink3);font-style:italic;font-size:13px;padding:6px 2px}
+/* bandeau photos */
+.photos{display:flex;gap:10px;overflow-x:auto;padding:4px 2px}
+.vig{flex:none;width:120px;border:2px solid var(--border);border-radius:12px;overflow:hidden;background:var(--white);cursor:pointer;position:relative}
+.vig.sel{border-color:var(--accent);box-shadow:0 0 0 3px #2563EB33}
+.vig .im{aspect-ratio:4/3;background:#cbd5e1;display:grid;place-items:center;font-size:28px}
+.vig .st{font-size:11.5px;font-weight:700;padding:4px 6px;text-align:center}
+.vig .st.ok{background:#F0FDF4;color:var(--green)}
+.vig .st.ko{background:#FFFBEB;color:var(--amber)}
+.pied{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
+.confirme{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+.confirme input{width:20px;height:20px;accent-color:var(--green)}
+.note{font-size:12px;color:var(--ink2);margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="bandeau">Maquette — la « photo » est une scène dessinée et rien n'est enregistré. Dans l'application, ce sont les vraies photos et la détection tourne dans le navigateur (aucune photo envoyée à l'extérieur).</div>
+<header><h1>🙂 Anonymiser les visages<small>Écran de contrôle, avant l'enregistrement d'une photo d'ambiance</small></h1></header>
+
+<main>
+  <div class="carte contexte">
+    <label class="case"><input type="checkbox" id="anon" checked onchange="majAnon()"> Anonymiser les visages des enfants</label>
+    <small id="anon-info">Coché par défaut. Les visages sont masqués par un émoji avant l'enregistrement : la photo d'origine n'est jamais conservée.</small>
+  </div>
+
+  <div class="carte" id="controle">
+    <h2>Contrôlez la photo avant de l'enregistrer</h2>
+    <div class="etat" id="etat"></div>
+    <div class="zone">
+      <div>
+        <div class="scene" id="scene"></div>
+        <div class="legende"><span id="legende">Touchez un émoji pour le sélectionner, glissez-le pour le déplacer.</span><span>📷 Photo <b id="num">1</b> / 3</span></div>
+        <div class="barre">
+          <button class="btn" id="b-ajout" onclick="modeAjout()">＋ Ajouter un visage oublié</button>
+          <button class="btn" id="b-orig" onpointerdown="orig(true)" onpointerup="orig(false)" onpointerleave="orig(false)">👁 Maintenir pour revoir l'original</button>
+        </div>
+      </div>
+      <div>
+        <h2>Visages masqués (<span id="nb">0</span>)</h2>
+        <div class="liste" id="liste"></div>
+        <h2>Émoji du visage sélectionné</h2>
+        <div class="palette" id="palette"></div>
+        <h2>Taille</h2>
+        <div class="curseur"><span>🔹</span><input type="range" id="taille" min="8" max="34" value="18" oninput="setTaille(this.value)"><span style="font-size:20px">🔷</span></div>
+        <button class="btn d" id="b-suppr" onclick="supprimer()">🗑 Retirer cet émoji</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="carte">
+    <h2>Photos de la proposition</h2>
+    <div class="photos" id="photos"></div>
+    <div class="pied">
+      <label class="confirme"><input type="checkbox" id="ok" onchange="maj()"> J'ai vérifié : aucun visage d'enfant n'est reconnaissable</label>
+      <div style="display:flex;gap:8px"><button class="btn">Annuler</button><button class="btn v" id="b-save" disabled onclick="alert('Maquette : les photos anonymisées seraient enregistrées ici.')">✨ Enregistrer les photos anonymisées</button></div>
+    </div>
+    <p class="note">Rappel : la détection peut rater un visage (de profil, très petit, caché, bébé). Seule votre vérification fait foi. Un prénom écrit sur un vêtement ou un objet n'est pas masqué.</p>
+  </div>
+</main>
+
+<script>
+const EMO=['😊','🐻','🐼','🦊','🐰','🐥','🌟','🌈','🌻','🦄','🐸','🐱'];
+/* trois photos : positions des émojis détectés (en % de la scène : x, y, taille) + visages réels de la scène pour dessiner */
+const PH=[
+ {faces:[[22,38,12],[48,42,14],[75,35,11],[84,70,9]],det:[0,1,2],verifiee:false},  // le 4e visage n'est pas détecté
+ {faces:[[35,40,15],[68,45,14]],det:[0,1],verifiee:false},
+ {faces:[[50,40,16]],det:[0],verifiee:false}
+];
+const S={cur:0,sel:null,ajout:false,emojis:[]}; // emojis par photo : [{x,y,s,e}]
+PH.forEach((p,i)=>{S.emojis[i]=p.det.map((k,j)=>({x:p.faces[k][0],y:p.faces[k][1],s:p.faces[k][2]*1.35,e:EMO[(i+j*3)%EMO.length]}))});
+const $=id=>document.getElementById(id);
+const PEAUX=['#f2c9a0','#c68642','#8d5524','#e0ac69'];
+
+function sceneSVG(p){
+ let g='<rect width="800" height="600" fill="#d9d2c5"/><rect y="380" width="800" height="220" fill="#b8a98f"/><rect x="120" y="440" width="560" height="26" rx="8" fill="#e8a33d"/>';
+ p.faces.forEach((f,i)=>{
+  const cx=f[0]*8,cy=f[1]*6,r=f[2]*8*0.62,pe=PEAUX[i%4];
+  g+=`<rect x="${cx-r*1.1}" y="${cy+r*0.9}" width="${r*2.2}" height="${r*2.4}" rx="${r*0.6}" fill="${['#ef6f6c','#5b8def','#53b97a','#f2b134'][i%4]}"/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${pe}"/>`;
+  g+=`<path d="M${cx-r} ${cy-r*0.1} A${r} ${r} 0 0 1 ${cx+r} ${cy-r*0.1} Q${cx} ${cy-r*(i%2?0.7:0.35)} ${cx-r} ${cy-r*0.1}Z" fill="${['#3b2a20','#1f1a17','#7a4b24','#c9902e'][i%4]}"/>`;
+  g+=`<circle cx="${cx-r*0.35}" cy="${cy+r*0.05}" r="${r*0.09}" fill="#222"/><circle cx="${cx+r*0.35}" cy="${cy+r*0.05}" r="${r*0.09}" fill="#222"/><path d="M${cx-r*0.3} ${cy+r*0.4} Q${cx} ${cy+r*0.65} ${cx+r*0.3} ${cy+r*0.4}" stroke="#7a3b2a" stroke-width="${r*0.07}" fill="none" stroke-linecap="round"/>`;
+ });
+ return `<svg viewBox="0 0 800 600" preserveAspectRatio="none">${g}</svg>`;
+}
+
+function rendre(){
+ const p=PH[S.cur],em=S.emojis[S.cur],sc=$('scene');
+ const anon=$('anon').checked;
+ sc.innerHTML=sceneSVG(p);
+ if(anon){
+  em.forEach((m,i)=>{
+   const d=document.createElement('div');d.className='emo'+(S.sel===i?' sel':'');
+   d.style.left=m.x+'%';d.style.top=m.y+'%';d.style.width=m.s+'%';d.style.aspectRatio='1';
+   d.style.fontSize=(sc.clientWidth*m.s/100*0.82)+'px';d.textContent=m.e;
+   d.onpointerdown=ev=>debut(ev,i);sc.appendChild(d);
+  });
+ }
+ sc.className='scene'+(S.ajout?' ajout':'');
+ $('num').textContent=S.cur+1;
+ // liste
+ $('nb').textContent=em.length;
+ $('liste').innerHTML=em.length?em.map((m,i)=>`<div class="ligne ${S.sel===i?'sel':''}" onclick="choisir(${i})"><span class="e">${m.e}</span><b>Visage ${i+1}</b><button title="Retirer" onclick="event.stopPropagation();S.sel=${i};supprimer()">🗑</button></div>`).join(''):'<div class="vide">Aucun visage masqué sur cette photo.</div>';
+ // palette
+ const cur=S.sel!=null?em[S.sel]:null;
+ $('palette').innerHTML=EMO.map(e=>`<button class="${cur&&cur.e===e?'on':''}" ${cur?'':'disabled style="opacity:.4"'} onclick="setEmo('${e}')">${e}</button>`).join('');
+ $('taille').disabled=!cur;$('b-suppr').disabled=!cur;if(cur)$('taille').value=cur.s;
+ // état
+ const manque=p.faces.length-p.det.length,n=em.length;
+ $('etat').className='etat '+((anon&&manque>0&&n<p.faces.length)?'warn':'ok');
+ const msg=!anon?'ℹ️ Anonymisation désactivée : la photo sera enregistrée telle quelle.':
+   (manque>0&&n<p.faces.length)?`⚠️ ${p.det.length} visage${p.det.length>1?'s':''} détecté${p.det.length>1?'s':''} automatiquement. <u>Vérifiez</u> : un visage semble ne pas être masqué (bas à droite).`:
+   `✅ ${n} visage${n>1?'s':''} masqué${n>1?'s':''}. Vérifiez une dernière fois, puis passez à la photo suivante.`;
+ $('etat').innerHTML='<span>'+msg+'</span>';
+ // vignettes
+ $('photos').innerHTML=PH.map((q,i)=>`<div class="vig ${i===S.cur?'sel':''}" onclick="aller(${i})"><div class="im">🖼️</div><div class="st ${q.verifiee?'ok':'ko'}">${q.verifiee?'✓ vérifiée':'⚠ à vérifier'}</div></div>`).join('');
+ $('b-save').disabled=!($('ok').checked&&PH.every(q=>q.verifiee||!anon));
+ $('legende').textContent=S.ajout?'Touchez la photo à l\'endroit du visage à masquer.':'Touchez un émoji pour le sélectionner, glissez-le pour le déplacer.';
+ $('b-ajout').className='btn'+(S.ajout?' on':'');
+}
+function maj(){rendre()}
+function majAnon(){ $('controle').style.opacity=$('anon').checked?1:.5;rendre()}
+function aller(i){S.cur=i;S.sel=null;S.ajout=false;PH[i].verifiee=true;rendre()}
+function choisir(i){S.sel=i;S.ajout=false;rendre()}
+function setEmo(e){S.emojis[S.cur][S.sel].e=e;rendre()}
+function setTaille(v){S.emojis[S.cur][S.sel].s=+v;rendre()}
+function supprimer(){if(S.sel==null)return;S.emojis[S.cur].splice(S.sel,1);S.sel=null;rendre()}
+function modeAjout(){S.ajout=!S.ajout;S.sel=null;rendre()}
+function orig(on){$('scene').classList.toggle('original',on)}
+/* glisser */
+function debut(ev,i){
+ ev.preventDefault();ev.stopPropagation();S.sel=i;S.ajout=false;
+ const sc=$('scene'),m=S.emojis[S.cur][i];
+ const move=e=>{const r=sc.getBoundingClientRect();m.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));m.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));
+   const el=sc.querySelectorAll('.emo')[i];if(el){el.style.left=m.x+'%';el.style.top=m.y+'%'}};
+ const fin=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',fin);rendre()};
+ window.addEventListener('pointermove',move);window.addEventListener('pointerup',fin);rendre();
+}
+$('scene').addEventListener('pointerdown',e=>{
+ if(!S.ajout||e.target.closest('.emo'))return;
+ const r=$('scene').getBoundingClientRect();
+ S.emojis[S.cur].push({x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100,s:14,e:EMO[S.emojis[S.cur].length%EMO.length]});
+ S.sel=S.emojis[S.cur].length-1;S.ajout=false;rendre();
+});
+window.addEventListener('resize',rendre);
+rendre();
+</script>
+</body>
+</html>
