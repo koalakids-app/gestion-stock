@@ -362,15 +362,21 @@ function renderPropositions() {
       .filter(Boolean)
       .map(a => a.nom.replace(/\s*\([\d.,]+[\s€]*\)\s*/g,'').replace(/\s*\{.*?\}\s*/g,'').trim());
     const icon = CAT_PROPOSITION_ICONS[p.cat] || '🧸';
-    const tags = articleNames.slice(0, 4).map(n =>
-      `<span class="proposition-article-tag">${n}</span>`).join('') +
-      (articleNames.length > 4 ? `<span class="proposition-article-tag">+${articleNames.length-4}</span>` : '');
+    const enrichIdsC = typeof p.articles_enrichissement === 'string' ? JSON.parse(p.articles_enrichissement||'[]') : (p.articles_enrichissement||[]);
+    const artsP = artIds.map(id => ARTICLES.find(a => a.id === id)).filter(Boolean);
+    const artsE = enrichIdsC.map(id => ARTICLES.find(a => a.id === id)).filter(Boolean);
+    const tousNoms = [...artsP.map(a => pwNomArticle(a)), ...artsE.map(a => '✨ ' + pwNomArticle(a))];
+    const tags = tousNoms.slice(0, 4).map(n =>
+      `<span class="proposition-article-tag">${pwEsc(n)}</span>`).join('') +
+      (tousNoms.length > 4 ? `<span class="proposition-article-tag">+${tousNoms.length-4}</span>` : '');
+    // pas de photo d'ambiance : mosaïque des photos du matériel (4 max) à la place
+    const mosaique = [...artsP, ...artsE].slice(0, 4);
 
     let allPhotos = [];
     if (p.photos) { try { allPhotos = JSON.parse(p.photos); } catch { allPhotos = [p.photos]; } }
     else if (p.photo) { allPhotos = [p.photo]; }
     const galleryId = 'gal-' + p.id;
-    const cardPhotoStr = allPhotos.length === 0 ? '' :
+    const cardPhotoStr = allPhotos.length === 0 ? (mosaique.length ? `<div class="proposition-card-mosaic n${mosaique.length}">${mosaique.map(a => pwPhoto(a)).join('')}</div>` : '') :
       allPhotos.length === 1
         ? `<div class="proposition-card-gallery single" id="${galleryId}"><img src="${allPhotos[0]}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`
         : `<div class="proposition-card-gallery multi" id="${galleryId}" onscroll="updateGalleryDots('${galleryId}',${allPhotos.length})">
@@ -391,6 +397,7 @@ function renderPropositions() {
         </div>
       </div>
       ${p.desc ? `<div class="proposition-card-desc">${p.desc}</div>` : ''}
+      ${allPhotos.length && mosaique.length ? `<div class="proposition-card-vignettes">${[...artsP.map(a => [a, 'p']), ...artsE.map(a => [a, 'e'])].slice(0, 6).map(([a, r]) => `<div class="pcv ${r === 'e' ? 'enr' : ''}" title="${pwEsc(pwNomArticle(a))}">${pwPhoto(a)}</div>`).join('')}</div>` : ''}
       <div class="proposition-articles">${tags}</div>
       <div class="proposition-card-actions">
         <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();editProposition('${p.id}')">✏️ Modifier</button>
@@ -826,20 +833,15 @@ function showPropositionDetail(id) {
   const enrichArts = enrichIds.map(aid => ARTICLES.find(a => a.id === aid)).filter(Boolean);
 
   function articleRow(a) {
-    const nom = a.nom.replace(/\s*\([\d.,]+[\s€]*\)\s*/g,'').replace(/\s*\{.*?\}\s*/g,'').trim();
     const stockOk = a.stock > 0;
-    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
-      ${a.photo ? `<img src="${a.photo}" style="width:36px;height:36px;border-radius:6px;object-fit:contain;background:var(--bg)">` :
-        `<div style="width:36px;height:36px;border-radius:6px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:18px">${CAT_ICONS[a.cat]||'📦'}</div>`}
-      <div style="flex:1">
-        <div style="font-size:13px;font-weight:500">${nom}</div>
-        <div style="font-size:11px;color:var(--ink3)">${a.cat} · ${a.fourn||'—'}</div>
-      </div>
-      <span style="font-size:11px;font-weight:600;color:${stockOk?'var(--green)':'var(--red)'}">
-        ${stockOk ? `✅ ${a.stock} dispo` : '❌ Rupture'}
-      </span>
+    return `<div class="pdet-art" title="${pwEsc(pwNomArticle(a))}">
+      ${pwPhoto(a)}
+      <div class="pdet-nom">${pwEsc(pwNomArticle(a))}</div>
+      <div class="pdet-meta">${pwEsc(a.cat)}${a.fourn ? ' · ' + pwEsc(a.fourn) : ''}</div>
+      <div class="pdet-stock" style="color:${stockOk?'var(--green)':'var(--red)'}">${stockOk ? `✅ ${a.stock} dispo` : '❌ Rupture'}</div>
     </div>`;
   }
+  const crecheCol = CRECHE_COLORS[p.creche] || '#888';
 
   document.getElementById('detail-proposition-title').textContent = p.nom;
   document.getElementById('detail-proposition-body').innerHTML = `
@@ -857,17 +859,20 @@ function showPropositionDetail(id) {
       </div>` : ''}
     <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px">
       <span style="font-size:48px">${icon}</span>
-      <div style="margin-top:6px;font-size:12px;color:var(--ink3)">${p.cat}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span style="background:${crecheCol}22;color:${crecheCol};padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">● ${pwEsc(p.creche||'—')}</span>
+        <span style="background:var(--accent-lt);color:var(--accent);padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600">${pwEsc(p.cat)}</span>
+      </div>
     </div>
     ${p.desc ? `<div style="background:var(--bg);border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px;line-height:1.6;color:var(--ink)"><strong>🎯 Objectifs :</strong><br>${p.desc}</div>` : ''}
     <div style="margin-bottom:16px">
       <div style="font-weight:700;font-size:13px;margin-bottom:10px">🧸 Matériel principal (${arts.length} article${arts.length>1?'s':''})</div>
-      ${arts.length === 0 ? '<div style="color:var(--ink3);font-size:13px">Aucun article sélectionné</div>' : arts.map(articleRow).join('')}
+      ${arts.length === 0 ? '<div style="color:var(--ink3);font-size:13px">Aucun article sélectionné</div>' : `<div class="pdet-grille">${arts.map(articleRow).join('')}</div>`}
     </div>
     ${enrichArts.length > 0 ? `
     <div style="margin-bottom:16px">
       <div style="font-weight:700;font-size:13px;margin-bottom:10px;color:var(--accent)">✨ Enrichissement (${enrichArts.length} article${enrichArts.length>1?'s':''})</div>
-      ${enrichArts.map(articleRow).join('')}
+      <div class="pdet-grille">${enrichArts.map(articleRow).join('')}</div>
     </div>` : ''}
     ${p.conseils ? `<div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:8px;padding:14px;font-size:13px;line-height:1.6"><strong>💡 Mise en scène :</strong><br>${p.conseils}</div>` : ''}
   `;
@@ -897,7 +902,11 @@ function printProposition(id) {
   function articleRows(list) {
     return list.map(a => {
       const n = a.nom.replace(/\s*\([\d.,]+[\s€]*\)\s*/g,'').replace(/\s*\{.*?\}\s*/g,'').trim();
+      const vignette = a.photo
+        ? `<img src="${a.photo}" alt="" style="width:56px;height:56px;object-fit:contain;background:#F5F5F4;border-radius:6px;display:block" crossorigin="anonymous">`
+        : `<div style="width:56px;height:56px;background:#F5F5F4;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:26px">${CAT_ICONS[a.cat]||'📦'}</div>`;
       return `<tr>
+        <td style="padding:6px 10px;border-bottom:1px solid #E7E5E0;width:70px">${vignette}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #E7E5E0">${n}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #E7E5E0;text-align:center">${a.cat}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #E7E5E0;text-align:center;font-weight:600;color:${a.stock>0?'#16A34A':'#DC2626'}">${a.stock > 0 ? a.stock + ' dispo' : 'Rupture'}</td>
@@ -949,14 +958,14 @@ function printProposition(id) {
     <div class="section">
       <h3>🧸 Matériel principal (${arts.length} article${arts.length>1?'s':''})</h3>
       <table><thead><tr>
-        <th>Article</th><th style="text-align:center;width:140px">Catégorie</th><th style="text-align:center;width:100px">Disponibilité</th>
+        <th style="width:70px"></th><th>Article</th><th style="text-align:center;width:140px">Catégorie</th><th style="text-align:center;width:100px">Disponibilité</th>
       </tr></thead>
       <tbody>${rowsHTML}</tbody></table>
     </div>
     ${enrichArts.length > 0 ? `<div class="section">
       <h3>✨ Enrichissement (${enrichArts.length} article${enrichArts.length>1?'s':''})</h3>
       <table><thead><tr>
-        <th>Article</th><th style="text-align:center;width:140px">Catégorie</th><th style="text-align:center;width:100px">Disponibilité</th>
+        <th style="width:70px"></th><th>Article</th><th style="text-align:center;width:140px">Catégorie</th><th style="text-align:center;width:100px">Disponibilité</th>
       </tr></thead>
       <tbody>${enrichRowsHTML}</tbody></table>
     </div>` : ''}
