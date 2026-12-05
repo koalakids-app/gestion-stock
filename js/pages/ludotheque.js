@@ -503,114 +503,203 @@ function resetPropositionPhotoUI(photosData) {
   _renderPropositionPhotosPreview();
 }
 
-// ─── PICKERS ARTICLES (lecture seule) ─────────────────────────────────────
-function _buildPickerHTML(creche, selectedIds, prefix) {
-  if (ARTICLES.length === 0) return '<div style="padding:12px;color:var(--ink3);font-size:13px">Aucun article dans l\'inventaire</div>';
-  const articlesSource = (creche && creche !== 'all') ? ARTICLES.filter(a => a.creche === creche) : ARTICLES;
-  if (articlesSource.length === 0) return `<div style="padding:12px;color:var(--ink3);font-size:13px">Aucun article pour la crèche "${creche}"</div>`;
+// ─── CHOIX VISUEL DU MATÉRIEL (fenêtre en 3 étapes : idée → matériel en photos → aperçu) ───
+// État : PW.sel = { idArticle: 'p' (principal) | 'e' (enrichissement) }
+const PW = { etape: 1, sel: {}, q: '', type: 'mat', cat: 'Tous', w: 200, zoomId: null };
+const pwEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pwNomArticle = a => a.nom.replace(/\s*\([\d.,]+[\s€]*\)\s*/g, '').replace(/\s*\{.*?\}\s*/g, '').trim();
+const pwArt = id => ARTICLES.find(a => a.id === id);
+const pwIds = r => ARTICLES.filter(a => PW.sel[a.id] === r).map(a => a.id);
+function pwCreche() { return document.getElementById('p-creche')?.value || SK_WRITE_CRECHE || CRECHES[0]; }
+function pwSource() {
+  const c = pwCreche();
+  return (c && c !== 'all') ? ARTICLES.filter(a => a.creche === c) : ARTICLES;
+}
+// photo de l'article (ou icône de sa catégorie sur fond coloré si pas de photo)
+function pwPhoto(a, extra = '') {
+  const img = a.photo
+    ? `<img src="${pwEsc(a.photo)}" alt="" loading="lazy" onerror="this.remove()">`
+    : `<span class="pw-ico">${CAT_ICONS[a.cat] || '📦'}</span>`;
+  return `<div class="pw-photo">${img}${extra}</div>`;
+}
 
-  function buildList(articles) {
-    if (articles.length === 0) return '<div style="padding:12px;color:var(--ink3);font-size:13px">Aucun article dans cette catégorie</div>';
-    const byCat = {};
-    articles.forEach(a => { if (!byCat[a.cat]) byCat[a.cat] = []; byCat[a.cat].push(a); });
-    return Object.entries(byCat).map(([cat, arts]) => `
-      <div class="article-picker-cat-head" style="background:var(--bg);padding:6px 12px;font-size:11px;font-weight:700;letter-spacing:0.5px;color:var(--ink3);text-transform:uppercase">
-        ${CAT_ICONS[cat]||'📦'} ${cat}
-      </div>
-      ${arts.map(a => {
-        const nom = a.nom.replace(/\s*\([\d.,]+[\s€]*\)\s*/g,'').replace(/\s*\{.*?\}\s*/g,'').trim();
-        const checked = selectedIds.includes(a.id) ? 'checked' : '';
-        return `<div class="article-picker-row" data-q="${kkNorm(nom + ' ' + a.cat).replace(/"/g,'')}" onclick="document.getElementById('${prefix}${a.id}').click()">
-          <input type="checkbox" id="${prefix}${a.id}" ${checked} onclick="event.stopPropagation()">
-          <div class="article-picker-label">${nom}</div>
-          <span class="article-picker-cat">${a.stock} en stock</span>
-        </div>`;
-      }).join('')}
-    `).join('');
+function pwInit(idsP, idsE) {
+  PW.sel = {};
+  (idsP || []).forEach(i => { PW.sel[i] = 'p'; });
+  (idsE || []).forEach(i => { if (!PW.sel[i]) PW.sel[i] = 'e'; });
+  PW.q = ''; PW.type = 'mat'; PW.cat = 'Tous'; PW.etape = 1;
+  const r = document.getElementById('pw-rech'); if (r) r.value = '';
+  pwRenderCats(); pwRenderCreches();
+  const cr = document.getElementById('p-creche');
+  if (cr) cr.onchange = () => { PW.sel = {}; pwRenderCreches(); };   // le matériel dépend de la crèche
+  pwAller(1, true);
+}
+
+function pwRenderCats() {
+  const sel = document.getElementById('p-cat'); if (!sel) return;
+  document.getElementById('pw-cats').innerHTML = Array.from(sel.options).map(o => {
+    const n = o.textContent.trim();
+    return `<button type="button" class="pw-cat ${sel.value === n ? 'on' : ''}" onclick="pwChoisirCat(this.dataset.n)" data-n="${pwEsc(n)}"><span>${CAT_PROPOSITION_ICONS[n] || '🧸'}</span>${pwEsc(n)}</button>`;
+  }).join('');
+}
+function pwChoisirCat(n) { document.getElementById('p-cat').value = n; pwRenderCats(); }
+function pwRenderCreches() {
+  const sel = document.getElementById('p-creche'); if (!sel) return;
+  const opts = Array.from(sel.options).map(o => o.textContent.trim());
+  const box = document.getElementById('pw-crs');
+  if (opts.length <= 1) {   // référent·e / employé·e : crèche imposée
+    box.innerHTML = `<span class="pw-cr on" style="--c:${CRECHE_COLORS[sel.value] || '#2563EB'}">📍 ${pwEsc(sel.value || opts[0] || '')}</span>
+      <span style="font-size:12px;color:var(--ink3)">Les propositions se créent dans votre crèche.</span>`;
+    return;
   }
+  box.innerHTML = opts.map(n => `<button type="button" class="pw-cr ${sel.value === n ? 'on' : ''}" style="--c:${CRECHE_COLORS[n] || '#2563EB'}" data-n="${pwEsc(n)}" onclick="pwChoisirCreche(this.dataset.n)">${pwEsc(n)}</button>`).join('');
+}
+function pwChoisirCreche(n) {
+  const sel = document.getElementById('p-creche');
+  if (sel.value === n) return;
+  if (Object.keys(PW.sel).length && !confirm('Changer de crèche vide la sélection du matériel (chaque crèche a son propre inventaire). Continuer ?')) return;
+  sel.value = n;
+  PW.sel = {};
+  pwRenderCreches();
+}
 
-  const materiel = articlesSource.filter(a => a.depreciable !== false);
-  const conso    = articlesSource.filter(a => a.depreciable === false);
-  const tabMat = `${prefix}tab-mat`;
-  const tabCon = `${prefix}tab-conso`;
-  const listMat = `${prefix}list-mat`;
-  const listCon = `${prefix}list-conso`;
+// ── étapes ──
+function pwAller(n, force) {
+  if (!force && PW.etape === 1 && n > 1 && !document.getElementById('p-nom').value.trim()) {
+    showNotif('⚠ Donnez un nom à la proposition'); document.getElementById('p-nom').focus(); return;
+  }
+  n = Math.max(1, Math.min(3, n));
+  PW.etape = n;
+  document.querySelectorAll('#modal-proposition .pw-step').forEach(el => { el.style.display = (+el.dataset.step === n) ? '' : 'none'; });
+  document.getElementById('pw-etapes').innerHTML = ['L’idée', 'Le matériel', 'Aperçu'].map((t, i) =>
+    `<div class="pw-etape ${n === i + 1 ? 'on' : ''} ${n > i + 1 ? 'fait' : ''}" onclick="pwAller(${i + 1})"><i>${n > i + 1 ? '✓' : i + 1}</i>${t}</div>`).join('');
+  document.getElementById('pw-prec').style.display = n > 1 ? '' : 'none';
+  document.getElementById('pw-suiv').style.display = n < 3 ? '' : 'none';
+  document.getElementById('btn-save-proposition').style.display = n === 3 ? '' : 'none';
+  document.getElementById('pw-plateau').style.display = n === 2 ? '' : 'none';
+  if (n === 2) { pwRenderFiltres(); pwRenderGalerie(); pwRenderPlateau(); }
+  if (n === 3) pwRenderApercu();
+  const body = document.querySelector('#modal-proposition .modal-body'); if (body) body.scrollTop = 0;
+}
 
-  return `
-    <div style="position:sticky;top:0;z-index:2;background:var(--surface)">
-    <div style="padding:6px 8px;border-bottom:1px solid var(--border)">
-      <input type="search" id="${prefix}search" placeholder="🔍 Rechercher un article…" autocomplete="off"
-        oninput="filtrerPicker('${prefix}')" onkeydown="if(event.key==='Enter')event.preventDefault()"
-        style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;box-sizing:border-box">
-    </div>
-    <div style="display:flex;gap:0;border-bottom:1px solid var(--border)">
-      <button id="${tabMat}" onclick="switchPickerTab('${prefix}')"
-        style="flex:1;padding:8px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid var(--accent);color:var(--accent)">
-        🧸 Matériel (${materiel.length})
-      </button>
-      <button id="${tabCon}" onclick="switchPickerTab('${prefix}','conso')"
-        style="flex:1;padding:8px;border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--ink3)">
-        🧴 Consommables (${conso.length})
-      </button>
-    </div>
-    </div>
-    <div id="${listMat}">${buildList(materiel)}</div>
-    <div id="${listCon}" style="display:none">${buildList(conso)}</div>
-    <div id="${prefix}vide" style="display:none;padding:12px;color:var(--ink3);font-size:13px">Aucun article ne correspond à la recherche</div>
-  `;
+// ── étape 2 : galerie ──
+function pwRecherche(v) { PW.q = v || ''; pwRenderGalerie(); }
+function pwTaille(w) { PW.w = w; pwRenderFiltres(); pwRenderGalerie(); }
+function pwFiltreType(t) { PW.type = t; PW.cat = 'Tous'; pwRenderFiltres(); pwRenderGalerie(); }
+function pwFiltreCat(c) { PW.cat = c; pwRenderFiltres(); pwRenderGalerie(); }
+function pwListe() {
+  const src = pwSource().filter(a => PW.type === 'conso' ? a.depreciable === false : a.depreciable !== false);
+  const mots = kkNorm(PW.q).split(' ').filter(Boolean);
+  return src.filter(a => (PW.cat === 'Tous' || a.cat === PW.cat) && mots.every(m => kkNorm(pwNomArticle(a) + ' ' + a.cat).includes(m)));
 }
-// filtre les lignes du sélecteur (matériel + consommables) selon le texte saisi
-function filtrerPicker(prefix) {
-  const q = kkNorm((document.getElementById(`${prefix}search`) || {}).value);
-  const mots = q.split(' ').filter(Boolean);
-  const nb = {};
-  ['list-mat', 'list-conso'].forEach(k => {
-    const liste = document.getElementById(prefix + k);
-    if (!liste) return;
-    let n = 0, tete = null, teteN = 0;
-    const fermer = () => { if (tete) tete.style.display = teteN ? '' : 'none'; };
-    Array.from(liste.children).forEach(el => {
-      if (el.classList.contains('article-picker-cat-head')) { fermer(); tete = el; teteN = 0; return; }
-      if (!el.classList.contains('article-picker-row')) return;
-      const ok = mots.every(m => (el.dataset.q || '').includes(m));
-      el.style.display = ok ? '' : 'none';
-      if (ok) { n++; teteN++; }
-    });
-    fermer();
-    nb[k] = n;
-  });
-  const vide = document.getElementById(prefix + 'vide');
-  const courant = document.getElementById(`${prefix}list-mat`)?.style.display !== 'none' ? 'list-mat' : 'list-conso';
-  const autre = courant === 'list-mat' ? 'list-conso' : 'list-mat';
-  // si rien dans l'onglet affiché mais des résultats dans l'autre, on bascule
-  if (mots.length && !nb[courant] && nb[autre]) switchPickerTab(prefix, autre === 'list-mat' ? 'mat' : 'conso');
-  if (vide) vide.style.display = (mots.length && !nb['list-mat'] && !nb['list-conso']) ? 'block' : 'none';
+function pwRenderFiltres() {
+  const src = pwSource();
+  const nMat = src.filter(a => a.depreciable !== false).length, nCon = src.length - nMat;
+  document.getElementById('pw-type').innerHTML =
+    `<button type="button" class="pw-chip ${PW.type === 'mat' ? 'on' : ''}" onclick="pwFiltreType('mat')">🧸 Matériel (${nMat})</button>` +
+    `<button type="button" class="pw-chip ${PW.type === 'conso' ? 'on' : ''}" onclick="pwFiltreType('conso')">🧴 Consommables (${nCon})</button>`;
+  const cats = [...new Set(src.filter(a => PW.type === 'conso' ? a.depreciable === false : a.depreciable !== false).map(a => a.cat))];
+  document.getElementById('pw-cats-art').innerHTML = ['Tous', ...cats].map(c =>
+    `<button type="button" class="pw-chip ${PW.cat === c ? 'on' : ''}" data-c="${pwEsc(c)}" onclick="pwFiltreCat(this.dataset.c)">${c === 'Tous' ? 'Toutes' : (CAT_ICONS[c] || '📦') + ' ' + pwEsc(c)}</button>`).join('');
+  document.querySelectorAll('.pw-taille button').forEach(b => b.classList.toggle('on', +b.dataset.w === PW.w));
 }
-function buildArticlePicker(creche, selectedIds = []) {
-  const picker = document.getElementById('p-articles-picker');
-  if (picker) picker.innerHTML = _buildPickerHTML(creche, selectedIds, 'pick-');
+function pwRenderGalerie() {
+  const g = document.getElementById('pw-galerie'); if (!g) return;
+  g.style.setProperty('--w', PW.w + 'px');
+  if (!ARTICLES.length) { g.innerHTML = '<div class="pw-vide">Aucun article dans l’inventaire.</div>'; return; }
+  const l = pwListe();
+  g.innerHTML = l.length ? l.map(a => {
+    const r = PW.sel[a.id];
+    const bas = a.stock <= (a.min || 0);
+    return `<div class="pw-art ${r ? 'sel' : ''} ${r === 'e' ? 'enr' : ''}" onclick="pwBasculer(${JSON.stringify(a.id).replace(/"/g, '&quot;')})">
+      ${pwPhoto(a, `<span class="pw-coche">${r === 'e' ? '✨' : r ? '✓' : ''}</span><button type="button" class="pw-loupe" title="Voir en grand" onclick="event.stopPropagation();pwZoom(${JSON.stringify(a.id).replace(/"/g, '&quot;')})">🔍</button><span class="pw-stk ${bas ? 'bas' : ''}">${a.stock} en stock</span>`)}
+      <div class="pw-inf"><div class="pw-nom">${pwEsc(pwNomArticle(a))}</div><div class="pw-meta">${pwEsc(a.cat)}</div></div></div>`;
+  }).join('') : `<div class="pw-vide">${PW.q || PW.cat !== 'Tous' ? 'Aucun article ne correspond à cette recherche.' : 'Aucun article pour la crèche « ' + pwEsc(pwCreche()) + ' ».'}</div>`;
 }
-function buildEnrichissementPicker(creche, selectedIds = []) {
-  const picker = document.getElementById('p-articles-enrichissement-picker');
-  if (picker) picker.innerHTML = _buildPickerHTML(creche, selectedIds, 'enrich-');
+function pwBasculer(id) {
+  const r = PW.sel[id];
+  if (!r) PW.sel[id] = 'p'; else if (r === 'p') PW.sel[id] = 'e'; else delete PW.sel[id];
+  pwRenderGalerie(); pwRenderPlateau();
 }
-function switchPickerTab(prefix, tab) {
-  const isMat = !tab || tab === 'mat';
-  const tMat = document.getElementById(`${prefix}tab-mat`);
-  const tCon = document.getElementById(`${prefix}tab-conso`);
-  const lMat = document.getElementById(`${prefix}list-mat`);
-  const lCon = document.getElementById(`${prefix}list-conso`);
-  if (tMat) { tMat.style.borderBottomColor = isMat ? 'var(--accent)' : 'transparent'; tMat.style.color = isMat ? 'var(--accent)' : 'var(--ink3)'; }
-  if (tCon) { tCon.style.borderBottomColor = !isMat ? 'var(--accent)' : 'transparent'; tCon.style.color = !isMat ? 'var(--accent)' : 'var(--ink3)'; }
-  if (lMat) lMat.style.display = isMat ? 'block' : 'none';
-  if (lCon) lCon.style.display = !isMat ? 'block' : 'none';
+function pwRetirer(id) {
+  delete PW.sel[id];
+  if (PW.etape === 2) { pwRenderGalerie(); pwRenderPlateau(); } else pwRenderApercu();
 }
-function getSelectedArticleIds() {
-  return ARTICLES.filter(a => document.getElementById(`pick-${a.id}`)?.checked).map(a => a.id);
+function pwRenderPlateau() {
+  const p = pwIds('p'), e = pwIds('e');
+  document.getElementById('pw-plateau').innerHTML = `<div class="pw-plateau-in">
+    <div class="pw-sel-liste">${(p.length + e.length) ? [...p, ...e].map(id => {
+      const a = pwArt(id), r = PW.sel[id], idJs = JSON.stringify(id).replace(/"/g, '&quot;');
+      return `<div class="pw-puce ${r === 'e' ? 'enr' : ''}" title="${pwEsc(pwNomArticle(a))}">${pwPhoto(a)}<button type="button" class="pw-x" onclick="pwRetirer(${idJs})">✕</button><em>${r === 'e' ? '✨ ' : ''}${pwEsc(pwNomArticle(a))}</em></div>`;
+    }).join('') : '<span class="pw-rien">Aucun article choisi pour l’instant — touchez une photo ci-dessus.</span>'}</div>
+    <div class="pw-compte"><b>${p.length}</b> principal${p.length > 1 ? 'ux' : ''}<br><span style="color:#2A2460"><b>${e.length}</b> enrichissement${e.length > 1 ? 's' : ''}</span></div></div>`;
 }
-function getSelectedEnrichissementIds() {
-  return ARTICLES.filter(a => document.getElementById(`enrich-${a.id}`)?.checked).map(a => a.id);
+
+// ── agrandissement ──
+function pwZoom(id) {
+  PW.zoomId = id;
+  const a = pwArt(id); if (!a) return;
+  const r = PW.sel[id], idJs = JSON.stringify(id).replace(/"/g, '&quot;');
+  const bas = a.stock <= (a.min || 0);
+  document.getElementById('pw-zoom').innerHTML = `<div class="pw-zoom-photo">${pwPhoto(a)}
+      <button type="button" class="pw-fleche" style="left:10px" onclick="pwVoisin(-1)">‹</button><button type="button" class="pw-fleche" style="right:10px" onclick="pwVoisin(1)">›</button></div>
+    <div class="pw-zoom-d"><button type="button" class="pw-fermer" onclick="pwFermerZoom()">✕</button>
+      <h3>${pwEsc(pwNomArticle(a))}</h3>
+      <div class="pw-kv"><span>${CAT_ICONS[a.cat] || '📦'} ${pwEsc(a.cat)}</span><span>${a.stock} en stock · ${pwEsc(a.creche || '')}</span>${bas ? '<span style="background:#FEF2F2;color:#DC2626">Stock bas</span>' : ''}</div>
+      ${a.notes ? `<p style="color:var(--ink2);line-height:1.5;font-size:14px">${pwEsc(a.notes)}</p>` : ''}
+      <div class="pw-nav">
+        <button type="button" class="btn ${r === 'p' ? 'pw-on-p' : 'btn-secondary'}" onclick="pwChoisir(${idJs},'p')">${r === 'p' ? '✓ Principal' : '+ Matériel principal'}</button>
+        <button type="button" class="btn ${r === 'e' ? 'pw-on-e' : 'btn-secondary'}" onclick="pwChoisir(${idJs},'e')">${r === 'e' ? '✨ Enrichissement' : '+ Enrichissement'}</button>
+      </div>
+      ${r ? `<button type="button" class="btn btn-secondary" onclick="pwRetirer(${idJs});pwZoom(${idJs})">Retirer de la proposition</button>` : ''}
+    </div>`;
+  document.getElementById('pw-voile').classList.add('on');
 }
+function pwChoisir(id, r) {
+  if (PW.sel[id] === r) delete PW.sel[id]; else PW.sel[id] = r;
+  pwRenderGalerie(); pwRenderPlateau(); pwZoom(id);
+}
+function pwVoisin(d) {
+  const l = pwListe(); if (!l.length) return;
+  let i = l.findIndex(x => x.id === PW.zoomId);
+  i = (i + d + l.length) % l.length;
+  pwZoom(l[i].id);
+}
+function pwFermerZoom() { document.getElementById('pw-voile').classList.remove('on'); }
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('pw-voile')?.classList.contains('on')) return;
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); pwFermerZoom(); }   // ne ferme que l'agrandissement, pas la fenêtre
+  if (e.key === 'ArrowRight') pwVoisin(1);
+  if (e.key === 'ArrowLeft') pwVoisin(-1);
+}, true);
+
+// ── étape 3 : aperçu ──
+function pwRenderApercu() {
+  const p = pwIds('p').map(pwArt), e = pwIds('e').map(pwArt);
+  const cat = document.getElementById('p-cat').value;
+  const photosAmb = _propositionPhotos.map(x => `<div class="pw-photo"><img src="${pwEsc(x.url)}" alt=""></div>`);
+  const vignettes = [...photosAmb, ...[...p, ...e].map(a => pwPhoto(a))].slice(0, 5);
+  document.getElementById('pw-collage').innerHTML = vignettes.length
+    ? `<div class="pw-collage">${vignettes.join('')}</div>` : '<div class="pw-vide">Aucun article choisi</div>';
+  const nom = document.getElementById('p-nom').value.trim();
+  const desc = document.getElementById('p-desc').value.trim();
+  document.getElementById('pw-resume').innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span class="pw-role">${CAT_PROPOSITION_ICONS[cat] || '🧸'} ${pwEsc(cat)}</span><span class="pw-role">📍 ${pwEsc(pwCreche())}</span></div>
+    <h3 style="font-size:22px;margin:4px 0">${pwEsc(nom) || 'Proposition sans nom'}</h3>
+    ${desc ? `<p style="color:var(--ink2);margin-top:4px;white-space:pre-line">${pwEsc(desc)}</p>` : ''}`;
+  const ligne = (a, r) => {
+    const idJs = JSON.stringify(a.id).replace(/"/g, '&quot;');
+    return `<div class="pw-ligne">${pwPhoto(a)}<div class="pw-nom" style="flex:1">${pwEsc(pwNomArticle(a))}</div>
+      <button type="button" class="pw-role ${r}" onclick="pwRole(${idJs})" title="Changer le rôle">${r === 'p' ? 'Principal' : '✨ Enrichissement'}</button>
+      <button type="button" class="pw-role" onclick="pwRetirer(${idJs})" title="Retirer">✕</button></div>`;
+  };
+  document.getElementById('pw-liste-p').innerHTML = p.map(a => ligne(a, 'p')).join('') || '<span class="pw-rien">Aucun</span>';
+  document.getElementById('pw-liste-e').innerHTML = e.map(a => ligne(a, 'e')).join('') || '<span class="pw-rien">Aucun</span>';
+}
+function pwRole(id) { PW.sel[id] = PW.sel[id] === 'p' ? 'e' : 'p'; pwRenderApercu(); }
+
+function getSelectedArticleIds() { return pwIds('p'); }
+function getSelectedEnrichissementIds() { return pwIds('e'); }
 
 // ─── CRUD PROPOSITION ─────────────────────────────────────────────────────
 function openModal_proposition() {
@@ -623,17 +712,9 @@ function openModal_proposition() {
   const catSel = document.getElementById('p-cat');
   if (catSel) catSel.value = 'Sensoriel';
   const crecheEl = document.getElementById('p-creche');
-  if (crecheEl) {
-    crecheEl.value = (currentCreche && currentCreche !== 'all') ? currentCreche : (SK_WRITE_CRECHE || CRECHES[0]);
-    crecheEl.onchange = () => {
-      buildArticlePicker(crecheEl.value, []);
-      buildEnrichissementPicker(crecheEl.value, []);
-    };
-  }
+  if (crecheEl) crecheEl.value = (currentCreche && currentCreche !== 'all') ? currentCreche : (SK_WRITE_CRECHE || CRECHES[0]);
   updateSouscatSelectors();
-  const creche = (crecheEl?.value) || SK_WRITE_CRECHE || CRECHES[0];
-  buildArticlePicker(creche, []);
-  buildEnrichissementPicker(creche, []);
+  pwInit([], []);
   document.getElementById('modal-proposition').classList.add('open');
   if (window.innerWidth > 768) document.body.style.overflow = 'hidden';
 }
@@ -709,18 +790,10 @@ function editProposition(id) {
   const scEl = document.getElementById('p-souscat'); if (scEl) scEl.value = p.souscat || '';
   const selIds = typeof p.articles === 'string' ? JSON.parse(p.articles||'[]') : (p.articles||[]);
   const enrichIds = typeof p.articles_enrichissement === 'string' ? JSON.parse(p.articles_enrichissement||'[]') : (p.articles_enrichissement||[]);
-  const creche2 = p.creche || CRECHES[0];
   const crecheEl2 = document.getElementById('p-creche');
-  if (crecheEl2) {
-    crecheEl2.value = creche2;
-    crecheEl2.onchange = () => {
-      buildArticlePicker(crecheEl2.value, []);
-      buildEnrichissementPicker(crecheEl2.value, []);
-    };
-  }
-  buildArticlePicker(creche2, selIds);
-  buildEnrichissementPicker(creche2, enrichIds);
+  if (crecheEl2) crecheEl2.value = p.creche || CRECHES[0];
   resetPropositionPhotoUI(p.photos || p.photo || null);
+  pwInit(selIds, enrichIds);
   document.getElementById('modal-proposition').classList.add('open');
   if (window.innerWidth > 768) document.body.style.overflow = 'hidden';
 }
