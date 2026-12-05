@@ -236,6 +236,7 @@
               <span style="font-size:26px">📷</span>
               <span>Prendre une photo ou choisir dans la galerie</span>
             </label>
+            <label class="anon-case"><input type="checkbox" id="p-anon" checked> <span>🙂 Anonymiser les visages des enfants <small>(un émoji sur chaque visage ; la photo d'origine n'est jamais enregistrée)</small></span></label>
             <input type="file" id="p-photos-input" accept="image/*" multiple style="display:none" onchange="addPropositionPhotos(event)">
           </div>
         </div>
@@ -284,6 +285,42 @@
   </div>
 </div>
 
+<!-- Anonymisation des visages : écran de contrôle -->
+<div class="anon-fond" id="anon-fond">
+  <div class="anon-boite" role="dialog" aria-label="Anonymiser les visages">
+    <h2>🙂 Contrôlez la photo avant de l'enregistrer</h2>
+    <div id="anon-chargement" class="anon-chargement">Chargement du moteur de détection…</div>
+    <div id="anon-corps" style="display:none">
+      <div class="anon-etat" id="anon-etat"></div>
+      <div class="anon-zone">
+        <div>
+          <div class="anon-scene" id="anon-scene"></div>
+          <div class="anon-legende"><span id="anon-legende"></span><span>📷 Photo <b id="anon-num">1</b></span></div>
+          <div class="anon-barre">
+            <button type="button" class="anon-btn" id="anon-b-ajout">＋ Ajouter un visage oublié</button>
+            <button type="button" class="anon-btn" id="anon-b-orig">👁 Maintenir pour revoir l'original</button>
+          </div>
+        </div>
+        <div>
+          <h3>Visages masqués (<span id="anon-nb">0</span>)</h3>
+          <div class="anon-liste" id="anon-liste"></div>
+          <h3>Émoji du visage sélectionné</h3>
+          <div class="anon-palette" id="anon-palette"></div>
+          <h3>Taille</h3>
+          <div class="anon-curseur"><span>🔹</span><input type="range" id="anon-taille" min="8" max="40" value="18"><span style="font-size:20px">🔷</span></div>
+          <button type="button" class="anon-btn d" id="anon-suppr">🗑 Retirer cet émoji</button>
+        </div>
+      </div>
+      <div class="anon-photos" id="anon-photos"></div>
+      <p class="anon-note">La détection peut rater un visage (de profil, très petit, caché, bébé) : seule votre vérification fait foi. Un prénom écrit sur un vêtement ou un objet n'est pas masqué.</p>
+    </div>
+    <div class="anon-pied">
+      <label class="anon-confirme"><input type="checkbox" id="anon-ok"> J'ai vérifié : aucun visage d'enfant n'est reconnaissable</label>
+      <div class="anon-actions"><button type="button" class="anon-btn" id="anon-annuler">Annuler</button><button type="button" class="anon-btn v" id="anon-enreg" disabled>✨ Enregistrer les photos anonymisées</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- Agrandissement d'un article -->
 <div class="pw-voile" id="pw-voile" onclick="if(event.target===this)pwFermerZoom()"><div class="pw-zoom" id="pw-zoom"></div></div>
 
@@ -317,6 +354,7 @@
 <div class="notif" id="notif"></div>
 
 <script src="js/pages/ludotheque.js"></script>
+<script src="js/pages/ludotheque-anonymisation.js"></script>
 <script src="js/pages/ludotheque-planning.js"></script>
 <script src="js/garde-modales.js"></script>
 <script src="js/portail-bouton.js?v=1"></script>
