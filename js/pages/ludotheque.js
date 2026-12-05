@@ -459,21 +459,52 @@ function _renderPropositionPhotosPreview() {
       <img src="${p.url}" alt="Photo ${i+1}"
         style="width:90px;height:70px;object-fit:contain;background:var(--bg);border-radius:8px;border:2px solid var(--border);display:block">
       ${p.local ? '<div style="position:absolute;top:2px;left:2px;background:rgba(0,0,0,0.55);color:#fff;font-size:9px;padding:1px 4px;border-radius:4px">⏳</div>' : ''}
+      ${p.anon ? '<div class="pw-anon-ok">🙂 anonyme</div>' : `<button type="button" class="pw-anon-btn" onclick="anonymiserPhotoProposition(${i})">🙂 Anonymiser</button>`}
       <button onclick="removePropositionPhoto(${i})"
         style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;border:none;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center">✕</button>
     </div>`).join('');
 }
-function addPropositionPhotos(event) {
-  const files = Array.from(event.target.files || []);
-  if (!files.length) return;
-  files.forEach(file => {
-    if (!file.type.startsWith('image/')) { showNotif('⚠ Format non supporté : ' + file.name); return; }
-    if (file.size > 10 * 1024 * 1024) { showNotif('⚠ Photo trop grande (max 10 Mo) : ' + file.name); return; }
-    const blobUrl = URL.createObjectURL(file);
-    _propositionPhotos.push({ url: blobUrl, file, local: true });
+async function addPropositionPhotos(event) {
+  const files = Array.from(event.target.files || []).filter(file => {
+    if (!file.type.startsWith('image/')) { showNotif('⚠ Format non supporté : ' + file.name); return false; }
+    if (file.size > 10 * 1024 * 1024) { showNotif('⚠ Photo trop grande (max 10 Mo) : ' + file.name); return false; }
+    return true;
   });
   event.target.value = '';
+  if (!files.length) return;
+  const anon = document.getElementById('p-anon')?.checked && typeof anonOuvrir === 'function';
+  let finals = files, marque = false;
+  if (anon) {
+    // Les originaux ne sont jamais ajoutés : seule l'image anonymisée l'est.
+    finals = await anonOuvrir(files);
+    if (!finals) return;
+    marque = true;
+  }
+  finals.forEach(file => _propositionPhotos.push({ url: URL.createObjectURL(file), file, local: true, anon: marque }));
   _renderPropositionPhotosPreview();
+}
+// Anonymiser une photo déjà dans la liste (enregistrée ou non) : l'image est remplacée.
+async function anonymiserPhotoProposition(i) {
+  const p = _propositionPhotos[i];
+  if (!p || typeof anonOuvrir !== 'function') return;
+  const res = await anonOuvrir([p.local && p.file ? p.file : p.url]);
+  if (!res || !res[0]) return;
+  const file = res[0];
+  if (p.local && p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
+  _propositionPhotos[i] = { url: URL.createObjectURL(file), file, local: true, anon: true, remplace: p.local ? p.remplace : p.url };
+  _renderPropositionPhotosPreview();
+  showNotif('🙂 Photo anonymisée — elle remplacera l\'ancienne à l\'enregistrement');
+}
+// Anciennes images remplacées : supprimées du stockage une fois la proposition enregistrée.
+let _anonAnciennes = [];
+async function supprimerAnciennesPhotos() {
+  const liste = _anonAnciennes; _anonAnciennes = [];
+  const prefixe = `${SUPA_URL}/storage/v1/object/public/${PHOTO_BUCKET}/`;
+  for (const url of liste) {
+    if (!url || !url.startsWith(prefixe)) continue;
+    try { await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${PHOTO_BUCKET}/${url.slice(prefixe.length)}`, { method: 'DELETE' }); }
+    catch (e) { console.warn('[Photo remplacée non supprimée]', e); }
+  }
 }
 function removePropositionPhoto(i) {
   const p = _propositionPhotos[i];
@@ -488,6 +519,7 @@ async function uploadPendingPropositionPhotos(propositionId) {
     try {
       const url = await uploadPhotoToStorage(p.file, `${propositionId}-${i}`, 'propositions-photos');
       if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
+      if (p.remplace) _anonAnciennes.push(p.remplace);
       _propositionPhotos[i] = { url, local: false };
     } catch(e) {
       console.error('[Photo proposition upload]', e);
@@ -501,6 +533,7 @@ function getPropositionPhotosUrls() {
 function resetPropositionPhotoUI(photosData) {
   _propositionPhotos.forEach(p => { if (p.local && p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); });
   _propositionPhotos = [];
+  _anonAnciennes = [];
   if (photosData) {
     let urls = [];
     try { urls = JSON.parse(photosData); if (!Array.isArray(urls)) urls = [photosData]; }
@@ -779,6 +812,7 @@ async function saveProposition() {
     showNotif('✨ Proposition créée !');
   }
   saveData();
+  supprimerAnciennesPhotos();
   closeModal('modal-proposition');
   renderPropositions();
 }
