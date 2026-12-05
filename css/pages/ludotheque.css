@@ -431,3 +431,9 @@ button.pw-role { cursor:pointer; }
 .pdet-meta { font-size:11px; color:var(--ink3); padding:0 10px; }
 .pdet-stock { font-size:11px; font-weight:600; padding:4px 10px 0; }
 .proposition-card-mosaic .pw-photo img { object-fit:cover; }
+
+/* ── Photos plus grandes (liste et fiche détail) ── */
+.proposition-card-gallery, .proposition-card-mosaic { height:auto; aspect-ratio:4/3; max-height:460px; }
+.proposition-card-gallery img { height:100%; object-fit:cover; object-position:center 30%; }
+.proposition-card-gallery.single img, .proposition-card-gallery.multi img { height:100%; }
+.proposition-carousel-track img { height:clamp(300px, 58vh, 540px); }
