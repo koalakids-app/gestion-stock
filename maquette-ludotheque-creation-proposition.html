@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maquette — Créer une proposition ludique (visuelle)</title>
+<style>
+:root{--bg:#F0EDE8;--surface:#FAFAF8;--white:#fff;--ink:#1C1917;--ink2:#57534E;--ink3:#A8A29E;--border:#E7E5E0;--accent:#2563EB;--accent-lt:#EFF6FF;--green:#16A34A;--amber:#D97706;--violet:#2A2460;--orange:#F47920;--shadow:0 1px 3px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.06);--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Instrument Sans',system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;min-height:100dvh;padding-bottom:150px}
+button{font:inherit;cursor:pointer}
+.bandeau{background:#fff8e1;border-bottom:1px solid #f2dc8a;color:#7a5b00;font-size:12px;padding:6px 16px;text-align:center}
+header{background:linear-gradient(135deg,#2A2460,#3D3580 60%,#F47920);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px;font-weight:800;flex:1;min-width:220px}
+header small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+.back{background:rgba(255,255,255,.15);color:#fff;border:0;padding:7px 13px;border-radius:8px;font-size:12.5px;font-weight:600}
+/* étapes */
+.etapes{display:flex;gap:8px;padding:14px 20px 4px;max-width:1200px;margin:auto}
+.etape{flex:1;display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--border);border-radius:40px;padding:8px 14px;color:var(--ink3);font-weight:600;cursor:pointer}
+.etape i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px;flex:none}
+.etape.on{color:var(--ink);border-color:var(--accent);box-shadow:0 0 0 3px #2563EB22}
+.etape.on i{background:var(--accent);color:#fff}
+.etape.fait i{background:var(--green);color:#fff}
+.etape.fait{color:var(--ink2)}
+main{max-width:1200px;margin:auto;padding:14px 20px}
+.carte{background:var(--white);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+h2{font-size:18px;margin-bottom:4px}
+.sous{color:var(--ink2);margin-bottom:14px}
+label.t{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}
+input[type=text],textarea,select{font:inherit;width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:var(--white);color:var(--ink)}
+input.gros{font-size:20px;font-weight:700;padding:14px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.duo{grid-template-columns:1fr}}
+/* catégories en grosses pastilles */
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat{border:2px solid var(--border);background:var(--white);border-radius:14px;padding:10px 14px;font-weight:600;display:flex;align-items:center;gap:8px;font-size:14px}
+.cat span{font-size:22px}
+.cat.on{border-color:var(--accent);background:var(--accent-lt);color:var(--accent)}
+.crs{display:flex;flex-wrap:wrap;gap:8px}
+.cr{border:2px solid var(--border);background:var(--white);border-radius:30px;padding:7px 14px;font-weight:600}
+.cr.on{background:var(--c);border-color:var(--c);color:#fff}
+/* photo ambiance */
+.depot{border:2px dashed var(--border);border-radius:var(--r);min-height:170px;display:grid;place-items:center;text-align:center;color:var(--ink2);cursor:pointer;background:var(--surface)}
+.depot:hover{border-color:var(--accent)}
+.depot b{display:block;font-size:34px}
+/* étape 2 : galerie */
+.outils{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.outils input{max-width:300px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--border);background:var(--white);border-radius:20px;padding:6px 12px;font-size:13px;color:var(--ink2);font-weight:600}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.taille{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:12px;color:var(--ink2)}
+.taille button{border:1px solid var(--border);background:var(--white);border-radius:8px;width:34px;height:32px}
+.taille button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,200px),1fr));gap:14px}
+.art{background:var(--white);border:2px solid var(--border);border-radius:var(--r);overflow:hidden;position:relative;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.art:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.art.sel{border-color:var(--green);box-shadow:0 0 0 3px #16A34A33}
+.art.sel.enr{border-color:var(--violet);box-shadow:0 0 0 3px #2A246033}
+.photo{aspect-ratio:1/1;display:grid;place-items:center;font-size:calc(var(--w,200px)*.42);background:linear-gradient(145deg,var(--a),var(--b));position:relative}
+.photo small{position:absolute;bottom:6px;left:8px;font-size:10px;color:#0006;font-weight:600;letter-spacing:.3px}
+.art .inf{padding:9px 11px}
+.art .nom{font-weight:700;font-size:13.5px;line-height:1.25}
+.art .meta{font-size:11.5px;color:var(--ink3);margin-top:2px}
+.coche{position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid var(--border);display:grid;place-items:center;font-weight:800;color:#fff;font-size:17px}
+.art.sel .coche{background:var(--green);border-color:var(--green)}
+.art.sel.enr .coche{background:var(--violet);border-color:var(--violet)}
+.loupe{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:#ffffffd9;font-size:16px;box-shadow:0 1px 4px #0003}
+.loupe:hover{background:#fff}
+.stk{position:absolute;bottom:8px;right:8px;background:#ffffffd9;border-radius:12px;padding:2px 8px;font-size:11px;font-weight:700}
+.stk.bas{background:#FEF2F2;color:#DC2626}
+.vide{grid-column:1/-1;text-align:center;padding:40px;color:var(--ink3)}
+/* plateau du bas */
+.plateau{position:fixed;left:0;right:0;bottom:0;background:var(--white);border-top:1px solid var(--border);box-shadow:0 -6px 20px #0001;padding:10px 20px;z-index:20}
+.plateau .in{max-width:1200px;margin:auto;display:flex;gap:14px;align-items:center}
+.sel-liste{flex:1;display:flex;gap:10px;overflow-x:auto;padding:4px 2px;min-height:84px;align-items:center}
+.puce{flex:none;width:76px;text-align:center;position:relative}
+.puce .photo{width:76px;border-radius:12px;font-size:34px;border:3px solid var(--green)}
+.puce.enr .photo{border-color:var(--violet)}
+.puce .photo{aspect-ratio:1/1}
+.puce .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:12px}
+.puce em{display:block;font-style:normal;font-size:10.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+.rien{color:var(--ink3);font-style:italic}
+.btn{border:1px solid var(--border);background:var(--white);border-radius:10px;padding:11px 18px;font-weight:700;color:var(--ink)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.v{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.compte{font-size:12.5px;color:var(--ink2);text-align:right;white-space:nowrap}
+/* lightbox */
+.voile{position:fixed;inset:0;background:#000b;z-index:50;display:none;place-items:center;padding:16px}
+.voile.on{display:grid}
+.zoom{background:var(--white);border-radius:20px;max-width:900px;width:100%;display:grid;grid-template-columns:1.3fr 1fr;overflow:hidden;max-height:92dvh}
+@media(max-width:760px){.zoom{grid-template-columns:1fr;overflow:auto}}
+.zoom .photo{aspect-ratio:auto;min-height:420px;font-size:200px}
+.zoom .d{padding:22px;display:flex;flex-direction:column;gap:10px}
+.zoom h3{font-size:22px}
+.kv{display:flex;gap:8px;flex-wrap:wrap}
+.kv span{background:var(--bg);border-radius:20px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--ink2)}
+.nav{display:flex;gap:8px;margin-top:auto}
+.nav .btn{flex:1;padding:14px 8px}
+.fermer{align-self:flex-end;border:0;background:var(--bg);border-radius:50%;width:36px;height:36px;font-size:16px}
+.fleche{position:absolute;top:50%;width:48px;height:48px;border-radius:50%;border:0;background:#fffd;font-size:22px}
+/* étape 3 : aperçu */
+.apercu{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+@media(max-width:860px){.apercu{grid-template-columns:1fr}}
+.collage{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-radius:var(--r);overflow:hidden}
+.collage .photo{font-size:60px;border-radius:0}
+.collage .photo:first-child{grid-column:span 2;grid-row:span 2;font-size:150px}
+.bloc{margin-top:14px}
+.bloc h4{font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+.ligne-art{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.ligne-art .photo{width:54px;border-radius:10px;font-size:26px;flex:none}
+.ligne-art .nom{font-weight:600;flex:1}
+.role{border:1px solid var(--border);background:var(--white);border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700}
+.role.p{background:#F0FDF4;color:var(--green);border-color:#BBF7D0}
+.role.e{background:#EEF;color:var(--violet);border-color:#C7C4F0}
+.pied{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="bandeau">Maquette — données fictives, rien n'est enregistré. Les « photos » sont des visuels de remplacement : dans l'application, ce sont les photos réelles des articles de l'inventaire.</div>
+<header>
+  <button class="back">← Retour aux propositions</button>
+  <h1>✨ Créer une proposition ludique<small>Choisissez le matériel en le voyant : photos en grand, comme dans un catalogue</small></h1>
+</header>
+
+<div class="etapes" id="etapes"></div>
+<main id="main"></main>
+
+<!-- plateau permanent (étape 2) -->
+<div class="plateau" id="plateau"></div>
+
+<!-- agrandissement -->
+<div class="voile" id="voile" onclick="if(event.target===this)fermerZoom()"><div class="zoom" id="zoom"></div></div>
+
+<script>
+const CATS=[['Sensoriel','👂'],['Manipulation','🤲'],['Construction','🧱'],['Motricité','🏃'],['Imitation','🎭'],['Expression artistique','🎨']];
+const CRECHES=[['Brunet','#F59E0B'],['Cuers','#10B981'],['Ollioules','#EF4444'],['St Jean','#8B5CF6'],['Picot 1','#0EA5E9'],['Picot 2','#F43F5E']];
+const ART=[
+ ['Bac à semoule, 60 cm','Sensoriel','🥣',12,'#FDE68A','#F59E0B',1,'Bac large, bords hauts, idéal pour la manipulation de matières sèches.'],
+ ['Pommes de pin (lot de 20)','Sensoriel','🌲',3,'#BBF7D0','#16A34A',0,'Matériaux naturels à trier, compter, cacher.'],
+ ['Châtaignes naturelles','Sensoriel','🌰',2,'#FED7AA','#C2410C',0,'À toucher, rouler, transvaser.'],
+ ['Feuilles d’automne séchées','Sensoriel','🍂',5,'#FDBA74','#B45309',0,'Textures et couleurs de saison.'],
+ ['Pelles et pots à transvaser','Manipulation','🪣',8,'#BAE6FD','#0284C7',0,'Lot de 6 pelles et 6 pots de tailles variées.'],
+ ['Entonnoirs (x4)','Manipulation','🧪',6,'#DDD6FE','#7C3AED',0,'Entonnoirs de tailles différentes.'],
+ ['Pinces à linge en bois','Manipulation','📎',30,'#FDE68A','#D97706',0,'Motricité fine : pincer, accrocher.'],
+ ['Cubes en bois, 100 pièces','Construction','🧱',2,'#FECACA','#DC2626',0,'Cubes colorés, empilables.'],
+ ['Rondins et planchettes','Construction','🪵',4,'#E7D5B3','#92400E',0,'Construction libre, équilibre.'],
+ ['Tunnel en tissu','Motricité','🛝',1,'#C7D2FE','#4F46E5',0,'Tunnel pliable, 180 cm.'],
+ ['Parcours de modules en mousse','Motricité','🔷',3,'#A5F3FC','#0891B2',0,'Modules d’équilibre, 8 pièces.'],
+ ['Dînette en bois','Imitation','🍳',2,'#FBCFE8','#DB2777',0,'Casseroles, couverts, aliments en bois.'],
+ ['Poupées et accessoires','Imitation','🧸',5,'#FDE68A','#CA8A04',0,'Poupées souples, lit, couverture.'],
+ ['Foulards et tissus de couleur','Imitation','🧣',14,'#FBCFE8','#BE185D',0,'Déguisement, cachettes, danse.'],
+ ['Peinture à doigts','Expression artistique','🎨',3,'#FCA5A5','#EA580C',1,'Peinture lavable, 6 couleurs.'],
+ ['Rouleaux et tampons','Expression artistique','🖌️',9,'#BBF7D0','#059669',0,'Empreintes, motifs, textures.'],
+ ['Grandes feuilles de papier kraft','Expression artistique','📜',1,'#E7D5B3','#A16207',1,'Rouleau de 10 m, fresque collective.'],
+ ['Lampe de table lumineuse','Sensoriel','💡',1,'#E0E7FF','#6366F1',0,'Pour la lumière et les transparences.']
+].map((a,i)=>({id:i+1,nom:a[0],cat:a[1],ico:a[2],stock:a[3],a:a[4],b:a[5],bas:!!a[6],desc:a[7]}));
+
+const S={etape:1,nom:'',creche:'Ollioules',cat:'Sensoriel',desc:'',conseils:'',sel:{},q:'',f:'Tous',w:200};
+// sel : {idArticle: 'p' | 'e'}
+
+const $=id=>document.getElementById(id);
+const ids=r=>Object.keys(S.sel).map(Number).filter(i=>S.sel[i]===r);
+const art=i=>ART.find(a=>a.id===i);
+const photo=(a,extra='')=>`<div class="photo" style="--a:${a.a};--b:${a.b}">${a.ico}<small>PHOTO</small>${extra}</div>`;
+
+function etapes(){
+  const L=['L’idée','Le matériel','Aperçu'];
+  $('etapes').innerHTML=L.map((t,i)=>`<div class="etape ${S.etape===i+1?'on':''} ${S.etape>i+1?'fait':''}" onclick="aller(${i+1})"><i>${S.etape>i+1?'✓':i+1}</i>${t}</div>`).join('');
+}
+function aller(n){S.etape=n;rendre();window.scrollTo(0,0)}
+
+function rendre(){
+  etapes();
+  $('plateau').style.display=S.etape===2?'block':'none';
+  document.body.style.paddingBottom=S.etape===2?'150px':'30px';
+  ({1:e1,2:e2,3:e3})[S.etape]();
+}
+
+/* ── Étape 1 ── */
+function e1(){
+  $('main').innerHTML=`<div class="carte">
+    <h2>Quelle est votre idée ?</h2><p class="sous">Quelques mots suffisent : le matériel se choisit à l’étape suivante, en images.</p>
+    <label class="t">Nom de la proposition</label>
+    <input type="text" class="gros" id="nom" placeholder="Ex : Bac sensoriel d’automne" value="${S.nom}" oninput="S.nom=this.value">
+    <label class="t">Quel type de jeu ?</label>
+    <div class="cats">${CATS.map(c=>`<button class="cat ${S.cat===c[0]?'on':''}" onclick="S.cat='${c[0]}';e1()"><span>${c[1]}</span>${c[0]}</button>`).join('')}</div>
+    <label class="t">Pour quelle crèche ?</label>
+    <div class="crs">${CRECHES.map(c=>`<button class="cr ${S.creche===c[0]?'on':''}" style="--c:${c[1]}" onclick="S.creche='${c[0]}';e1()">${c[0]}</button>`).join('')}</div>
+    <div class="duo">
+      <div><label class="t">Objectifs pédagogiques <span style="font-weight:400;color:var(--ink3)">(facultatif)</span></label>
+      <textarea rows="4" placeholder="Ce que les enfants découvrent, travaillent…" oninput="S.desc=this.value">${S.desc}</textarea></div>
+      <div><label class="t">Photo de l’ambiance <span style="font-weight:400;color:var(--ink3)">(facultatif)</span></label>
+      <div class="depot"><div><b>📷</b>Prendre une photo<br>ou choisir dans la galerie</div></div></div>
+    </div>
+    <div class="pied"><span></span><button class="btn p" onclick="aller(2)">Choisir le matériel →</button></div>
+  </div>`;
+}
+
+/* ── Étape 2 ── */
+function filtrees(){
+  const q=S.q.toLowerCase();
+  return ART.filter(a=>(S.f==='Tous'||a.cat===S.f)&&(!q||(a.nom+a.cat).toLowerCase().includes(q)));
+}
+function e2(){
+  $('main').innerHTML=`<div class="carte">
+    <h2>Quel matériel pour « ${S.nom||'votre proposition'} » ?</h2>
+    <p class="sous">Touchez une photo pour l’ajouter. La loupe 🔍 l’affiche en grand. Une seconde touche la passe en <b style="color:var(--violet)">enrichissement</b>, une troisième la retire.</p>
+    <div class="outils">
+      <input type="text" placeholder="🔎 Rechercher un article…" value="${S.q}" oninput="S.q=this.value;grille()" id="rech">
+      <div class="chips">${['Tous',...CATS.map(c=>c[0])].map(c=>`<button class="chip ${S.f===c?'on':''}" onclick="S.f='${c}';e2()">${c}</button>`).join('')}</div>
+      <div class="taille">Taille des photos
+        <button class="${S.w===140?'on':''}" onclick="S.w=140;e2()">▫</button>
+        <button class="${S.w===200?'on':''}" onclick="S.w=200;e2()">◻</button>
+        <button class="${S.w===300?'on':''}" onclick="S.w=300;e2()">⬜</button></div>
+    </div>
+    <div class="galerie" id="galerie" style="--w:${S.w}px"></div>
+  </div>`;
+  grille();plateau();
+}
+function grille(){
+  const l=filtrees();
+  $('galerie').innerHTML=l.length?l.map(a=>{
+    const r=S.sel[a.id];
+    return `<div class="art ${r?'sel':''} ${r==='e'?'enr':''}" onclick="basculer(${a.id})">
+      ${photo(a,`<span class="coche">${r==='e'?'✨':r?'✓':''}</span><button class="loupe" title="Voir en grand" onclick="event.stopPropagation();ouvrirZoom(${a.id})">🔍</button><span class="stk ${a.bas?'bas':''}">${a.stock} en stock</span>`)}
+      <div class="inf"><div class="nom">${a.nom}</div><div class="meta">${a.cat}</div></div></div>`}).join('')
+    :'<div class="vide">Aucun article ne correspond à cette recherche.</div>';
+}
+function basculer(i){
+  const r=S.sel[i];
+  if(!r)S.sel[i]='p';else if(r==='p')S.sel[i]='e';else delete S.sel[i];
+  grille();plateau();
+}
+function plateau(){
+  const p=ids('p'),e=ids('e'),tout=[...p,...e];
+  $('plateau').innerHTML=`<div class="in">
+    <div class="sel-liste">${tout.length?tout.map(i=>{const a=art(i);const r=S.sel[i];return `<div class="puce ${r==='e'?'enr':''}" title="${a.nom}">${photo(a)}<button class="x" onclick="delete S.sel[${i}];grille();plateau()">✕</button><em>${r==='e'?'✨ ':''}${a.nom}</em></div>`}).join(''):'<span class="rien">Aucun article choisi pour l’instant — touchez une photo ci-dessus.</span>'}</div>
+    <div class="compte"><b>${p.length}</b> principal${p.length>1?'ux':''}<br><span style="color:var(--violet)"><b>${e.length}</b> enrichissement${e.length>1?'s':''}</span></div>
+    <button class="btn" onclick="aller(1)">← Idée</button>
+    <button class="btn v" ${tout.length?'':'disabled'} onclick="aller(3)">Voir l’aperçu →</button></div>`;
+}
+
+/* ── Agrandissement ── */
+let zoomId=null;
+function ouvrirZoom(i){
+  zoomId=i;const a=art(i),r=S.sel[i];
+  const pos=filtrees().findIndex(x=>x.id===i);
+  $('zoom').innerHTML=`<div style="position:relative">${photo(a)}
+      <button class="fleche" style="left:10px" onclick="voisin(-1)">‹</button><button class="fleche" style="right:10px" onclick="voisin(1)">›</button></div>
+    <div class="d"><button class="fermer" onclick="fermerZoom()">✕</button>
+      <h3>${a.nom}</h3>
+      <div class="kv"><span>${a.ico} ${a.cat}</span><span>${a.stock} en stock · ${S.creche}</span>${a.bas?'<span style="background:#FEF2F2;color:#DC2626">Stock bas</span>':''}</div>
+      <p style="color:var(--ink2);line-height:1.5">${a.desc}</p>
+      <div class="nav">
+        <button class="btn ${r==='p'?'v':''}" onclick="choisir(${i},'p')">${r==='p'?'✓ Principal':'+ Matériel principal'}</button>
+        <button class="btn ${r==='e'?'p':''}" onclick="choisir(${i},'e')" style="${r==='e'?'background:var(--violet);border-color:var(--violet)':''}">${r==='e'?'✨ Enrichissement':'+ Enrichissement'}</button>
+      </div>
+      ${r?`<button class="btn" onclick="delete S.sel[${i}];grille();plateau();ouvrirZoom(${i})">Retirer de la proposition</button>`:''}
+    </div>`;
+  $('voile').classList.add('on');
+}
+function choisir(i,r){S.sel[i]=S.sel[i]===r?undefined:r;if(!S.sel[i])delete S.sel[i];grille();plateau();ouvrirZoom(i)}
+function voisin(d){const l=filtrees();let p=l.findIndex(x=>x.id===zoomId);p=(p+d+l.length)%l.length;ouvrirZoom(l[p].id)}
+function fermerZoom(){$('voile').classList.remove('on')}
+document.addEventListener('keydown',e=>{if(!$('voile').classList.contains('on'))return;if(e.key==='Escape')fermerZoom();if(e.key==='ArrowRight')voisin(1);if(e.key==='ArrowLeft')voisin(-1)});
+
+/* ── Étape 3 ── */
+function e3(){
+  const p=ids('p').map(art),e=ids('e').map(art),tout=[...p,...e].slice(0,5);
+  const cat=CATS.find(c=>c[0]===S.cat);
+  const ligne=(a,r)=>`<div class="ligne-art">${photo(a)}<div class="nom">${a.nom}</div>
+    <button class="role ${r}" onclick="S.sel[${a.id}]='${r==='p'?'e':'p'}';e3()" title="Changer le rôle">${r==='p'?'Principal':'✨ Enrichissement'}</button>
+    <button class="role" onclick="delete S.sel[${a.id}];e3()">✕</button></div>`;
+  $('main').innerHTML=`<div class="carte"><h2>Voilà votre proposition</h2><p class="sous">C’est ainsi qu’elle apparaîtra dans la bibliothèque et sur la fiche imprimée.</p>
+    <div class="apercu">
+      <div><div class="collage">${tout.length?tout.map(a=>photo(a)).join(''):'<div class="vide" style="grid-column:1/-1">Aucun article choisi</div>'}</div></div>
+      <div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span class="role">${cat[1]} ${S.cat}</span><span class="role">📍 ${S.creche}</span></div>
+        <h2 style="font-size:24px">${S.nom||'Proposition sans nom'}</h2>
+        ${S.desc?`<p style="color:var(--ink2);margin-top:6px">${S.desc}</p>`:''}
+        <div class="bloc"><h4>🧸 Matériel principal (${p.length})</h4>${p.map(a=>ligne(a,'p')).join('')||'<span class="rien">Aucun</span>'}</div>
+        <div class="bloc"><h4>✨ Enrichissement (${e.length})</h4>${e.map(a=>ligne(a,'e')).join('')||'<span class="rien">Aucun — facultatif</span>'}</div>
+        <div class="bloc"><h4>Conseils de mise en scène</h4><textarea rows="2" placeholder="Disposition, ambiance, musique…" oninput="S.conseils=this.value">${S.conseils}</textarea></div>
+      </div></div>
+    <div class="pied"><button class="btn" onclick="aller(2)">← Modifier le matériel</button><button class="btn v" onclick="alert('Maquette : la proposition serait enregistrée ici.')">✨ Enregistrer la proposition</button></div>
+  </div>`;
+}
+rendre();
+</script>
+</body>
+</html>
