@@ -684,7 +684,7 @@ async function renderPresence(){
 }
 async function setPresence(enfantId,slot,dateStr,status){
   const{data:ex}=await sb.from('presences').select('id,status').eq('enfant_id',enfantId).eq('presence_date',dateStr).eq('slot',slot).maybeSingle();
-  if(ex){if(ex.status===status)await sb.from('presences').delete().eq('id',ex.id);else await sb.from('presences').update({status}).eq('id',ex.id);}
+  if(ex){if(ex.status===status)await sb.from('presences').delete().eq('id',ex.id);else await sb.from('presences').update({status,source:'manuel'}).eq('id',ex.id);}
   else await sb.from('presences').insert({enfant_id:enfantId,presence_date:dateStr,slot,status});
   renderPresence();
 }
