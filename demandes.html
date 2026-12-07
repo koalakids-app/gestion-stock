@@ -3135,6 +3135,12 @@
     <div class="fg"><label class="flabel">Lieu</label><input class="finput" id="evt-lieu" placeholder="Ex. : Bureau coordination, Picot 1…"/></div>
     <div class="fg"><label class="flabel">Description / notes</label><textarea class="finput" id="evt-desc" rows="3" style="resize:vertical"></textarea></div>
     <div class="fg"><label class="flabel">Créé par</label><input class="finput" id="evt-auteur" placeholder="Prénom Nom"/></div>
+    <div class="fg" id="evt-presence-coord-wrap" style="display:none">
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;background:#F3EFFC;border-radius:8px;padding:9px 11px">
+        <input type="checkbox" id="evt-presence-coord" onchange="pcBasculer(this.checked)" style="margin-top:2px"/>
+        <span><strong>📌 Présence coordinateur</strong><br><span style="font-size:11.5px;opacity:.8">Fait apparaître cet événement dans mon planning (ligne « Mes événements »). L'événement n'est pas modifié.</span></span>
+      </label>
+    </div>
     <div class="mactions">
       <button id="evt-btn-delete" class="btn-danger-sm" style="display:none;background:var(--red-light);color:var(--red);border-color:var(--red-light);margin-right:auto" onclick="deleteEvenement()"><i class="ti ti-trash"></i> Supprimer</button>
       <button class="btn-cancel" onclick="closeModal('modal-evenement-wrap')">Annuler</button>

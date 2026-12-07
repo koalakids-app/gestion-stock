@@ -422,16 +422,59 @@ function pgReunionsCoordDuJour(dateISO){
     return !e.creche_id||e.titre==='Réunion de coordination'||/\bDT\b|directrices? techniques?/i.test(e.titre||'');
   }).sort((a,b)=>String(a.heure_debut||'').localeCompare(String(b.heure_debut||'')));
 }
+// ── PRÉSENCE COORDINATEUR (préfixe pc) ──
+// Case de la fiche événement : la direction ajoute à SON planning un événement créé par quelqu'un d'autre.
+// Table evenements_presence_coord (sql/evenements_presence_coordinateur.sql, à appliquer à la main) ;
+// sans elle, rien ne casse : la liste reste vide et la case est masquée.
+let pcListe=[],pcDispo=true;
+async function pcCharger(){
+  window._pcCharge=true;
+  try{
+    const{data,error}=await sb.from('evenements_presence_coord').select('evenement_id,referent_id');
+    if(error){pcDispo=false;pcListe=[];return;}
+    pcDispo=true;pcListe=data||[];
+  }catch(e){pcDispo=false;pcListe=[];}
+}
+// Affiche ou masque la case selon l'événement ouvert (direction, événement d'une autre personne).
+async function pcMajCase(e){
+  if(!window._pcCharge)await pcCharger();
+  const wrap=document.getElementById('evt-presence-coord-wrap');if(!wrap)return;
+  const moi=currentProfile&&currentProfile.role==='direction'?currentProfile:null;
+  const autre=!!(e&&moi&&moi.user_id&&e.created_by!==moi.user_id&&e.type!=='recrutement');
+  wrap.style.display=(autre&&pcDispo)?'':'none';
+  const cb=document.getElementById('evt-presence-coord');
+  if(cb)cb.checked=!!(autre&&pcListe.some(p=>p.evenement_id===e.id&&p.referent_id===moi.id));
+}
+async function pcBasculer(coche){
+  const moi=currentProfile;if(!moi||!editingEvtId)return;
+  const cb=document.getElementById('evt-presence-coord');
+  const q=coche
+    ?sb.from('evenements_presence_coord').upsert({evenement_id:editingEvtId,referent_id:moi.id},{onConflict:'evenement_id,referent_id'}).select()
+    :sb.from('evenements_presence_coord').delete().eq('evenement_id',editingEvtId).eq('referent_id',moi.id).select();
+  const{data,error}=await q;
+  if(error||(coche&&(!data||!data.length))){
+    if(cb)cb.checked=!coche;
+    showBanner('Impossible de modifier la présence coordinateur : '+(error?error.message:'droits insuffisants')+'.','error');
+    return;
+  }
+  pcListe=pcListe.filter(p=>!(p.evenement_id===editingEvtId&&p.referent_id===moi.id));
+  if(coche)pcListe.push({evenement_id:editingEvtId,referent_id:moi.id});
+  showBanner(coche?'Ajouté à votre planning.':'Retiré de votre planning.');
+  if(typeof renderPlanning==='function')renderPlanning();
+}
 // Événements créés par ce/cette coordinateur·trice dans l'onglet Événements (visite, formation, APP, PMI,
 // entretien…), quelle que soit la crèche : ils s'inscrivent dans son planning (ligne « Mes événements »).
 // Sont exclus ceux qui ont déjà leur propre ligne (réunions DT, entretiens de recrutement).
 // `created_by` = auth user id, donc `referents.user_id` (pas `referents.id`).
 function pgEvenementsCoordDuJour(dateISO,refId){
   const ref=(typeof cacheReferents!=='undefined'?cacheReferents:[]).find(r=>r.id===refId);
-  if(!ref||!ref.user_id)return [];
+  if(!ref)return [];
   const dejaAffiches=new Set(pgReunionsCoordDuJour(dateISO).map(e=>e.id));
+  // « Présence coordinateur » : événements d'une autre personne ajoutés à ce planning (sql/evenements_presence_coordinateur.sql).
+  const marques=new Set(pcListe.filter(p=>p.referent_id===refId).map(p=>p.evenement_id));
   return (typeof cacheEvenements!=='undefined'?cacheEvenements:[]).filter(e=>{
-    if(!e.date_debut||e.created_by!==ref.user_id||e.type==='recrutement'||dejaAffiches.has(e.id))return false;
+    const aMoi=(ref.user_id&&e.created_by===ref.user_id)||marques.has(e.id);
+    if(!e.date_debut||!aMoi||e.type==='recrutement'||dejaAffiches.has(e.id))return false;
     return dateISO>=e.date_debut&&dateISO<=(e.date_fin||e.date_debut);
   }).sort((a,b)=>String(a.heure_debut||'').localeCompare(String(b.heure_debut||'')));
 }

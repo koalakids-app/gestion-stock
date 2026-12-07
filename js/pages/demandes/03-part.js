@@ -1147,6 +1147,7 @@ function openEvenementModal(presetDate,evtId){
     document.getElementById('evt-auteur').value=currentProfile?.name||'';
     evtSetLectureSeule(false);
   }
+  if(typeof pcMajCase==='function')pcMajCase(evtId?cacheEvenements.find(x=>x.id===evtId):null);
   document.getElementById('modal-evenement-wrap').classList.add('open');
 }
 

@@ -1,6 +1,7 @@
 
 // ── RENDER PLANNING ──
 async function renderPlanning(){
+  if(typeof pcCharger==='function'&&!window._pcCharge)await pcCharger();
   const ws=weekStart();const semaine=ipDateToLocalISO(ws);
   const fmt=d=>d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
   const days5=Array.from({length:5},(_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d;});
