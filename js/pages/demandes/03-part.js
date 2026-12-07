@@ -1187,6 +1187,7 @@ async function saveEvenement(){
   }
   closeModal('modal-evenement-wrap');
   renderCalendar();
+  if(typeof renderPlanning==='function')renderPlanning();
 }
 
 async function deleteEvenement(){
@@ -1202,6 +1203,7 @@ async function deleteEvenement(){
     cacheEvenements=cacheEvenements.filter(e=>e.id!==editingEvtId);
     closeModal('modal-evenement-wrap');
     renderCalendar();
+    if(typeof renderPlanning==='function')renderPlanning();
     showBanner('Événement supprimé.');
 const pushDest=cacheReferents.filter(r=>r.id!==currentProfile?.id&&(r.role==='referent'||r.role==='direction')&&(!ex?.creche_id||r.creche_id===ex.creche_id)).map(r=>r.id);if(pushDest.length)await callFn('notify-push',{referent_ids:pushDest,title:'Événement annulé',body:ex?.titre||'',url:'./demandes.html',tag:'evenement-annule-'+editingEvtId});
   }else showBanner(window._lastDbError||'Erreur lors de la suppression.','error');

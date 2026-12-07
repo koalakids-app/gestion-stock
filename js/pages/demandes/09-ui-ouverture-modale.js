@@ -422,6 +422,19 @@ function pgReunionsCoordDuJour(dateISO){
     return !e.creche_id||e.titre==='Réunion de coordination'||/\bDT\b|directrices? techniques?/i.test(e.titre||'');
   }).sort((a,b)=>String(a.heure_debut||'').localeCompare(String(b.heure_debut||'')));
 }
+// Événements créés par ce/cette coordinateur·trice dans l'onglet Événements (visite, formation, APP, PMI,
+// entretien…), quelle que soit la crèche : ils s'inscrivent dans son planning (ligne « Mes événements »).
+// Sont exclus ceux qui ont déjà leur propre ligne (réunions DT, entretiens de recrutement).
+// `created_by` = auth user id, donc `referents.user_id` (pas `referents.id`).
+function pgEvenementsCoordDuJour(dateISO,refId){
+  const ref=(typeof cacheReferents!=='undefined'?cacheReferents:[]).find(r=>r.id===refId);
+  if(!ref||!ref.user_id)return [];
+  const dejaAffiches=new Set(pgReunionsCoordDuJour(dateISO).map(e=>e.id));
+  return (typeof cacheEvenements!=='undefined'?cacheEvenements:[]).filter(e=>{
+    if(!e.date_debut||e.created_by!==ref.user_id||e.type==='recrutement'||dejaAffiches.has(e.id))return false;
+    return dateISO>=e.date_debut&&dateISO<=(e.date_fin||e.date_debut);
+  }).sort((a,b)=>String(a.heure_debut||'').localeCompare(String(b.heure_debut||'')));
+}
 // Entretiens de recrutement (Demandes › Remplaçants › Recrutement, evenements.type = 'recrutement') : ligne dédiée
 // du planning coordinateur, lecture seule — la source reste l'événement, rien n'est copié dans planning.
 function pgEntretiensRecrutDuJour(dateISO){
@@ -508,7 +521,7 @@ function pgEvVille(e){
   return'<span class="pg-ev-ville">📍 '+e.lieu+'</span>';
 }
 
-function getPlanningGridSimple(events,coordId,semaine,crecheIdHint){
+function getPlanningGridSimple(events,coordId,semaine,crecheIdHint,refId){
   const ws=weekStart();const fmt=d=>d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
   const days5=Array.from({length:5},(_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d;});
   const editable=!!coordId;
@@ -524,6 +537,14 @@ function getPlanningGridSimple(events,coordId,semaine,crecheIdHint){
     html+='<div class="pg-time">Réunions</div>';
     _reusC.forEach(l=>{
       html+='<div class="pg-cell-ro">'+(l.length?l.map(r=>'<div class="pg-card reunion" title="Réunion (onglet Événements)" style="cursor:default">'+pgReunionLibelle(r)+'</div>').join(''):'<div style="text-align:center;padding:0.5rem;color:#ddd;font-size:11px">—</div>')+'</div>';
+    });
+  }
+  // Événements créés par ce/cette coordinateur·trice dans l'onglet Événements.
+  const _mesEvC=days5.map(d=>pgEvenementsCoordDuJour(ipDateToLocalISO(d),refId||coordId));
+  if(_mesEvC.some(l=>l.length)){
+    html+='<div class="pg-time">Mes événements</div>';
+    _mesEvC.forEach(l=>{
+      html+='<div class="pg-cell-ro">'+(l.length?l.map(r=>'<div class="pg-card reunion" title="Événement (onglet Événements) : cliquer pour ouvrir" style="cursor:pointer;background:#7B61C9" onclick="openEvenementModal(null,\''+r.id+'\')">'+pgReunionLibelle(r)+'</div>').join(''):'<div style="text-align:center;padding:0.5rem;color:#ddd;font-size:11px">—</div>')+'</div>';
     });
   }
   const _recC=days5.map(d=>pgEntretiensRecrutDuJour(ipDateToLocalISO(d)));
