@@ -731,22 +731,36 @@ async function presApplyContrats(){
     return;
   }
   const dejaSet=new Set(dejaPres.map(p=>p.enfant_id+'_'+p.presence_date));
+  // Jours où une absence a été saisie à la main (enfants_absences) : ils ne sont pas
+  // remis présents (la ligne de présence avait été retirée pour marquer l'absence).
+  const absSet=new Set();
+  try{
+    const{data:absc,error:absErr}=await sb.from('enfants_absences').select('enfant_id,date_debut,date_fin').in('enfant_id',enfantsAvecTerme);
+    if(!absErr) (absc||[]).forEach(function(a){
+      if(!a.date_debut) return;
+      const fin=new Date((a.date_fin||a.date_debut)+'T00:00:00');
+      for(let d=new Date(a.date_debut+'T00:00:00'); d<=fin; d.setDate(d.getDate()+1)) absSet.add(a.enfant_id+'_'+ipDateToLocalISO(d));
+    });
+  }catch(err){ console.warn('presApplyContrats absences',err); }
   // Présences « auto-générées » par un Appliquer les contrats précédent : sans
   // horaire ni source particulière. Seules celles-là peuvent être retirées sans
   // risque si le jour n'est plus coché dans le contrat — un pointage tablette
   // (source:'pointage') ou un horaire issu du planning importé reflètent du réel
   // et ne doivent jamais être effacés automatiquement.
   const autoGenerees=new Set(dejaPres.filter(function(p){
-    return p.status==='present'&&p.source!=='pointage'&&!p.heure_debut&&!p.heure_fin;
+    /* Seules les lignes créées par « Appliquer les contrats » (source 'contrat') sont
+       retirables : une présence ajoutée ou modifiée à la main (source 'manuel') ou un
+       pointage n'est jamais touché. */
+    return p.status==='present'&&p.source==='contrat'&&!p.heure_debut&&!p.heure_fin;
   }).map(function(p){return p.enfant_id+'_'+p.presence_date;}));
   const rows=[];
   let nbEnfants=0;
   enfantsConcernes.forEach(function(id){
     let ajouts=0;
     datesParEnfant.get(id).forEach(function(dateStr){
-      if(dejaSet.has(id+'_'+dateStr)) return;
-      rows.push({enfant_id:id,presence_date:dateStr,slot:'M',status:'present'});
-      rows.push({enfant_id:id,presence_date:dateStr,slot:'A',status:'present'});
+      if(dejaSet.has(id+'_'+dateStr)||absSet.has(id+'_'+dateStr)) return;
+      rows.push({enfant_id:id,presence_date:dateStr,slot:'M',status:'present',source:'contrat'});
+      rows.push({enfant_id:id,presence_date:dateStr,slot:'A',status:'present',source:'contrat'});
       ajouts++;
     });
     if(ajouts) nbEnfants++;
@@ -783,7 +797,7 @@ async function presApplyContrats(){
   const hh=function(t){return t?String(t).slice(0,5):'';};
   const dejaVus=new Set();
   dejaPres.forEach(function(p){
-    if(p.status!=='present'||p.source==='pointage'||!p.heure_debut||!p.heure_fin) return;
+    if(p.status!=='present'||p.source!=='contrat'||!p.heure_debut||!p.heure_fin) return;
     if(p.presence_date<auj) return;
     const cle=p.enfant_id+'_'+p.presence_date;
     if(dejaVus.has(cle)) return;
@@ -838,16 +852,21 @@ async function presApplyContrats(){
   // échouer tout le lot — elle est silencieusement ignorée, comme voulu.
   const CHUNK=500;
   for(let i=0;i<rows.length;i+=CHUNK){
-    const{error}=await sb.from('presences').upsert(rows.slice(i,i+CHUNK),
-      {onConflict:'enfant_id,presence_date,slot',ignoreDuplicates:true});
+    let lot=rows.slice(i,i+CHUNK);
+    let{error}=await sb.from('presences').upsert(lot,{onConflict:'enfant_id,presence_date,slot',ignoreDuplicates:true});
+    if(error&&/source|check/i.test(error.message||'')){
+      // sql/presences_source_contrat.sql pas encore appliqué : on enregistre sans la marque.
+      lot=lot.map(function(r){const c=Object.assign({},r);delete c.source;return c;});
+      ({error}=await sb.from('presences').upsert(lot,{onConflict:'enfant_id,presence_date,slot',ignoreDuplicates:true}));
+    }
     if(error){ console.warn('presApplyContrats insert',error); showBanner('Enregistrement impossible : '+(error.message||''),'error'); return; }
   }
   for(const[id,dates]of aSupprimerParEnfant){
-    const{error}=await sb.from('presences').delete().eq('enfant_id',id).in('presence_date',[...dates]);
+    const{error}=await sb.from('presences').delete().eq('enfant_id',id).eq('source','contrat').in('presence_date',[...dates]);
     if(error){ console.warn('presApplyContrats suppression',error); showBanner('Nettoyage des présences impossible : '+(error.message||''),'error'); return; }
   }
   for(const[id,dates]of aliberer){
-    const{error}=await sb.from('presences').update({heure_debut:null,heure_fin:null}).eq('enfant_id',id).in('presence_date',[...dates]);
+    const{error}=await sb.from('presences').update({heure_debut:null,heure_fin:null}).eq('enfant_id',id).eq('source','contrat').in('presence_date',[...dates]);
     if(error){ console.warn('presApplyContrats horaires',error); showBanner('Mise à jour des horaires impossible : '+(error.message||''),'error'); return; }
   }
   // On bascule sur « Présents uniquement » : les enfants sans contrat ce jour
