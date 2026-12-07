@@ -123,6 +123,7 @@ async function terrainGrantAccess(){
   /* dossier de contrôle du PMS (pms.html) : direction et référent·e·s seulement, pas les comptes employé */
   const qPms=document.getElementById('qPms');if(qPms)qPms.style.display=IS_EMPLOYE?'none':'';
   document.getElementById('hello').innerHTML='Bonjour '+esc(PROF.name||'')+' <small>Suivi de l\'enfant, registre d\'infirmerie, incidents et autorisation de médicament, en un tap.</small>';
+  if(typeof dtDemarrer==='function')dtDemarrer();   /* surveillance du dortoir : minuteur de 15 min (terrain-dortoir.js) */
 }
 // --- Portail MFA obligatoire (identique à infirmerie.html) ---
 function mfaGateSwitchView(id){
