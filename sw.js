@@ -1,6 +1,7 @@
 // Service Worker — Stocks Pédagogiques
 // Stratégie ultra-simple : cache minimal, réseau prioritaire
-const CACHE_NAME = 'stocks-v37';   // v37 : supabase-js hébergé (vendor/), politique de sécurité de contenu, icône des notifications corrigée ; v36 : module Équipe regroupé dans Demandes (renouvelle le cache) ; v35 : mode kiosque connecté retiré ; v34 : anti pull-to-refresh ; v33 : pushsubscriptionchange (réabonnement push automatique)
+const CACHE_NAME = 'stocks-v38';   // v38 : scripts, styles et bibliothèques hébergées servis depuis le cache puis mis à jour en arrière-plan (ouverture de Demandes plus rapide) ; v37 : supabase-js hébergé (vendor/), politique de sécurité de contenu, icône des notifications corrigée ; v36 : module Équipe regroupé dans Demandes (renouvelle le cache) ; v35 : mode kiosque connecté retiré ; v34 : anti pull-to-refresh ; v33 : pushsubscriptionchange (réabonnement push automatique)
+const ASSETS_CACHE = CACHE_NAME + '-assets';   // renommé à chaque version : monter CACHE_NAME vide aussi ce cache
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -13,7 +14,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k !== ASSETS_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -33,7 +34,28 @@ self.addEventListener('fetch', event => {
         .catch(() => caches.match('./index.html'))
     );
   }
-  // Tout le reste (Supabase, CDN, fonts) : réseau direct sans interférence
+  /* Scripts, styles et bibliothèques du dépôt : servis tout de suite depuis le cache, puis relus
+     en arrière-plan (la version à jour est utilisée au chargement suivant). Sans cela, chaque
+     ouverture de Demandes revérifiait ses ~75 fichiers (2,7 Mo) auprès du serveur.
+     Seulement même origine, GET, /js/ /css/ /vendor/ : jamais Supabase, jamais les pages HTML
+     ni sw.js. Un fichier modifié peut donc servir une fois en version précédente après une mise
+     en ligne ; une version majeure se force en montant CACHE_NAME ci-dessus. */
+  if (event.request.method === 'GET' && url.origin === self.location.origin &&
+      /\/(js|css|vendor)\/[^?]+\.(js|css|woff2?|json)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(ASSETS_CACHE).then(cache =>
+        cache.match(event.request).then(cached => {
+          const maj = fetch(event.request).then(resp => {
+            if (resp && resp.ok) cache.put(event.request, resp.clone());
+            return resp;
+          });
+          if (cached) { maj.catch(() => {}); return cached; }
+          return maj;
+        })
+      )
+    );
+  }
+  // Tout le reste (Supabase, CDN, fonts, pages) : réseau direct sans interférence
 });
 
 self.addEventListener('message', event => {

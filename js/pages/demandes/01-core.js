@@ -151,17 +151,13 @@ kkOnglets.suivre(function(){return !!currentUser;});
 let _groupesDejaRecalcules=false;
 async function loadAllData(){
   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timeout Supabase')),10000));
-  [cacheCreches,cacheDemandes,cacheReferents,cacheIncidents,cacheEnfants,cacheEvenements,cacheMessages]=await Promise.race([
-    Promise.all([dbSelect('creches'),dbSelect('demandes'),dbSelect('referents'),dbSelect('incidents'),dbSelect('enfants'),dbSelect('evenements'),dbSelect('messages')]),
-    timeout
-  ]);
-  populateLieuSelects();
-  if(typeof ikInitSites==='function')ikInitSites(cacheCreches.map(c=>shortCrecheName(c.name)));
+  const principales=Promise.all([dbSelect('creches'),dbSelect('demandes'),dbSelect('referents'),dbSelect('incidents'),dbSelect('enfants'),dbSelect('evenements'),dbSelect('messages')]);
+  principales.catch(function(){});
   /* Données secondaires : lancées TOUTES EN MÊME TEMPS (elles étaient lues l'une après l'autre,
      ce qui allongeait la connexion d'autant d'allers-retours réseau). Chacune garde son repli :
      une table absente ou refusée ne bloque pas le reste. */
   const sur=(p,def,nom)=>Promise.resolve().then(()=>p()).catch(e=>{console.warn('[loadAllData] '+nom,e);return def;});
-  const [emp,heures,lues,masq,traitees,brCons,brDem,brMsg,parts,cmds,docs,etabs,rc,]=await Promise.all([
+  const secondaires=Promise.all([
     sur(()=>dbSelect('employes'),[],'employes'),
     sur(()=>dbSelect('heures_validations_mensuelles'),[],'heures_validations_mensuelles'),
     sur(()=>dbSelect('consignes_lues'),[],'consignes_lues'),
@@ -177,6 +173,13 @@ async function loadAllData(){
     sur(()=>dbSelect('reseau_config'),null,'reseau_config'),
     typeof enfPaiCharger==='function'?sur(()=>enfPaiCharger(),null,'pai'):null
   ]);
+  /* Les deux groupes partent ensemble : avant, les 13 lectures secondaires n'étaient lancées
+     qu'une fois les 7 principales revenues (un aller-retour réseau de plus à chaque connexion
+     et à chaque synchronisation). Seul le groupe principal garde le délai de 10 s. */
+  [cacheCreches,cacheDemandes,cacheReferents,cacheIncidents,cacheEnfants,cacheEvenements,cacheMessages]=await Promise.race([principales,timeout]);
+  populateLieuSelects();
+  if(typeof ikInitSites==='function')ikInitSites(cacheCreches.map(c=>shortCrecheName(c.name)));
+  const [emp,heures,lues,masq,traitees,brCons,brDem,brMsg,parts,cmds,docs,etabs,rc,]=await secondaires;
   cacheEmployes=emp;cacheHeuresValidations=heures;cacheConsignesLues=lues;
   cacheDemandesMasquees=masq;cacheDemandesTraitees=traitees;
   cacheConsigneBrouillons=brCons;cacheDemandeBrouillons=brDem;cacheMessageBrouillons=brMsg;
