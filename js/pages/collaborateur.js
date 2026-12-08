@@ -314,6 +314,8 @@ async function submitSetPassword(){
   if(p1!==p2){err.textContent='Les deux mots de passe ne correspondent pas.';return;}
   const btn=document.getElementById('spBtn');
   btn.disabled=true;
+  const palier=await kkMfaAvantMotDePasse(sb,'spCodeWrap','spCode');
+  if(!palier.ok){btn.disabled=false;err.textContent=palier.msg||'';return;}
   const{error}=await sb.auth.updateUser({password:p1});
   btn.disabled=false;
   if(error){err.textContent='Erreur : '+error.message;return;}

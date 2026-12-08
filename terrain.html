@@ -46,6 +46,7 @@
     <p style="color:#666;font-size:13px;margin-bottom:12px">Choisissez votre mot de passe pour accéder au terrain (8 caractères minimum).</p>
     <div class="f"><label>Mot de passe</label><input type="password" id="spPwd" autocomplete="new-password"></div>
     <div class="f"><label>Confirmez le mot de passe</label><input type="password" id="spPwd2" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitSetPassword()"></div>
+    <div class="f" id="spCodeWrap" style="display:none"><label>Code de double authentification (6 chiffres)</label><input type="text" id="spCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
     <button class="btn btn-p" style="width:100%;justify-content:center" id="spBtn" onclick="submitSetPassword()">Valider</button>
     <p id="spErr" style="color:var(--red);font-size:12.5px;margin-top:10px;text-align:center"></p>
   </div>
@@ -278,6 +279,7 @@
 <script src="js/login-alert.js"></script>
 <script src="js/support-chat.js?v=13"></script>
 <script src="js/mfa-qr.js?v=1"></script>
+<script src="js/mfa-mdp.js?v=1"></script>
 <script src="js/mfa-secours.js?v=1"></script>
 <script src="js/notice-flottante.js?v=1"></script>
 <script src="js/garde-modales.js"></script>
