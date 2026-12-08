@@ -255,7 +255,7 @@
     <div style="font-weight:700;margin-bottom:14px" id="ntFaitTitre"></div>
     <div class="f"><label>Date du nettoyage</label><input type="date" id="ntDate"></div>
     <div class="f"><label>Nettoyage fait par</label><input type="text" id="ntPar" maxlength="80" placeholder="Prénom et nom de la personne qui a nettoyé"></div>
-    <div class="f"><label>Produit utilisé (facultatif)</label><input type="text" id="ntProduit" list="ntProduits" placeholder="Choisir dans le stock d’entretien ou saisir"><datalist id="ntProduits"></datalist></div>
+    <div class="f"><label>Produit utilisé (facultatif)</label><select id="ntProduitSel" onchange="ntProduitChoisi()"></select><input type="text" id="ntProduit" maxlength="120" placeholder="Nom du produit utilisé" style="display:none;margin-top:6px"></div>
     <div class="f"><label>Observation (facultatif)</label><textarea id="ntObs" rows="2" placeholder="Ex : jouet abîmé retiré, tapis à remplacer…"></textarea></div>
     <div style="display:flex;gap:10px">
       <button class="btn btn-g" style="flex:1;justify-content:center" onclick="ntFermerFait()">Annuler</button>

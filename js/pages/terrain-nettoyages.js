@@ -131,7 +131,16 @@ async function ntOuvrirFait(id){
     const{data}=await sb.from('articles').select('nom').eq('creche',NT_CRECHE).eq('cat','Entretien').order('nom');
     ajouter((data||[]).map(a=>a.nom));
   }catch(e){}
-  document.getElementById('ntProduits').innerHTML=noms.map(n=>'<option value="'+esc(n)+'">').join('');
+  document.getElementById('ntProduitSel').innerHTML='<option value="">— Aucun / non précisé —</option>'
+    +noms.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')
+    +'<option value="__autre__">✏️ Autre produit (saisir)…</option>';
+  document.getElementById('ntProduitSel').value='';
+  document.getElementById('ntProduit').style.display='none';
+}
+function ntProduitChoisi(){
+  const s=document.getElementById('ntProduitSel').value,i=document.getElementById('ntProduit');
+  if(s==='__autre__'){i.value='';i.style.display='';i.focus();}
+  else{i.value=s;i.style.display='none';}
 }
 function ntFermerFait(){document.getElementById('ovNettFait').classList.remove('on');}
 
