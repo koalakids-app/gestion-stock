@@ -782,6 +782,15 @@ async function doLogin(){
   currentUser=data.user;
   await mfaGateCheckAndProceed();
 }
+async function motDePasseOublie(){
+  const err=document.getElementById('login-err'),email=document.getElementById('login-email').value.trim();
+  err.style.display='block';
+  if(!email){err.textContent='Saisissez d\'abord votre adresse e-mail.';return;}
+  err.textContent='Envoi en cours…';
+  try{await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});}catch(x){}
+  err.textContent='Si cette adresse est connue, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.';
+}
+window.motDePasseOublie=motDePasseOublie;
 async function finishLoginAfterAuth(){
   if(typeof kkLoginAlertCheck==='function')kkLoginAlertCheck(sb);
   const btn=document.getElementById('login-btn'),err=document.getElementById('login-err');

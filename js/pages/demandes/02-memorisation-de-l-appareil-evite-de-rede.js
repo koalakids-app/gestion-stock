@@ -271,6 +271,8 @@ async function saveNewPassword(){
   err.style.display='none';
   if(pwd.length<6){err.textContent='Le mot de passe doit faire au moins 6 caractères.';err.style.display='block';return;}
   if(pwd!==confirm){err.textContent='Les mots de passe ne correspondent pas.';err.style.display='block';return;}
+  const palier=await kkMfaAvantMotDePasse(sb,'new-pwd-code-wrap','new-pwd-code');
+  if(!palier.ok){err.textContent=palier.msg||'';err.style.display='block';return;}
   const{error}=await sb.auth.updateUser({password:pwd});
   if(error){err.textContent='Erreur : '+error.message;err.style.display='block';}
   else{showBanner('Mot de passe mis à jour ✅ — vous pouvez vous connecter.');document.getElementById('login-form').style.display='block';document.getElementById('reset-form').style.display='none';document.getElementById('login-sub').textContent='Suite de gestion pédagogique';}

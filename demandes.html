@@ -11,6 +11,7 @@
 <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"></noscript>
 <script src="vendor/supabase-js/supabase.js"></script>
 <script src="js/onglets-session.js?v=1"></script>
+<script src="js/mfa-mdp.js?v=1"></script>
 <script src="js/libs-differees.js?v=2" data-libs="xlsx,jszip,qrcode,pdfjs,html2canvas,jspdf,exceljs"></script>
 <link rel="stylesheet" href="css/pages/demandes.css?v=3">
 </head>
@@ -41,6 +42,7 @@
             </div>
           </div>
           <button type="submit" class="login-btn" id="login-btn"><i class="ti ti-login"></i> Se connecter</button>
+          <p style="text-align:center;margin-top:10px"><a href="#" onclick="motDePasseOublie();return false" style="font-size:13px;font-weight:600;color:#777">Mot de passe oublié ?</a></p>
         </form>
       </div>
       <div id="reset-form" style="display:none">
@@ -59,6 +61,7 @@
             <button type="button" class="pwd-toggle-btn" onclick="togglePwdVisibility('new-pwd-confirm',this)" tabindex="-1" aria-label="Afficher le mot de passe" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#999;padding:4px;display:flex;align-items:center"><i class="ti ti-eye" style="font-size:17px"></i></button>
           </div>
         </div>
+        <div class="fg" id="new-pwd-code-wrap" style="display:none"><label class="flabel">Code de double authentification (6 chiffres)</label><input class="finput" id="new-pwd-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"/></div>
         <button class="login-btn" onclick="saveNewPassword()"><i class="ti ti-check"></i> Enregistrer le mot de passe</button>
       </div>
       <div id="mfa-gate-form" style="display:none">
