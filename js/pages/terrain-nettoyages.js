@@ -120,11 +120,18 @@ async function ntOuvrirFait(id){
   document.getElementById('ntObs').value='';
   document.getElementById('ovNettFait').classList.add('on');
   /* produits d'entretien du stock de la crèche (facultatif : si la lecture est refusée, saisie libre) */
+  /* nomenclature commune du réseau (produits_entretien) + articles « Entretien » du stock de la crèche */
+  const noms=[];
+  const ajouter=l=>(l||[]).forEach(n=>{if(n&&!noms.includes(n))noms.push(n);});
+  try{
+    const{data}=await sb.from('produits_entretien').select('nom').eq('actif',true).order('categorie').order('ordre').order('nom');
+    ajouter((data||[]).map(a=>a.nom));
+  }catch(e){}
   try{
     const{data}=await sb.from('articles').select('nom').eq('creche',NT_CRECHE).eq('cat','Entretien').order('nom');
-    const noms=[...new Set((data||[]).map(a=>a.nom).filter(Boolean))];
-    document.getElementById('ntProduits').innerHTML=noms.map(n=>'<option value="'+esc(n)+'">').join('');
+    ajouter((data||[]).map(a=>a.nom));
   }catch(e){}
+  document.getElementById('ntProduits').innerHTML=noms.map(n=>'<option value="'+esc(n)+'">').join('');
 }
 function ntFermerFait(){document.getElementById('ovNettFait').classList.remove('on');}
 
