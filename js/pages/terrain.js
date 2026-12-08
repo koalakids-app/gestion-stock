@@ -445,6 +445,14 @@ async function saveIncidentTerrain(){
 }
 
 /* ================= EVENEMENTS ================= */
+async function motDePasseOublie(){
+  const err=document.getElementById('liErr'),e=(document.getElementById('liMail').value||'').trim();
+  if(!e){err.style.color='var(--red)';err.textContent='Saisissez d\'abord votre adresse e-mail.';return;}
+  err.style.color='var(--muted)';err.textContent='Envoi en cours…';
+  try{await sb.auth.resetPasswordForEmail(e,{redirectTo:window.location.origin+window.location.pathname});}catch(x){}
+  err.textContent='Si cette adresse est connue, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.';
+}
+window.motDePasseOublie=motDePasseOublie;
 document.getElementById('btnLogin').onclick=doLogin;
 document.getElementById('liPwd').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 document.getElementById('btnLogout').onclick=()=>kkTciDeconnecter(sb);
