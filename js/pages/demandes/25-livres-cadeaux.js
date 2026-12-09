@@ -2,7 +2,7 @@
    Liste par crèche et par tranche d'âge (0-12, 12-24, 24-36, plus de 36 mois), âge calculé à une
    date de référence (par défaut le 25 décembre). Prénom + initiale du nom seulement (minimisation RGPD).
    Enfants non archivés, y compris ceux qui ne sont pas encore entrés ; sont écartés ceux dont le contrat a pris fin
-   avant la date de référence (`lcContratFini`) et ceux qui entrent après janvier (`lcEntreeTropTard`). Lecture seule, pas de SQL. */
+   avant la date de référence (`lcContratFini`) et ceux qui entrent après le 15 janvier (`lcEntreeTropTard`). Lecture seule, pas de SQL. */
 const LC_TRANCHES=[
   {k:'t0',lib:'0-12 mois',min:0,max:12},
   {k:'t1',lib:'12-24 mois',min:12,max:24},
@@ -132,10 +132,10 @@ function lcPrenomInitiale(e){
   const p=String(e.prenom||'').trim(),n=String(e.nom||'').trim();
   return p+(n?' '+n.charAt(0).toUpperCase()+'.':'');
 }
-// Fin de janvier qui suit la date de référence : les enfants qui entrent après ne sont pas comptés.
+// mi-janvier qui suit la date de référence : les enfants qui entrent après ne sont pas comptés.
 function lcLimiteEntree(ref){
   const a=+ref.slice(0,4),m=+ref.slice(5,7);
-  return (m===1?a:a+1)+'-01-31';
+  return (m===1?a:a+1)+'-01-15';
 }
 function lcEntreeTropTard(e,ref){
   const ent=String(lcAVenir[e.id]||e.date_entree||'').slice(0,10);
