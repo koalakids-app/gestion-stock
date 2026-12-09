@@ -48,16 +48,20 @@ jobs:
           # Tables lourdes, par tranches (le nombre de tranches suit la taille de la table).
           tranches documents_reponses 50
           tranches presences 10000
-          # Assemblage : un seul fichier, un seul e-mail.
-          status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" --max-time 170 \
-            -X POST "$base?lot=$lot&assembler=1&attendu=$appels" \
-            -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
-            -H "Content-Type: application/json")
-          echo "assemblage - réponse (HTTP $status) :"
-          cat /tmp/reponse.json
-          echo
-          if [ "$status" -ne 200 ]; then
-            echo "::error::Assemblage échoué (HTTP $status) : les morceaux restent dans le bucket sauvegardes-tmp/$lot"
-            echo 1 > /tmp/echec
-          fi
+          # Assemblage (lecture + chiffrement) puis envoi (un seul e-mail), en deux appels : budgets de CPU séparés.
+          etape() {
+            status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" --max-time 170 \
+              -X POST "$base?lot=$lot&$1" \
+              -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
+              -H "Content-Type: application/json")
+            echo "$1 - réponse (HTTP $status) :"
+            cat /tmp/reponse.json
+            echo
+            if [ "$status" -ne 200 ]; then
+              echo "::error::$1 échoué (HTTP $status) : les morceaux restent dans le bucket sauvegardes-tmp/$lot"
+              echo 1 > /tmp/echec
+              return 1
+            fi
+          }
+          etape "assembler=1&attendu=$appels" && etape "envoyer=1"
           [ ! -f /tmp/echec ]
