@@ -10,6 +10,7 @@ chargés tels quels par les pages (ex. `demandes.html` charge `js/pages/demandes
 - Colonnes/contraintes ajoutées hors dépôt (à versionner dans `sql/` si besoin) :
   - `enfants_gouter_base_check` accepte `'gbb'`, `'ggr'`, `'creche'`.
   - `pai.panier_repas boolean not null default false`.
+- Clés étrangères vers `auth.users` : toutes en `on delete set null` (`sql/auth_users_suppression_compte.sql`, appliqué ; `acces_documents.user_id` n'est plus obligatoire). Sans cela, la suppression d'un compte (`supprimer-compte-collaborateur`, appelée avant celle de la fiche) échouait avec « Database error deleting user ». Une nouvelle table qui référence `auth.users` doit déclarer `on delete set null`.
 - À supprimer quand possible : colonne vide et inutilisée `enfants.pai_panier_repas`.
 
 ## Règles métier de la commande repas traiteur (MCM)
