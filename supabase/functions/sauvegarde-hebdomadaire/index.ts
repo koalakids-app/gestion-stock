@@ -251,28 +251,46 @@ async function assembler(lot: string, attendu: number): Promise<Response> {
 
   const phrase = Deno.env.get('BACKUP_ENCRYPTION_KEY') || '';
   const chiffree = phrase.length >= 16;
-  let b64: string;
+  let final: Uint8Array;
   try {
-    b64 = encodeBase64(chiffree ? await chiffrer(gz, phrase) : gz);
+    final = chiffree ? await chiffrer(gz, phrase) : gz;
   } catch (e) {
     return json({ erreur: `Échec de chiffrement : ${e}` }, 500);
   }
+  // Fichier final déposé dans le bucket : l'envoi se fait dans un appel séparé (?envoyer=1), pour que
+  // l'assemblage / le chiffrement d'un côté et le base64 / SMTP de l'autre aient chacun leur budget de CPU.
+  const bilan = { tables: nbTables, lignes: nbLignes, erreurs, morceaux: morceaux.length, attendu, chiffree };
+  const r1 = await sb.storage.from(BUCKET).upload(`${lot}/_final.bin`, final, { contentType: 'application/octet-stream', upsert: true });
+  if (r1.error) return json({ erreur: `Dépôt du fichier final impossible : ${r1.error.message}` }, 500);
+  const r2 = await sb.storage.from(BUCKET).upload(`${lot}/_final.json`, JSON.stringify(bilan), { contentType: 'application/json', upsert: true });
+  if (r2.error) return json({ erreur: `Dépôt du bilan impossible : ${r2.error.message}` }, 500);
+  return json({ ok: true, assemble: true, ...bilan, taille_ko: Math.round(final.length / 1024) }, 200);
+}
 
-  const incomplet = attendu > 0 && morceaux.length < attendu;
+// Envoi : relit le fichier final assemblé par assembler(), l'envoie en UN SEUL e-mail, puis vide le dossier du lot.
+async function envoyerLot(lot: string): Promise<Response> {
+  const { data: liste, error } = await sb.storage.from(BUCKET).list(lot, { limit: 1000 });
+  if (error) return json({ erreur: `Lecture du bucket ${BUCKET} impossible : ${error.message}` }, 500);
+  const bin = await sb.storage.from(BUCKET).download(`${lot}/_final.bin`);
+  const inf = await sb.storage.from(BUCKET).download(`${lot}/_final.json`);
+  if (!bin.data || !inf.data) return json({ erreur: 'Fichier final absent : lancer d\'abord ?assembler=1.' }, 404);
+  const bilan = JSON.parse(await inf.data.text());
+  const b64 = encodeBase64(new Uint8Array(await bin.data.arrayBuffer()));
+  const incomplet = bilan.attendu > 0 && bilan.morceaux < bilan.attendu;
+  const erreurs: string[] = bilan.erreurs || [];
   const date = new Date().toISOString().split('T')[0];
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.6">
     Sauvegarde hebdomadaire automatique de la base Koala Kids (fichier unique).<br>
-    ${nbTables} tables, ${nbLignes} lignes au total, ${morceaux.length} morceau(x) assemblé(s).<br>
-    ${MENTION_CHIFFREE(chiffree)}
-    ${incomplet ? `<br><b style="color:#b00">SAUVEGARDE INCOMPLÈTE : ${morceaux.length} morceau(x) sur ${attendu} attendus (voir le journal GitHub Actions).</b>` : ''}
-    ${erreurs.length ? `<br><b style="color:#b00">${erreurs.length} erreur(s) :</b> ${erreurs.slice(0, 10).map((e) => e.replace(/</g, '&lt;')).join('<br>')}` : ''}
+    ${bilan.tables} tables, ${bilan.lignes} lignes au total, ${bilan.morceaux} morceau(x) assemblé(s).<br>
+    ${MENTION_CHIFFREE(!!bilan.chiffree)}
+    ${incomplet ? `<br><b style="color:#b00">SAUVEGARDE INCOMPLÈTE : ${bilan.morceaux} morceau(x) sur ${bilan.attendu} attendus (voir le journal GitHub Actions).</b>` : ''}
+    ${erreurs.length ? `<br><b style="color:#b00">${erreurs.length} erreur(s) :</b> ${erreurs.slice(0, 10).map((e) => String(e).replace(/</g, '&lt;')).join('<br>')}` : ''}
     ${PIED}
   </div>`;
-  const echec = await envoyerMail(html, `sauvegarde-koalakids-${date}.json.gz${chiffree ? '.enc' : ''}`, b64);
-  if (echec) return echec; // les morceaux restent dans le bucket : l'assemblage peut être relancé
-
+  const echec = await envoyerMail(html, `sauvegarde-koalakids-${date}.json.gz${bilan.chiffree ? '.enc' : ''}`, b64);
+  if (echec) return echec; // le fichier reste dans le bucket : l'envoi peut être relancé
   await sb.storage.from(BUCKET).remove((liste ?? []).map((f) => `${lot}/${f.name}`));
-  return json({ ok: true, assemble: true, morceaux: morceaux.length, attendu, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(b64.length * 0.75 / 1024), erreurs }, 200);
+  return json({ ok: true, envoye: true, morceaux: bilan.morceaux, attendu: bilan.attendu, tables: bilan.tables, lignes: bilan.lignes, chiffree: bilan.chiffree, taille_ko: Math.round(b64.length * 0.75 / 1024), erreurs }, 200);
 }
 
 Deno.serve(async (req) => {
@@ -288,10 +306,14 @@ Deno.serve(async (req) => {
   // ne traite qu'une partie des tables, pour rester sous la limite de CPU des
   // fonctions Supabase (HTTP 546 « CPU Time exceeded » avec un seul appel).
   //   - avec ?lot=<id> : le morceau est déposé dans le bucket `sauvegardes-tmp` (pas d'e-mail) ;
-  //     l'appel final ?assembler=1&lot=<id>&attendu=<n> envoie UN SEUL e-mail avec tout.
+  //     ?assembler=1&lot=<id>&attendu=<n> les assemble et chiffre (fichier final dans le bucket), puis ?envoyer=1&lot=<id> envoie UN SEUL e-mail.
   //   - sans `lot` : ancien comportement, un e-mail par appel.
   const url = new URL(req.url);
   const lot = (url.searchParams.get('lot') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+  if (url.searchParams.get('envoyer')) {
+    if (!lot) return json({ erreur: 'Paramètre lot manquant' }, 400);
+    return await envoyerLot(lot);
+  }
   if (url.searchParams.get('assembler')) {
     if (!lot) return json({ erreur: 'Paramètre lot manquant' }, 400);
     return await assembler(lot, parseInt(url.searchParams.get('attendu') || '0', 10) || 0);
