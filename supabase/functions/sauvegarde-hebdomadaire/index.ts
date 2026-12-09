@@ -44,7 +44,6 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
-import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 
 // Toutes les tables de données métier de la suite Koala Kids, dans le
 // projet Supabase principal. Hors périmètre volontairement :
@@ -178,6 +177,17 @@ async function gzipOctets(text: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(flux).arrayBuffer());
 }
 
+// Base64 par blocs de 24 Ko (btoa natif) : encodeBase64 de la bibliothèque standard concatène la chaîne
+// caractère par caractère, ce qui sature la mémoire de la fonction (256 Mo) au-delà de quelques Mo.
+function base64Gros(octets: Uint8Array): string {
+  const pas = 3 * 8192; // multiple de 3 : pas de remplissage « = » au milieu
+  const morceaux: string[] = [];
+  for (let i = 0; i < octets.length; i += pas) {
+    morceaux.push(btoa(String.fromCharCode.apply(null, octets.subarray(i, i + pas) as unknown as number[])));
+  }
+  return morceaux.join('');
+}
+
 const BUCKET = 'sauvegardes-tmp';
 
 // Envoi de l'e-mail (SMTP Gmail) avec une pièce jointe en base64. Renvoie une Response d'erreur ou null.
@@ -275,7 +285,7 @@ async function envoyerLot(lot: string): Promise<Response> {
   const inf = await sb.storage.from(BUCKET).download(`${lot}/_final.json`);
   if (!bin.data || !inf.data) return json({ erreur: 'Fichier final absent : lancer d\'abord ?assembler=1.' }, 404);
   const bilan = JSON.parse(await inf.data.text());
-  const b64 = encodeBase64(new Uint8Array(await bin.data.arrayBuffer()));
+  const b64 = base64Gros(new Uint8Array(await bin.data.arrayBuffer()));
   const incomplet = bilan.attendu > 0 && bilan.morceaux < bilan.attendu;
   const erreurs: string[] = bilan.erreurs || [];
   const date = new Date().toISOString().split('T')[0];
@@ -372,7 +382,7 @@ Deno.serve(async (req) => {
   const chiffree = phrase.length >= 16;
   try {
     const gz = await gzipOctets(JSON.stringify(payload));
-    attachmentB64 = encodeBase64(chiffree ? await chiffrer(gz, phrase) : gz);
+    attachmentB64 = base64Gros(chiffree ? await chiffrer(gz, phrase) : gz);
   } catch (e) {
     return json({ erreur: `Échec de compression ou de chiffrement : ${e}` }, 500);
   }
