@@ -10,14 +10,17 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - name: Déclencher la sauvegarde Supabase (plusieurs appels)
+      - name: Déclencher la sauvegarde Supabase (plusieurs appels, un seul e-mail)
         run: |
-          # Un appel = un e-mail : chaque appel reste sous la limite de CPU de la fonction.
+          # Chaque appel reste sous la limite de CPU de la fonction et dépose son morceau dans le bucket
+          # privé `sauvegardes-tmp` (paramètre lot) ; l'appel final assemble tout et envoie UN SEUL e-mail.
           base="https://juyrceadazrovlitxceb.supabase.co/functions/v1/sauvegarde-hebdomadaire"
-          echec=0
+          lot="${{ github.run_id }}-${{ github.run_attempt }}"
+          appels=0
           appel() {
+            appels=$((appels + 1))
             status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" --max-time 170 \
-              -X POST "$base?$1" \
+              -X POST "$base?lot=$lot&$1" \
               -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
               -H "Content-Type: application/json")
             echo "$1 - réponse (HTTP $status) :"
@@ -28,12 +31,33 @@ jobs:
               echo 1 > /tmp/echec
             fi
           }
+          # Table lourde lue par tranches de $2 lignes, jusqu'à la dernière tranche (moins de $2 lignes).
+          tranches() {
+            de=0
+            while true; do
+              appel "table=$1&de=$de&a=$((de + $2))"
+              [ "$status" -eq 200 ] || break
+              lignes=$(jq -r '.lignes // 0' /tmp/reponse.json)
+              [ "$lignes" -ge "$2" ] || break
+              de=$((de + $2))
+            done
+          }
           rm -f /tmp/echec
           # Tables ordinaires : 4 parties.
           for partie in 1 2 3 4; do appel "partie=$partie&sur=4"; done
-          # Tables lourdes (presences : 3 tranches ; la dernière est ouverte, la table grossit).
-          appel "table=documents_reponses"
-          appel "table=presences&de=0&a=10000"
-          appel "table=presences&de=10000&a=20000"
-          appel "table=presences&de=20000"
+          # Tables lourdes, par tranches (le nombre de tranches suit la taille de la table).
+          tranches documents_reponses 50
+          tranches presences 10000
+          # Assemblage : un seul fichier, un seul e-mail.
+          status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" --max-time 170 \
+            -X POST "$base?lot=$lot&assembler=1&attendu=$appels" \
+            -H "x-backup-secret: ${{ secrets.BACKUP_TRIGGER_SECRET }}" \
+            -H "Content-Type: application/json")
+          echo "assemblage - réponse (HTTP $status) :"
+          cat /tmp/reponse.json
+          echo
+          if [ "$status" -ne 200 ]; then
+            echo "::error::Assemblage échoué (HTTP $status) : les morceaux restent dans le bucket sauvegardes-tmp/$lot"
+            echo 1 > /tmp/echec
+          fi
           [ ! -f /tmp/echec ]

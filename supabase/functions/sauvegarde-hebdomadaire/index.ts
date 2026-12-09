@@ -5,7 +5,8 @@
 // Sauvegarde hebdomadaire automatisée de toutes les tables Supabase
 // (demandes, contrats, factures, employés, devis, familles, suivi,
 // inscriptions, infirmerie, documents, etc.) : dump JSON compressé (gzip),
-// envoyé par e-mail en pièce jointe. C'est ce dernier point qui rend la
+// envoyé par e-mail en UN SEUL fichier joint (les morceaux transitent par le bucket privé
+// `sauvegardes-tmp`, sql/sauvegarde_bucket_temporaire.sql, puis sont assemblés). C'est ce dernier point qui rend la
 // sauvegarde réellement "externe" — la donnée sort de Supabase vers une
 // boîte mail choisie, pas seulement vers un autre coin du même projet.
 //
@@ -177,6 +178,103 @@ async function gzipOctets(text: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(flux).arrayBuffer());
 }
 
+const BUCKET = 'sauvegardes-tmp';
+
+// Envoi de l'e-mail (SMTP Gmail) avec une pièce jointe en base64. Renvoie une Response d'erreur ou null.
+async function envoyerMail(html: string, nomFichier: string, b64: string): Promise<Response | null> {
+  const user = Deno.env.get('GMAIL_USER');
+  const pass = Deno.env.get('GMAIL_APP_PASSWORD');
+  if (!user || !pass) {
+    return json({ erreur: 'Configuration Gmail manquante (GMAIL_USER / GMAIL_APP_PASSWORD).' }, 500);
+  }
+  const destinataires = (Deno.env.get('BACKUP_EMAIL_TO') || user)
+    .split(',').map((s) => s.trim()).filter(Boolean);
+  const date = new Date().toISOString().split('T')[0];
+  const client = new SMTPClient({
+    connection: { hostname: 'smtp.gmail.com', port: 465, tls: true, auth: { username: user, password: pass } },
+  });
+  try {
+    await client.send({
+      from: user,
+      to: destinataires,
+      subject: `Sauvegarde Koala Kids - ${date}`,
+      content: 'Ce message necessite un client de messagerie compatible HTML.',
+      html,
+      attachments: [{ filename: nomFichier, content: b64, encoding: 'base64' }],
+    });
+  } catch (mailErr) {
+    return json({ erreur: `Échec d'envoi e-mail : ${mailErr}` }, 502);
+  } finally {
+    // client.close() lève elle-même une erreur si send() a échoué avant l'ouverture
+    // de la connexion : sans ce try/catch elle écraserait la réponse ci-dessus.
+    try { await client.close(); } catch { /* connexion jamais ouverte */ }
+  }
+  return null;
+}
+
+const MENTION_CHIFFREE = (chiffree: boolean) => chiffree
+  ? 'Archive <b>chiffrée</b> (à ouvrir avec tools/dechiffrer-sauvegarde.mjs).'
+  : '<b style="color:#b00">Archive NON chiffrée</b> : définir BACKUP_ENCRYPTION_KEY dans les secrets de la fonction.';
+const PIED = `<hr style="border:none;border-top:1px solid #E7E5E0;margin:20px 0">
+    <div style="font-size:11px;color:#888">Envoyé automatiquement chaque semaine depuis l'application Koala Kids.</div>`;
+
+// Assemblage : relit les morceaux déposés par les appels du lot, les met bout à bout (des membres gzip
+// concaténés restent un gzip valide : aucune recompression), chiffre l'ensemble une fois, envoie UN e-mail.
+async function assembler(lot: string, attendu: number): Promise<Response> {
+  const { data: liste, error } = await sb.storage.from(BUCKET).list(lot, { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+  if (error) return json({ erreur: `Lecture du bucket ${BUCKET} impossible : ${error.message} (sql/sauvegarde_bucket_temporaire.sql appliqué ?)` }, 500);
+  const gzNoms = (liste ?? []).map((f) => f.name).filter((n) => n.endsWith('.json.gz')).sort();
+  if (!gzNoms.length) return json({ erreur: 'Aucun morceau à assembler pour ce lot.' }, 404);
+
+  const morceaux: Uint8Array[] = [];
+  let nbTables = 0, nbLignes = 0;
+  const erreurs: string[] = [];
+  for (const nom of gzNoms) {
+    const { data, error: e1 } = await sb.storage.from(BUCKET).download(`${lot}/${nom}`);
+    if (e1 || !data) { erreurs.push(`${nom} : lecture impossible (${e1?.message ?? 'vide'})`); continue; }
+    morceaux.push(new Uint8Array(await data.arrayBuffer()));
+    const m = await sb.storage.from(BUCKET).download(`${lot}/${nom.replace(/\.json\.gz$/, '.meta.json')}`);
+    if (m.data) {
+      try {
+        const meta = JSON.parse(await m.data.text());
+        nbTables += meta.tables || 0; nbLignes += meta.lignes || 0;
+        for (const er of meta.erreurs || []) erreurs.push(String(er));
+      } catch { /* méta illisible : on garde le morceau */ }
+    }
+  }
+  if (!morceaux.length) return json({ erreur: 'Aucun morceau lisible.' }, 500);
+
+  const total = morceaux.reduce((n, m) => n + m.length, 0);
+  const gz = new Uint8Array(total);
+  let pos = 0;
+  for (const m of morceaux) { gz.set(m, pos); pos += m.length; }
+
+  const phrase = Deno.env.get('BACKUP_ENCRYPTION_KEY') || '';
+  const chiffree = phrase.length >= 16;
+  let b64: string;
+  try {
+    b64 = encodeBase64(chiffree ? await chiffrer(gz, phrase) : gz);
+  } catch (e) {
+    return json({ erreur: `Échec de chiffrement : ${e}` }, 500);
+  }
+
+  const incomplet = attendu > 0 && morceaux.length < attendu;
+  const date = new Date().toISOString().split('T')[0];
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.6">
+    Sauvegarde hebdomadaire automatique de la base Koala Kids (fichier unique).<br>
+    ${nbTables} tables, ${nbLignes} lignes au total, ${morceaux.length} morceau(x) assemblé(s).<br>
+    ${MENTION_CHIFFREE(chiffree)}
+    ${incomplet ? `<br><b style="color:#b00">SAUVEGARDE INCOMPLÈTE : ${morceaux.length} morceau(x) sur ${attendu} attendus (voir le journal GitHub Actions).</b>` : ''}
+    ${erreurs.length ? `<br><b style="color:#b00">${erreurs.length} erreur(s) :</b> ${erreurs.slice(0, 10).map((e) => e.replace(/</g, '&lt;')).join('<br>')}` : ''}
+    ${PIED}
+  </div>`;
+  const echec = await envoyerMail(html, `sauvegarde-koalakids-${date}.json.gz${chiffree ? '.enc' : ''}`, b64);
+  if (echec) return echec; // les morceaux restent dans le bucket : l'assemblage peut être relancé
+
+  await sb.storage.from(BUCKET).remove((liste ?? []).map((f) => `${lot}/${f.name}`));
+  return json({ ok: true, assemble: true, morceaux: morceaux.length, attendu, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(b64.length * 0.75 / 1024), erreurs }, 200);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok');
   if (req.method !== 'POST') return json({ erreur: 'Méthode non autorisée' }, 405);
@@ -189,8 +287,15 @@ Deno.serve(async (req) => {
   // La sauvegarde est découpée en plusieurs appels (?partie=1&sur=4) : chaque appel
   // ne traite qu'une partie des tables, pour rester sous la limite de CPU des
   // fonctions Supabase (HTTP 546 « CPU Time exceeded » avec un seul appel).
-  // Sans paramètre : tout en un seul appel (ancien comportement).
+  //   - avec ?lot=<id> : le morceau est déposé dans le bucket `sauvegardes-tmp` (pas d'e-mail) ;
+  //     l'appel final ?assembler=1&lot=<id>&attendu=<n> envoie UN SEUL e-mail avec tout.
+  //   - sans `lot` : ancien comportement, un e-mail par appel.
   const url = new URL(req.url);
+  const lot = (url.searchParams.get('lot') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+  if (url.searchParams.get('assembler')) {
+    if (!lot) return json({ erreur: 'Paramètre lot manquant' }, 400);
+    return await assembler(lot, parseInt(url.searchParams.get('attendu') || '0', 10) || 0);
+  }
   const sur = Math.min(Math.max(parseInt(url.searchParams.get('sur') || '1', 10) || 1, 1), 20);
   const partie = Math.min(Math.max(parseInt(url.searchParams.get('partie') || '1', 10) || 1, 1), sur);
   // ?table=<lourde>&de=0&a=10000 : une tranche d'une table lourde (voir LOURDES).
@@ -218,9 +323,28 @@ Deno.serve(async (req) => {
     }
   }
 
-  const date = new Date().toISOString().split('T')[0];
   const payload = { version: '1.0', partie, sur, exportedAt: new Date().toISOString(), erreurs, tables: dump };
+  const nbTables = Object.keys(dump).length;
+  const nbLignes = Object.values(dump).reduce((n, rows) => n + rows.length, 0);
 
+  // --- Mode lot : on dépose le morceau (gzip, une ligne JSON) et on s'arrête là. ---
+  if (lot) {
+    const nom = tableLourde ? `${tableLourde}-${String(de).padStart(9, '0')}` : `p${String(partie).padStart(2, '0')}sur${sur}`;
+    try {
+      const gz = await gzipOctets(JSON.stringify(payload) + '\n');
+      const meta = JSON.stringify({ tables: nbTables, lignes: nbLignes, erreurs });
+      const r1 = await sb.storage.from(BUCKET).upload(`${lot}/${nom}.json.gz`, gz, { contentType: 'application/gzip', upsert: true });
+      if (r1.error) return json({ erreur: `Dépôt du morceau impossible : ${r1.error.message} (sql/sauvegarde_bucket_temporaire.sql appliqué ?)` }, 500);
+      const r2 = await sb.storage.from(BUCKET).upload(`${lot}/${nom}.meta.json`, meta, { contentType: 'application/json', upsert: true });
+      if (r2.error) return json({ erreur: `Dépôt des métadonnées impossible : ${r2.error.message}` }, 500);
+      return json({ ok: true, lot, morceau: nom, partie, sur, table: tableLourde || undefined, tables: nbTables, lignes: nbLignes, taille_ko: Math.round(gz.length / 1024), erreurs }, 200);
+    } catch (e) {
+      return json({ erreur: `Échec de compression ou de dépôt : ${e}` }, 500);
+    }
+  }
+
+  // --- Ancien mode : un e-mail par appel. ---
+  const date = new Date().toISOString().split('T')[0];
   let attachmentB64: string;
   const phrase = Deno.env.get('BACKUP_ENCRYPTION_KEY') || '';
   const chiffree = phrase.length >= 16;
@@ -230,51 +354,14 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ erreur: `Échec de compression ou de chiffrement : ${e}` }, 500);
   }
-
-  const user = Deno.env.get('GMAIL_USER');
-  const pass = Deno.env.get('GMAIL_APP_PASSWORD');
-  if (!user || !pass) {
-    return json({ erreur: 'Configuration Gmail manquante (GMAIL_USER / GMAIL_APP_PASSWORD).' }, 500);
-  }
-  const destinataires = (Deno.env.get('BACKUP_EMAIL_TO') || user)
-    .split(',').map((s) => s.trim()).filter(Boolean);
-
-  const nbTables = Object.keys(dump).length;
-  const nbLignes = Object.values(dump).reduce((n, rows) => n + rows.length, 0);
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.6">
     Sauvegarde hebdomadaire automatique de la base Koala Kids${suffixe}.<br>
     ${nbTables} tables, ${nbLignes} lignes au total.<br>
-    ${chiffree ? 'Archive <b>chiffrée</b> (à ouvrir avec tools/dechiffrer-sauvegarde.mjs).' : '<b style="color:#b00">Archive NON chiffrée</b> : définir BACKUP_ENCRYPTION_KEY dans les secrets de la fonction.'}
+    ${MENTION_CHIFFREE(chiffree)}
     ${erreurs.length ? `<br><b style="color:#b00">${erreurs.length} table(s) en erreur (voir pièce jointe, champ "erreurs").</b>` : ''}
-    <hr style="border:none;border-top:1px solid #E7E5E0;margin:20px 0">
-    <div style="font-size:11px;color:#888">Envoyé automatiquement chaque semaine depuis l'application Koala Kids.</div>
+    ${PIED}
   </div>`;
-
-  const client = new SMTPClient({
-    connection: { hostname: 'smtp.gmail.com', port: 465, tls: true, auth: { username: user, password: pass } },
-  });
-  try {
-    await client.send({
-      from: user,
-      to: destinataires,
-      // Objet identique pour toutes les parties : Gmail les regroupe en une seule conversation.
-      // Le détail de la partie est dans le corps du mail et le nom de la pièce jointe.
-      subject: `Sauvegarde Koala Kids - ${date}`,
-      content: 'Ce message necessite un client de messagerie compatible HTML.',
-      html,
-      attachments: [
-        { filename: `sauvegarde-koalakids-${date}${nomPartie}.json.gz${chiffree ? '.enc' : ''}`, content: attachmentB64, encoding: 'base64' },
-      ],
-    });
-  } catch (mailErr) {
-    return json({ erreur: `Échec d'envoi e-mail : ${mailErr}` }, 502);
-  } finally {
-    // client.close() lève elle-même une erreur si send() a échoué avant
-    // l'ouverture de la connexion (ex. destinataire invalide) — sans ce
-    // try/catch, cette erreur secondaire écrase la réponse ci-dessus et la
-    // fonction plante avec un 500 générique au lieu du message clair.
-    try { await client.close(); } catch { /* connexion jamais ouverte */ }
-  }
-
+  const echec = await envoyerMail(html, `sauvegarde-koalakids-${date}${nomPartie}.json.gz${chiffree ? '.enc' : ''}`, attachmentB64);
+  if (echec) return echec;
   return json({ ok: true, partie, sur, table: tableLourde || undefined, tables: nbTables, lignes: nbLignes, chiffree, taille_ko: Math.round(attachmentB64.length * 0.75 / 1024), erreurs }, 200);
 });

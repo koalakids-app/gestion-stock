@@ -24,7 +24,7 @@ Répéter pour chaque bucket. Conserver la copie sur un disque chiffré, hors du
 ## Chiffrement de l'archive e-mail
 
 Définir le secret `BACKUP_ENCRYPTION_KEY` (phrase d'au moins 16 caractères) dans Supabase › Edge Functions ›
-Secrets. L'archive arrive alors en `.json.gz.enc` ; pour l'ouvrir :
+Secrets. L'archive arrive alors en `.json.gz.enc` (un seul fichier par semaine) ; pour l'ouvrir :
 
 ```bash
 BACKUP_ENCRYPTION_KEY='la phrase' node tools/dechiffrer-sauvegarde.mjs sauvegarde-koalakids-AAAA-MM-JJ.json.gz.enc
