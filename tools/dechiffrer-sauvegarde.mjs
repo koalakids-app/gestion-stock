@@ -4,6 +4,9 @@
 //   BACKUP_ENCRYPTION_KEY='la phrase secrète' node tools/dechiffrer-sauvegarde.mjs sauvegarde-koalakids-2026-11-13.json.gz.enc
 //
 // Écrit sauvegarde-koalakids-2026-11-13.json.gz à côté, puis : gunzip sauvegarde-koalakids-2026-11-13.json.gz
+// Depuis décembre 2026 le fichier unique contient plusieurs morceaux gzip bout à bout : le résultat décompressé
+// est une ligne JSON par morceau (champ `tables` = { table: [lignes] }) ; une même table peut apparaître dans
+// plusieurs lignes (tranches de presences / documents_reponses) : concaténer ses lignes.
 // Format (supabase/functions/sauvegarde-hebdomadaire) : "KKB1" + sel(16) + IV(12) + AES-256-GCM (PBKDF2-SHA256, 250 000 tours).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pbkdf2Sync, createDecipheriv } from 'node:crypto';
