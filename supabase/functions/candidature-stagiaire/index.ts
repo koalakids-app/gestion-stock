@@ -77,8 +77,9 @@ async function action_config() {
 async function prevenir(orgId: string | null, prenom: string, nom: string, profil: string) {
   try {
     if (!orgId) return;
-    const { data: refs } = await sb.from('referents').select('id').in('role', ['referent', 'direction']).eq('org_id', orgId);
-    const ids = (refs ?? []).map((r: any) => r.id);
+    const { data: refs } = await sb.from('referents').select('id,name,email').in('role', ['referent', 'direction']).eq('org_id', orgId);
+    // Direction et référent·e·s, sauf Janin et Gabriel (par nom ou e-mail).
+    const ids = (refs ?? []).filter((r: any) => !/janin|gabriel/i.test(`${r.name ?? ''} ${r.email ?? ''}`)).map((r: any) => r.id);
     if (!ids.length) return;
     const url = Deno.env.get('SUPABASE_URL')!;
     const cle = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;

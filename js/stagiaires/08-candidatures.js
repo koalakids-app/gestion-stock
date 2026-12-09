@@ -286,12 +286,12 @@ async function stgcPrevenirDirection(c){
   }catch(e){console.warn('[Candidatures] notification',e.message);}
 }
 
-/* Nouvelle candidature publiée : push aux référent·e·s. */
+/* Nouvelle candidature publiée : push aux directeur·trice·s et référent·e·s, sauf Janin et Gabriel. */
 async function stgcPrevenirReferents(id){
   try{
     const c=stgcListe.find(x=>String(x.id)===String(id));
     if(!c)return;
-    const ids=cacheReferents.filter(r=>r.role==='referent'&&r.user_id!==(currentUser&&currentUser.id)).map(r=>r.id);
+    const ids=cacheReferents.filter(r=>(r.role==='referent'||r.role==='direction')&&r.user_id!==(currentUser&&currentUser.id)&&!/janin|gabriel/i.test((r.name||'')+' '+(r.email||''))).map(r=>r.id);
     if(!ids.length)return;
     await sb.functions.invoke('notify-push',{body:{referent_ids:ids,title:'Nouvelle candidature de stage',
       body:c.prenom+' '+(c.nom||'')+(c.formation?' · '+c.formation:''),url:'./demandes.html',tag:'candidature-'+id}});
