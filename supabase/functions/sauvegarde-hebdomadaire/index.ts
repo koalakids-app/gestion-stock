@@ -222,6 +222,85 @@ async function envoyerMail(html: string, nomFichier: string, b64: string): Promi
   return null;
 }
 
+// Envoi SMTP minimal (Gmail, TLS implicite port 465) pour une grosse pièce jointe : denomailer construit tout le
+// message en chaînes (CPU > limite de la fonction au-delà de quelques Mo). Ici le message est écrit en flux, par
+// blocs de 57 Ko (btoa natif, lignes de 76 caractères). Les lignes base64 ne commencent jamais par « . » :
+// pas de « dot-stuffing » à faire.
+async function envoyerMailGros(html: string, nomFichier: string, octets: Uint8Array): Promise<Response | null> {
+  const user = Deno.env.get('GMAIL_USER');
+  const pass = Deno.env.get('GMAIL_APP_PASSWORD');
+  if (!user || !pass) {
+    return json({ erreur: 'Configuration Gmail manquante (GMAIL_USER / GMAIL_APP_PASSWORD).' }, 500);
+  }
+  const destinataires = (Deno.env.get('BACKUP_EMAIL_TO') || user)
+    .split(',').map((s) => s.trim()).filter(Boolean);
+  const date = new Date().toISOString().split('T')[0];
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  let conn: Deno.TlsConn | null = null;
+
+  const ecrire = async (donnees: Uint8Array | string) => {
+    const b = typeof donnees === 'string' ? enc.encode(donnees) : donnees;
+    let pos = 0;
+    while (pos < b.length) pos += await conn!.write(b.subarray(pos));
+  };
+  const lire = async (): Promise<string> => {
+    let tampon = '';
+    const buf = new Uint8Array(4096);
+    while (true) {
+      const n = await conn!.read(buf);
+      if (n === null) throw new Error('connexion SMTP fermée');
+      tampon += dec.decode(buf.subarray(0, n));
+      if (!tampon.endsWith('\r\n')) continue;
+      const lignes = tampon.split('\r\n').filter(Boolean);
+      if (/^\d{3} /.test(lignes[lignes.length - 1])) return tampon;
+    }
+  };
+  const cmd = async (texte: string, attendus: number[], etiquette: string) => {
+    await ecrire(texte + '\r\n');
+    const r = await lire();
+    if (!attendus.includes(parseInt(r.slice(0, 3), 10))) throw new Error(`SMTP ${etiquette} : ${r.trim()}`);
+  };
+
+  try {
+    conn = await Deno.connectTls({ hostname: 'smtp.gmail.com', port: 465 });
+    const accueil = await lire();
+    if (!accueil.startsWith('220')) throw new Error(`SMTP accueil : ${accueil.trim()}`);
+    await cmd('EHLO koalakids.app', [250], 'EHLO');
+    await cmd('AUTH PLAIN ' + btoa(`\0${user}\0${pass}`), [235], 'AUTH');
+    await cmd(`MAIL FROM:<${user}>`, [250], 'MAIL FROM');
+    for (const d of destinataires) await cmd(`RCPT TO:<${d}>`, [250, 251], 'RCPT TO');
+    await cmd('DATA', [354], 'DATA');
+
+    const limite = 'kkbackup-' + crypto.randomUUID();
+    await ecrire(
+      `From: ${user}\r\nTo: ${destinataires.join(', ')}\r\n` +
+      `Subject: Sauvegarde Koala Kids - ${date}\r\n` +
+      `Date: ${new Date().toUTCString()}\r\nMIME-Version: 1.0\r\n` +
+      `Content-Type: multipart/mixed; boundary="${limite}"\r\n\r\n` +
+      `--${limite}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n`,
+    );
+    await ecrire(base64Gros(enc.encode(html)).replace(/.{1,76}/g, '$&\r\n'));
+    await ecrire(
+      `--${limite}\r\nContent-Type: application/octet-stream; name="${nomFichier}"\r\n` +
+      `Content-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="${nomFichier}"\r\n\r\n`,
+    );
+    const bloc = 57 * 512; // multiple de 57 : chaque bloc donne des lignes pleines de 76 caractères
+    for (let i = 0; i < octets.length; i += bloc) {
+      const b64 = btoa(String.fromCharCode.apply(null, octets.subarray(i, i + bloc) as unknown as number[]));
+      await ecrire(b64.replace(/.{1,76}/g, '$&\r\n'));
+    }
+    await ecrire(`--${limite}--\r\n`);
+    await cmd('\r\n.', [250], 'fin du message');
+    try { await cmd('QUIT', [221], 'QUIT'); } catch { /* sans importance : le message est accepté */ }
+  } catch (e) {
+    return json({ erreur: `Échec d'envoi e-mail : ${e}` }, 502);
+  } finally {
+    try { conn?.close(); } catch { /* déjà fermée */ }
+  }
+  return null;
+}
+
 const MENTION_CHIFFREE = (chiffree: boolean) => chiffree
   ? 'Archive <b>chiffrée</b> (à ouvrir avec tools/dechiffrer-sauvegarde.mjs).'
   : '<b style="color:#b00">Archive NON chiffrée</b> : définir BACKUP_ENCRYPTION_KEY dans les secrets de la fonction.';
@@ -285,7 +364,7 @@ async function envoyerLot(lot: string): Promise<Response> {
   const inf = await sb.storage.from(BUCKET).download(`${lot}/_final.json`);
   if (!bin.data || !inf.data) return json({ erreur: 'Fichier final absent : lancer d\'abord ?assembler=1.' }, 404);
   const bilan = JSON.parse(await inf.data.text());
-  const b64 = base64Gros(new Uint8Array(await bin.data.arrayBuffer()));
+  const octets = new Uint8Array(await bin.data.arrayBuffer());
   const incomplet = bilan.attendu > 0 && bilan.morceaux < bilan.attendu;
   const erreurs: string[] = bilan.erreurs || [];
   const date = new Date().toISOString().split('T')[0];
@@ -297,10 +376,10 @@ async function envoyerLot(lot: string): Promise<Response> {
     ${erreurs.length ? `<br><b style="color:#b00">${erreurs.length} erreur(s) :</b> ${erreurs.slice(0, 10).map((e) => String(e).replace(/</g, '&lt;')).join('<br>')}` : ''}
     ${PIED}
   </div>`;
-  const echec = await envoyerMail(html, `sauvegarde-koalakids-${date}.json.gz${bilan.chiffree ? '.enc' : ''}`, b64);
+  const echec = await envoyerMailGros(html, `sauvegarde-koalakids-${date}.json.gz${bilan.chiffree ? '.enc' : ''}`, octets);
   if (echec) return echec; // le fichier reste dans le bucket : l'envoi peut être relancé
   await sb.storage.from(BUCKET).remove((liste ?? []).map((f) => `${lot}/${f.name}`));
-  return json({ ok: true, envoye: true, morceaux: bilan.morceaux, attendu: bilan.attendu, tables: bilan.tables, lignes: bilan.lignes, chiffree: bilan.chiffree, taille_ko: Math.round(b64.length * 0.75 / 1024), erreurs }, 200);
+  return json({ ok: true, envoye: true, morceaux: bilan.morceaux, attendu: bilan.attendu, tables: bilan.tables, lignes: bilan.lignes, chiffree: bilan.chiffree, taille_ko: Math.round(octets.length / 1024), erreurs }, 200);
 }
 
 Deno.serve(async (req) => {
