@@ -19,6 +19,10 @@ function rtEnfantAbrege(nom){
 }
 const RT_JOURS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 let RT_CRECHE='',RT_JOURNAL=[],RT_ENVOI=false,RT_REQ=0;
+/* Direction (aucune crèche rattachée) : elle choisit la crèche dans la tuile ; les droits (RLS, kk_acces_creche_nom)
+   lui permettent déjà de lire et d'écrire pour toutes les crèches de l'organisation. */
+let RT_CRECHES=[],RT_CRECHE_ID='';
+function rtCid(){return PROF.creche_id||RT_CRECHE_ID;}
 
 function rtJour(d){
   d=d||new Date();
@@ -38,7 +42,7 @@ async function rtCharger(){
   const req=++RT_REQ,box=document.getElementById('rtContenu');
   box.innerHTML='<div class="msg">Chargement du registre…</div>';
   try{
-    const{data:c,error:ce}=await sb.from('creches').select('name').eq('id',PROF.creche_id).maybeSingle();
+    const{data:c,error:ce}=await sb.from('creches').select('name').eq('id',rtCid()).maybeSingle();
     if(ce||!c||!c.name)throw new Error('Crèche introuvable');
     RT_CRECHE=rtNomCourt(c.name);
     const{data,error}=await sb.from('remise_temperature_journal')
@@ -61,7 +65,7 @@ function rtRender(){
   const box=document.getElementById('rtContenu');
   const auj=RT_JOURNAL.filter(j=>j.fait_le===rtJour());
   let en=auj.filter(j=>j.temp_fin==null).length,
-    html='<div class="nt-resume '+(auj.length&&!en?'ok':'todo')+'">'+(en?'⏳ '+en+' plat'+(en>1?'s':'')+' à compléter : température au service à saisir':auj.length?'✅ '+auj.length+' plat'+(auj.length>1?'s':'')+' contrôlé'+(auj.length>1?'s':'')+' aujourd’hui':'⏳ Aucun plat contrôlé aujourd’hui')+' · '+esc(RT_CRECHE)+'</div>';
+    html=rtSelecteurCreche()+'<div class="nt-resume '+(auj.length&&!en?'ok':'todo')+'">'+(en?'⏳ '+en+' plat'+(en>1?'s':'')+' à compléter : température au service à saisir':auj.length?'✅ '+auj.length+' plat'+(auj.length>1?'s':'')+' contrôlé'+(auj.length>1?'s':'')+' aujourd’hui':'⏳ Aucun plat contrôlé aujourd’hui')+' · '+esc(RT_CRECHE)+'</div>';
   html+='<button class="btn btn-p" style="width:100%;justify-content:center" onclick="rtOuvrirSaisie()"><i class="ti ti-list-check"></i> Saisir le service du jour</button>'
     +'<div id="frBloc"></div>';
   html+='<div class="nt-titre">Fiche de la semaine</div>'
@@ -84,10 +88,38 @@ function rtRender(){
   if(typeof frCharger==='function')frCharger();   /* températures du réfrigérateur (terrain-frigo.js) */
 }
 
+/* sélecteur de crèche, affiché à la direction seulement */
+function rtSelecteurCreche(){
+  if(PROF.creche_id||!RT_CRECHES.length)return '';
+  return '<div class="f"><label>Crèche (direction)</label><select id="rtCrecheSel" onchange="rtChoisirCreche(this.value)">'
+    +RT_CRECHES.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===RT_CRECHE_ID?' selected':'')+'>'+esc(rtNomCourt(c.name))+'</option>').join('')+'</select></div>';
+}
+function rtChoisirCreche(id){
+  RT_CRECHE_ID=id;
+  try{sessionStorage.setItem('kk_rt_creche',id);}catch(e){}
+  rtCharger();
+}
 async function rtOuvrir(){
   if(!PROF.creche_id){
-    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> La direction gère plusieurs crèches : la remise en température se saisit depuis le compte d’une crèche.</div>';
-    return;
+    if(!IS_DIRECTION){
+      document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> Ce compte n’est rattaché à aucune crèche : la remise en température se saisit depuis le compte d’une crèche.</div>';
+      return;
+    }
+    try{
+      const{data,error}=await sb.from('creches').select('id,name').order('name');
+      if(error)throw error;
+      RT_CRECHES=data||[];
+    }catch(e){
+      console.error('[rtOuvrir creches]',e);
+      document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-alert-triangle"></i> Impossible de charger la liste des crèches : '+esc(e.message||'erreur inconnue')+'</div>';
+      return;
+    }
+    if(!RT_CRECHES.length){
+      document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> Aucune crèche trouvée.</div>';
+      return;
+    }
+    let mem='';try{mem=sessionStorage.getItem('kk_rt_creche')||'';}catch(e){}
+    if(!RT_CRECHES.some(c=>c.id===RT_CRECHE_ID))RT_CRECHE_ID=RT_CRECHES.some(c=>c.id===mem)?mem:RT_CRECHES[0].id;
   }
   document.getElementById('ovRemise').classList.add('on');
   await rtCharger();
@@ -142,7 +174,7 @@ async function rtChargerLignes(){
   /* paniers repas apportés par les familles (PAI actif avec « Panier repas ») : un plat par enfant */
   let pais=[];
   try{
-    const{data,error}=await sb.from('pai').select('enfant_id,enfant_nom').eq('actif',true).eq('panier_repas',true).eq('creche_id',PROF.creche_id).order('enfant_nom');
+    const{data,error}=await sb.from('pai').select('enfant_id,enfant_nom').eq('actif',true).eq('panier_repas',true).eq('creche_id',rtCid()).order('enfant_nom');
     if(!error)pais=data||[];
   }catch(e){console.error('[rtPai]',e);}
   /* Plats à contrôler = ceux des profils d'enfants présents ce jour (RPC kk_remise_temp_profils,
@@ -153,6 +185,7 @@ async function rtChargerLignes(){
     if(!r.error&&r.data&&r.data.connu)profils=r.data;
     else if(r.error)console.warn('[kk_remise_temp_profils]',r.error);
   }catch(e){console.warn('[kk_remise_temp_profils]',e);}
+  if(!PROF.creche_id)note=(note?note+' ':'')+'Direction : les plats ne sont pas filtrés selon les enfants présents (tout le menu est proposé).';
   const absents=profils?RT_PROFILS.filter(pr=>!(profils[pr[0]]>0)).map(pr=>pr[1]):[];
   if(absents.length&&menu)note=(note?note+' ':'')+'Aucun enfant présent en « '+absents.join(' », « ')+' » ce jour : leurs plats ne sont pas à contrôler.';
   const platsPai=pais.filter(p=>p.enfant_nom&&(!profils||(profils.pai||[]).indexOf(p.enfant_id)>=0)).map(p=>({plat:'Panier repas PAI — '+rtEnfantAbrege(p.enfant_nom),tags:['apporté par la famille'],mixage:false,pai:true}));
