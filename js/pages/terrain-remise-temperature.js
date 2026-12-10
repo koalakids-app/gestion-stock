@@ -174,7 +174,7 @@ function rtBlocTemp(i,k,titre,puces,aff){
 function rtRenderLignes(note){
   const box=document.getElementById('rtLignes');
   let html=note?'<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">'+esc(note)+'</div>':'';
-  if(RT_LIGNES.some(l=>!l.deja))html+='<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Cochez les plats servis chauds et saisissez la <b>température de service</b> (63 °C minimum) ; l’heure se met seule. La mise en chauffe et la T° après mixage se saisissent dans « Plus de détails » (facultatif).</div>';
+  if(RT_LIGNES.some(l=>!l.deja))html+='<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Cochez les plats servis chauds. L’heure se met seule. Saisissez d’abord la <b>mise en chauffe</b> (facultative), puis la température de service ; la T° après mixage (facultative) et les observations sont dans « Plus de détails ».</div>';
   html+=RT_LIGNES.map(function(l,i){
     if(l.deja)return '<div class="rt-lig rt-deja"><b>'+esc(l.plat)+'</b> <span class="nt-b ok">✓ terminé</span></div>';
     const fin=!!l.ouvert,o=l.ouvert||{};
@@ -189,11 +189,10 @@ function rtRenderLignes(note){
       +'<div class="rt-champs" id="rtC'+i+'"'+(visible?'':' style="display:none"')+'>'+nomPai
         +(fin
           ?'<input type="hidden" id="rtT'+i+'" value="'+esc(o.temp_chauffe!=null?String(o.temp_chauffe).replace('.',','):'')+'"><input type="hidden" id="rtHC'+i+'" value="'+esc(rtHeure(o.heure_chauffe))+'">'
-          :'')
-        +'<div class="rt-bloc rt-finb" id="rtFB'+i+'">'+rtBlocTemp(i,'F','Température de service (fin de chauffe)',[63,65,68,70,72,75],'Heure de fin de chauffe')
+          :rtBlocTemp(i,'T','1 · Mise en chauffe (facultatif)',[1,2,3,4,5],'Heure de mise en chauffe'))
+        +'<div class="rt-bloc rt-finb" id="rtFB'+i+'">'+rtBlocTemp(i,'F','2 · Température de service (fin de chauffe)',[63,65,68,70,72,75],'Heure de fin de chauffe')
           +'<button type="button" class="btn btn-g" onclick="rtDetails('+i+')">Plus de détails</button>'
           +'<div class="rt-det" id="rtD'+i+'" style="display:none">'
-            +(fin?'':rtBlocTemp(i,'T','Mise en chauffe (facultatif)',[1,2,3,4,5],'Heure de mise en chauffe'))
             +'<label>T° après mixage (facultatif)</label><input type="text" inputmode="decimal" id="rtM'+i+'" placeholder="'+(l.mixage?'bébés':'si mixé')+'">'
             +'<label>Observations</label><textarea id="rtO'+i+'" rows="2" placeholder="Ex : remis au four, nouvelle mesure à 66 °C"></textarea>'
           +'</div><div class="rt-verdict" id="rtV'+i+'"></div></div>'
