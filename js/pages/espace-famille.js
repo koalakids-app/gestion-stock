@@ -272,11 +272,45 @@ const tel=t=>String(t||'').replace(/[^\d+]/g,'');
 
 function extrait(t,n){t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).trimEnd()+'…':t;}
 
+/* Un message qui réclame un document (vaccinations, certificat…) propose le dépôt directement :
+   le parent n'a plus à chercher l'onglet Documents ni à retaper de quoi il s'agit. */
+const DEMANDES_DOC=[
+  [/vaccin/i,'Vaccinations à jour'],
+  [/certificat/i,'Certificat médical'],
+  [/attestation.{0,30}assurance|assurance/i,'Attestation d\'assurance'],
+  [/ordonnance/i,'Ordonnance'],
+  [/justificatif.{0,20}domicile/i,'Justificatif de domicile'],
+  [/(envoy|fourn|transmett|apport|joind|d[ée]pos)\w*.{0,60}(document|pi[eè]ce|copie|photo|scan)|(document|pi[eè]ce|copie|scan)s?.{0,40}(manquant|[àa] fournir|[àa] nous envoyer)/i,'']
+];
+function demandeDocument(m){
+  const t=String(m.titre||'')+' '+String(m.corps||'');
+  for(const[re,lib]of DEMANDES_DOC)if(re.test(t))return{libelle:lib};
+  return null;
+}
+let DEPOT_FAIT=null; /* {msg, libelle} : dernier dépôt réussi depuis un message */
+function blocDepotMessage(m){
+  const dem=demandeDocument(m);
+  if(!dem)return '';
+  const id=esc(m.id);
+  if(DEPOT_FAIT&&String(DEPOT_FAIT.msg)===String(m.id))
+    return '<div class="dep-msg ok" data-m="'+id+'"><i class="ti ti-circle-check"></i> <b>Merci, document envoyé.</b> La crèche est prévenue.'
+      +'<div style="margin-top:8px"><button class="btn btn-g" data-dep-autre="'+id+'"><i class="ti ti-plus"></i> Envoyer un autre document</button></div></div>';
+  return '<div class="dep-msg" data-m="'+id+'" data-lib="'+esc(dem.libelle)+'"><div class="dep-t"><i class="ti ti-cloud-upload"></i> Envoyer le document maintenant</div>'
+    +(dem.libelle?'<p class="vide" style="margin:0 0 8px">'+esc(dem.libelle)+' — photo ou PDF, 8 Mo max.</p>'
+      :'<label>De quel document s\'agit-il ?</label><input type="text" class="dep-lib" maxlength="120" placeholder="Ex. : Attestation d\'assurance"/>')
+    +'<div class="dep-btns">'
+    +'<label class="btn btn-g"><i class="ti ti-camera"></i> Prendre en photo<input type="file" class="dep-file" accept="image/*" capture="environment" hidden/></label>'
+    +'<label class="btn btn-g"><i class="ti ti-folder"></i> Choisir un fichier<input type="file" class="dep-file" accept="image/*,application/pdf" hidden/></label></div>'
+    +'<div class="dep-nom vide"></div>'
+    +'<button class="btn dep-go" disabled><i class="ti ti-send"></i> Envoyer à la crèche</button>'
+    +'<div class="dep-st"></div></div>';
+}
 function carteMessage(m,ouvert){
   return '<details class="msg-d"'+(ouvert?' open':'')+'><summary><span class="msg-t">'+esc(m.titre)
     +(m.nouveau?' <span class="nouveau">Nouveau</span>':'')+'</span>'
     +'<span class="date">'+esc(fmtDate(m.created_at))+'</span></summary>'
-    +'<p>'+esc(m.corps)+'</p>'+(m.auteur_nom?'<div class="date">'+esc(m.auteur_nom)+'</div>':'')+'</details>';
+    +'<p>'+esc(m.corps)+'</p>'+(m.auteur_nom?'<div class="date">'+esc(m.auteur_nom)+'</div>':'')
+    +blocDepotMessage(m)+'</details>';
 }
 
 function carteContacts(d){
@@ -487,6 +521,7 @@ function vueAccueil(d){
     ?'<div class="card une"><h2><i class="ti ti-bell-ringing"></i> À la une'+(dernier.nouveau?' <span class="nouveau">Nouveau</span>':'')+'</h2>'
       +'<h3 class="une-t">'+esc(dernier.titre)+'</h3><div class="date">'+esc(fmtDate(dernier.created_at))+'</div>'
       +'<p class="une-p">'+esc(extrait(dernier.corps,180))+'</p>'
+      +(demandeDocument(dernier)?'<button class="btn" data-aller="infos" data-msg="'+esc(dernier.id)+'" style="margin-right:8px"><i class="ti ti-cloud-upload"></i> Envoyer le document</button>':'')
       +'<button class="btn btn-g" data-aller="infos" data-msg="'+esc(dernier.id)+'"><i class="ti ti-book-2"></i> Lire la suite</button></div>'
     :'<div class="card"><h2><i class="ti ti-bell"></i> À la une</h2><p class="vide" style="margin:0">Aucune information pour le moment.</p></div>';
   const f=(d.fermetures||[])[0];
@@ -546,6 +581,7 @@ function rendre(){
   wrap.querySelectorAll('[data-aller]').forEach(b=>b.addEventListener('click',()=>allerA(b.dataset.aller,b.dataset.msg)));
   liaisonsAppareil();
   accordLier();
+  liaisonsDepotMessages();
   const envoi=document.getElementById('btnEnvoi');
   if(envoi)envoi.addEventListener('click',envoyer);
   wrap.querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',()=>ouvrirDocument(b.dataset.doc,b)));
@@ -570,11 +606,9 @@ async function reduire(file,type){
   return{blob:file,type};
 }
 
-async function envoyer(){
-  const st=document.getElementById('statut'),btn=document.getElementById('btnEnvoi');
-  const libelle=document.getElementById('libelle').value.trim();
-  const file=document.getElementById('fichier').files[0];
-  const echec=t=>{st.className='err';st.textContent=t;};
+/* Dépôt commun à l'onglet Documents et aux messages. Renvoie true si le document est parti. */
+async function deposer(libelle,file,st,btn){
+  const echec=t=>{st.className='err';st.textContent=t;return false;};
   if(!libelle)return echec('Indiquez de quel document il s\'agit.');
   if(!file)return echec('Choisissez un fichier.');
   const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -586,9 +620,34 @@ async function envoyer(){
     if(r.blob.size>MAX_BYTES)throw new Error('trop_volumineux');
     await appel('upload',{libelle,filename:file.name,content_type:r.type,content_base64:await lireBase64(r.blob)});
     DONNEES.depots.unshift({nom:libelle+' — '+file.name,date:new Date().toISOString()});
-    rendre();
-    const s2=document.getElementById('statut');s2.className='ok';s2.textContent='Document envoyé ✅ La crèche est prévenue.';
-  }catch(e){btn.disabled=false;echec(messageErreur(e));}
+    return true;
+  }catch(e){btn.disabled=false;return echec(messageErreur(e));}
+}
+async function envoyer(){
+  const st=document.getElementById('statut'),btn=document.getElementById('btnEnvoi');
+  const ok=await deposer(document.getElementById('libelle').value.trim(),document.getElementById('fichier').files[0],st,btn);
+  if(!ok)return;
+  rendre();
+  const s2=document.getElementById('statut');s2.className='ok';s2.textContent='Document envoyé ✅ La crèche est prévenue.';
+}
+function liaisonsDepotMessages(){
+  wrap.querySelectorAll('.dep-msg[data-lib]').forEach(bloc=>{
+    const go=bloc.querySelector('.dep-go'),nom=bloc.querySelector('.dep-nom'),st=bloc.querySelector('.dep-st');
+    let fichier=null;
+    const maj=()=>{go.disabled=!fichier;};
+    bloc.querySelectorAll('.dep-file').forEach(i=>i.addEventListener('change',()=>{
+      if(!i.files[0])return;
+      fichier=i.files[0];
+      bloc.querySelectorAll('.dep-file').forEach(o=>{if(o!==i)o.value='';});
+      nom.textContent='📎 '+fichier.name;st.textContent='';st.className='dep-st';maj();
+    }));
+    go.addEventListener('click',async()=>{
+      const lib=(bloc.dataset.lib||(bloc.querySelector('.dep-lib')||{}).value||'').trim();
+      const ok=await deposer(lib,fichier,st,go);
+      if(ok){DEPOT_FAIT={msg:bloc.dataset.m};MSG_OUVERT=bloc.dataset.m;rendre();}
+    });
+  });
+  wrap.querySelectorAll('[data-dep-autre]').forEach(b=>b.addEventListener('click',()=>{DEPOT_FAIT=null;MSG_OUVERT=b.dataset.depAutre;rendre();}));
 }
 
 boot();
