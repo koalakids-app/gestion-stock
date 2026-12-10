@@ -155,7 +155,7 @@ function pmcIdentiteHtml(d){
 function pmcRemiseHtml(d,l){
   if(d.remise.erreur)return pmcIndispo(d.remise.erreur,'Le registre de remise en température');
   if(!l.length)return '<p class="note">Aucun relevé sur la période (saisie dans Accès terrain › Remise en température).</p>';
-  return '<p class="note">Critère du PMS : 63 °C à cœur atteints en moins d’1 heure. Relevés saisis par les équipes dans l’Accès terrain.</p>'
+  return '<p class="note">Critère du PMS : 63 °C à cœur (durée de réchauffe : 1 heure maximum, contrôle facultatif dans le registre). Relevés saisis par les équipes dans l’Accès terrain.</p>'
     +pmcTable(['Date','Plat','Mise en chauffe','Fin de réchauffe','Après mixage','Conforme','Observation','Visa'],
       l.map(x=>'<tr'+(x.nc?' class="nc"':'')+'><td>'+esc(x.date)+'</td><td>'+esc(x.plat)+'</td><td>'+esc(x.chauffe)+'</td><td>'+esc(x.fin)+'</td><td>'+esc(x.mixage)+'</td>'+pmcOuiNon(!x.nc,x.ouvert)+'<td>'+esc(x.obs)+'</td><td>'+esc(x.visa)+'</td></tr>'));
 }

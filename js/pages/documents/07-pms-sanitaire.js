@@ -41,7 +41,7 @@ const PMS_TABLES={
    ['Réception','Rupture de la chaîne du froid, DLC dépassée, emballage abîmé','Mesure de température à la livraison, contrôle DLC et intégrité','T° affichée sur le produit ou, à défaut, +3 °C maximum [à confirmer avec MCM]','Refuser ou isoler le plat, prévenir MCM, noter sur la fiche'],
    ['Stockage','Prolifération microbienne','Frigo dédié, lecture de la T° 2 fois par jour (matin et soir), barquettes mises au frigo dans les 30 min suivant la livraison','Inférieure à +4 °C (+6 °C maximum pour continuer à consommer l’aliment) [à confirmer]','Vérifier le frigo, isoler les plats, appeler la maintenance'],
    ['Transfert inox','Contamination croisée, perte de l’étiquette du plat','Plat et ustensiles propres, mains lavées, étiquette de la barquette conservée','Transfert juste avant la remise en température','Jeter le plat si contamination suspectée'],
-   ['Remise en température','Survie des bactéries','Mesure de T° à cœur avec la sonde','63 °C à cœur, atteints en moins d’1 heure [à valider avec votre DDPP]','Poursuivre le chauffage et remesurer, sinon ne pas servir'],
+   ['Remise en température','Survie des bactéries','Mesure de T° à cœur avec la sonde','63 °C à cœur ; durée de réchauffe d’1 heure maximum, contrôlée dans le registre sauf si la structure a désactivé ce contrôle [à valider avec votre DDPP]','Poursuivre le chauffage et remesurer, sinon ne pas servir'],
    ['Maintien au chaud','Reprise de la croissance microbienne','Maintien en continu jusqu’au service','63 °C minimum','Si l’écart est constaté tout de suite, réchauffer à 63 °C et remesurer ; sinon ne pas servir [à valider]'],
    ['Biberons','Contamination par un biberon ou une tétine mal lavés ; multiplication rapide des germes dans le lait reconstitué','Lavage et rinçage après chaque usage, préparation à la demande, étiquette nominative datée et horodatée, plan de travail propre','Température ambiante : 1 h maximum ; biberon réchauffé : 30 min maximum ; frigo : +4 °C maximum, jusqu’au départ de l’enfant ; lait maternel réchauffé : 30 min','Jeter le lait et relaver le biberon, rappeler la procédure ; ne jamais garder un biberon entamé ni réchauffer au micro-ondes'],
    ['Service','Contamination par les mains ou le matériel','Mains lavées, ustensiles propres, plats couverts','Service dans la durée définie par le site [à fixer]','Jeter ce qui a été touché ou laissé à découvert'],
@@ -431,7 +431,7 @@ async function pmsExporterMois(format,toutes){
       const nc=j.rows.filter(x=>x.temp_fin!=null&&x.conforme===false).length,ouv=j.rows.filter(x=>x.temp_fin==null).length;
       doc.text(pdfSafe(j.nom+' · '+j.rows.length+' plat'+(j.rows.length>1?'s':'')+' relevé'+(j.rows.length>1?'s':'')+' · '+nc+' non conforme'+(nc>1?'s':'')+(ouv?' · '+ouv+' sans fin de réchauffe saisie':'')),14,y);y+=5;
       doc.setFontSize(8.5);doc.setTextColor(90);
-      doc.text(pdfSafe('Critère du PMS : 63 °C à cœur atteints en moins d’1 heure. Conservation du registre : 3 ans minimum (règle HACCP).'),14,y);doc.setTextColor(30);y+=5;
+      doc.text(pdfSafe('Critère du PMS : 63 °C à cœur (durée de réchauffe : 1 heure maximum, contrôle facultatif dans le registre). Conservation du registre : 3 ans minimum (règle HACCP).'),14,y);doc.setTextColor(30);y+=5;
       const rows=[{head:true,cells:['Date','Plat','Mise en chauffe','Fin de réchauffe','Mixage','Conforme','Observation','Visa']}];
       if(j.rows.length)j.rows.forEach(x=>rows.push({cells:pmsMoisLigne(x)}));
       else rows.push({cells:['','Aucun relevé ce mois-ci','','','','','','']});
@@ -749,7 +749,7 @@ TPL.pms_sanitaire={
       y+=2;
     }else{
       const l=pmsRemiseLignes(d,14),nc=l.filter(r=>r[5]==='Non').length;
-      P(l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+', dont '+nc+' non conforme'+(nc>1?'s':'')+' (critère : 63 °C à cœur en moins d’1 heure).',9);
+      P(l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+', dont '+nc+' non conforme'+(nc>1?'s':'')+' (critère : 63 °C à cœur ; durée de réchauffe de 1 heure maximum, contrôle facultatif).',9);
       if(l.length)y=pdfGrid(doc,M,y,[18,36,24,24,16,14,32,18],[{head:true,cells:['Date','Plat','Mise en chauffe','Fin de réchauffe','Mixage','Conf.','Observation','Visa']}]
         .concat(l.map(r=>({cells:r}))),{fs:7.5,minH:7});
       else P('Aucun relevé sur la période : saisie dans Accès terrain › Remise en température.',9);
