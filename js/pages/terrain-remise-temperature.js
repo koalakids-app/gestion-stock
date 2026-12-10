@@ -73,7 +73,7 @@ function rtRender(){
     if(j.fait_le!==jour){jour=j.fait_le;tete='<div class="nt-titre" style="margin:10px 0 2px;font-size:13.5px">'+esc(rtJourNom(j.fait_le)+' '+rtDateFr(j.fait_le))+'</div>';}
     const det=[];
     if(j.temp_chauffe!=null||j.heure_chauffe)det.push('mise en chauffe '+(j.temp_chauffe!=null?j.temp_chauffe+' °C':'')+(j.heure_chauffe?' à '+rtHeure(j.heure_chauffe):''));
-    if(j.temp_fin!=null||j.heure_fin)det.push('au service '+(j.temp_fin!=null?j.temp_fin+' °C':'')+(j.heure_fin?' à '+rtHeure(j.heure_fin):''));
+    if(j.temp_fin!=null||j.heure_fin)det.push('service '+(j.temp_fin!=null?j.temp_fin+' °C':'')+(j.heure_fin?' à '+rtHeure(j.heure_fin):''));
     if(j.temp_mixage!=null)det.push('après mixage '+j.temp_mixage+' °C');
     return tete+'<div class="nt-hist"><b>'+esc(j.plat)+'</b> '
       +(j.temp_fin==null?'<span class="nt-b todo">⏳ À compléter</span>':'<span class="nt-b '+(j.conforme?'ok':'todo')+'">'+(j.conforme?'✓ Conforme':'⚠ Non conforme')+'</span>')
@@ -174,7 +174,7 @@ function rtBlocTemp(i,k,titre,puces,aff){
 function rtRenderLignes(note){
   const box=document.getElementById('rtLignes');
   let html=note?'<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">'+esc(note)+'</div>':'';
-  if(RT_LIGNES.some(l=>!l.deja))html+='<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Cochez les plats servis chauds et saisissez la <b>température au service</b> (63 °C minimum) ; l’heure se met seule.</div>';
+  if(RT_LIGNES.some(l=>!l.deja))html+='<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Cochez les plats servis chauds et saisissez la <b>température de service</b> (63 °C minimum) ; l’heure se met seule. La mise en chauffe et la T° après mixage se saisissent dans « Plus de détails » (facultatif).</div>';
   html+=RT_LIGNES.map(function(l,i){
     if(l.deja)return '<div class="rt-lig rt-deja"><b>'+esc(l.plat)+'</b> <span class="nt-b ok">✓ terminé</span></div>';
     const fin=!!l.ouvert,o=l.ouvert||{};
@@ -190,10 +190,11 @@ function rtRenderLignes(note){
         +(fin
           ?'<input type="hidden" id="rtT'+i+'" value="'+esc(o.temp_chauffe!=null?String(o.temp_chauffe).replace('.',','):'')+'"><input type="hidden" id="rtHC'+i+'" value="'+esc(rtHeure(o.heure_chauffe))+'">'
           :'')
-        +'<div class="rt-bloc rt-finb" id="rtFB'+i+'">'+rtBlocTemp(i,'F','Température au service',[63,65,68,70,72,75],'Heure du service')
+        +'<div class="rt-bloc rt-finb" id="rtFB'+i+'">'+rtBlocTemp(i,'F','Température de service (fin de chauffe)',[63,65,68,70,72,75],'Heure de fin de chauffe')
           +'<button type="button" class="btn btn-g" onclick="rtDetails('+i+')">Plus de détails</button>'
           +'<div class="rt-det" id="rtD'+i+'" style="display:none">'
-            +'<label>T° après mixage</label><input type="text" inputmode="decimal" id="rtM'+i+'" placeholder="'+(l.mixage?'bébés':'si mixé')+'">'
+            +(fin?'':rtBlocTemp(i,'T','Mise en chauffe (facultatif)',[1,2,3,4,5],'Heure de mise en chauffe'))
+            +'<label>T° après mixage (facultatif)</label><input type="text" inputmode="decimal" id="rtM'+i+'" placeholder="'+(l.mixage?'bébés':'si mixé')+'">'
             +'<label>Observations</label><textarea id="rtO'+i+'" rows="2" placeholder="Ex : remis au four, nouvelle mesure à 66 °C"></textarea>'
           +'</div><div class="rt-verdict" id="rtV'+i+'"></div></div>'
       +'</div></div>';
@@ -357,14 +358,13 @@ async function rtExporter(){
     /* samedi et dimanche ne s'impriment que s'il y a des relevés */
     const affiches=jours.filter((j,i)=>i<5||(data||[]).some(r=>r.fait_le===j));
     let corps='';
-    const avecChauffe=(data||[]).some(r=>r.temp_chauffe!=null||r.heure_chauffe);   /* anciens relevés avec mise en chauffe */
-    affiches.forEach(j=>{
+        affiches.forEach(j=>{
       const l=(data||[]).filter(r=>r.fait_le===j),n=Math.max(5,l.length);
       for(let i=0;i<n;i++){
         const r=l[i]||{};
         corps+='<tr>'+(i===0?'<td rowspan="'+n+'" class="jour">'+esc(rtJourNom(j))+'<br><small>'+esc(rtDateFr(j))+'</small></td>':'')
           +'<td class="plat">'+esc(r.plat||'')+'</td>'
-          +(avecChauffe?'<td>'+esc(rtT(r.temp_chauffe))+'</td><td>'+esc(rtHeure(r.heure_chauffe))+'</td>':'')
+          +'<td>'+esc(rtT(r.temp_chauffe))+'</td><td>'+esc(rtHeure(r.heure_chauffe))+'</td>'
           +'<td'+(r.conforme===false?' class="nc"':'')+'>'+esc(rtT(r.temp_fin))+'</td><td>'+esc(rtHeure(r.heure_fin))+'</td>'
           +'<td>'+esc(rtT(r.temp_mixage))+'</td>'
           +'<td class="obs">'+esc((r.temp_fin==null?'Température au service non saisie. ':'')+(r.conforme===false?'Non conforme. ':'')+(r.observation||''))+'</td>'
@@ -381,7 +381,7 @@ async function rtExporter(){
       +'<h1>FICHE DE CONTRÔLE DE LA REMISE EN TEMPÉRATURES</h1>'
       +'<div class="ent"><span>SEMAINE DU '+esc(rtDateFr(rtJour(lundi)))+' AU '+esc(rtDateFr(rtJour(vendredi)))+'</span><span>SEM : '+rtNumSemaine(lundi)+'</span></div>'
       +'<div class="ent"><span>CRÈCHE : '+esc(RT_CRECHE)+'</span></div>'
-      +'<table><tr><th>Jour</th><th>Nature des plats</th>'+(avecChauffe?'<th>Température mise en chauffe</th><th>Heure de mise en chauffe</th>':'')+'<th>Température au service</th><th>Heure du service</th><th>Température après mixage</th><th>Observations</th><th>Visa</th></tr>'+corps+'</table>'
+      +'<table><tr><th>Jour</th><th>Nature des plats</th><th>Température de mise en chauffe</th><th>Heure de mise en chauffe</th><th>Température de service (fin de chauffe)</th><th>Heure de fin de chauffe</th><th>Température après mixage (facultatif)</th><th>Observations</th><th>Visa</th></tr>'+corps+'</table>'
       +'<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script><div style="text-align:center;font-size:9px;color:#999;margin-top:14px">Application créée par David Bucari</div></body></html>');
     w.document.close();
   }catch(e){

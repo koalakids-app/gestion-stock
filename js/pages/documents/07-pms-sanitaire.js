@@ -118,7 +118,7 @@ const PMS_TXT_LABELS={intro:'Introduction',flux:'Étapes du flux (une par ligne)
 const PMS_FICHES=[
  ['Fiche 1 – Réception et traçabilité',['Date','Plat','Lot','DLC','T° réception','Conforme','Visa'],[22,40,24,24,26,22,24]],
  ['Fiche 2 – Température du réfrigérateur',['Date','T° matin','T° soir','Conforme','Action corrective','Visa'],[22,24,24,24,64,24]],
- ['Fiche 3 – Contrôle de la remise en températures',['Jour','Nature des plats','T° mise en chauffe','Heure mise en chauffe','T° au service','Heure du service','T° après mixage','Observations','Visa'],[20,32,20,17,20,17,19,22,15],['Lundi','Mardi','Mercredi','Jeudi','Vendredi']],
+ ['Fiche 3 – Contrôle de la remise en températures',['Jour','Nature des plats','T° mise en chauffe','Heure mise en chauffe','T° de service (fin de chauffe)','Heure de fin de chauffe','T° après mixage (facultatif)','Observations','Visa'],[20,32,20,17,20,17,19,22,15],['Lundi','Mardi','Mercredi','Jeudi','Vendredi']],
  ['Fiche 4 – Nettoyage et désinfection',['Date','Zone ou matériel','Produit utilisé','Fait par (nom)','Fait','Visa'],[22,46,40,34,20,20]],
  ['Fiche 5 – Vérification de la sonde de température',['Date','Sonde (repère)','Lecture eau glacée (°C)','Écart (°C)','Conforme','Action','Visa'],[22,30,30,22,22,34,22]]
 ];
@@ -352,7 +352,7 @@ function pmsRemiseHtml(){
   if(d.erreur)return '<p class="hint">Registre de remise en température indisponible ('+e(d.erreur)+').</p>';
   const l=pmsRemiseLignes(d,14),nc=l.filter(r=>r[5]==='Non').length;
   if(!l.length)return '<p class="hint">Aucun relevé de remise en température sur les 14 derniers jours (saisie dans Accès terrain › Remise en température).</p>';
-  return '<table class="ft"><tr><th>Date</th><th>Plat</th><th>Mise en chauffe (anciens relevés)</th><th>Au service</th><th>Après mixage</th><th>Conforme</th><th>Observation</th><th>Visa</th></tr>'
+  return '<table class="ft"><tr><th>Date</th><th>Plat</th><th>Mise en chauffe</th><th>Service (fin de chauffe)</th><th>Après mixage (facultatif)</th><th>Conforme</th><th>Observation</th><th>Visa</th></tr>'
     +l.map(r=>'<tr>'+r.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+'</table>'
     +'<p class="hint">'+l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+' sur 14 jours, dont '+nc+' non conforme'+(nc>1?'s':'')+'. Lecture en direct du registre tenu dans Accès terrain ; le PDF reprend ce tableau.</p>'
     +'<h4 style="margin:14px 0 4px">Température du réfrigérateur : 14 derniers jours</h4>'+pmsFrigoHtml(d);
@@ -410,7 +410,7 @@ async function pmsExporterMois(format,toutes){
     const fichier='remise-en-temperature_'+m+(toutes?'_toutes-creches':'_'+slug(liste[0].nom));
     if(format==='csv'){
       const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-      const lignes=[['Crèche','Date','Plat','T° mise en chauffe','Heure mise en chauffe','T° au service','Heure du service','T° après mixage','Conforme','Observation','Visa'].map(q).join(';')];
+      const lignes=[['Crèche','Date','Plat','T° mise en chauffe','Heure mise en chauffe','T° de service (fin de chauffe)','Heure de fin de chauffe','T° après mixage (facultatif)','Conforme','Observation','Visa'].map(q).join(';')];
       jeux.forEach(j=>j.rows.forEach(x=>lignes.push([j.nom,x.fait_le,x.plat,x.temp_chauffe,pmsHeureCourte(x.heure_chauffe),x.temp_fin,pmsHeureCourte(x.heure_fin),x.temp_mixage,x.temp_fin==null?'':x.conforme===false?'Non':'Oui',x.observation,x.fait_par].map(v=>q(v==null?'':String(v).replace(/^(\d+)\.(\d)$/,'$1,$2'))).join(';'))));
       /* second tableau, séparé par une ligne vide : températures du réfrigérateur */
       lignes.push('',['Crèche','Date','Moment (réfrigérateur)','Température','Heure','Conforme','Observation','Visa'].map(q).join(';'));
@@ -432,7 +432,7 @@ async function pmsExporterMois(format,toutes){
       doc.text(pdfSafe(j.nom+' · '+j.rows.length+' plat'+(j.rows.length>1?'s':'')+' relevé'+(j.rows.length>1?'s':'')+' · '+nc+' non conforme'+(nc>1?'s':'')+(ouv?' · '+ouv+' sans température au service saisie':'')),14,y);y+=5;
       doc.setFontSize(8.5);doc.setTextColor(90);
       doc.text(pdfSafe('Critère du PMS : 63 °C à cœur minimum au moment du service. Conservation du registre : 3 ans minimum (règle HACCP).'),14,y);doc.setTextColor(30);y+=5;
-      const rows=[{head:true,cells:['Date','Plat','Mise en chauffe','Au service','Mixage','Conforme','Observation','Visa']}];
+      const rows=[{head:true,cells:['Date','Plat','Mise en chauffe','Service (fin de chauffe)','Mixage (facultatif)','Conforme','Observation','Visa']}];
       if(j.rows.length)j.rows.forEach(x=>rows.push({cells:pmsMoisLigne(x)}));
       else rows.push({cells:['','Aucun relevé ce mois-ci','','','','','','']});
       y=pdfGrid(doc,14,y,[20,52,30,30,20,18,72,27],rows,{fs:8,minH:7});
@@ -750,7 +750,7 @@ TPL.pms_sanitaire={
     }else{
       const l=pmsRemiseLignes(d,14),nc=l.filter(r=>r[5]==='Non').length;
       P(l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+', dont '+nc+' non conforme'+(nc>1?'s':'')+' (critère : 63 °C à cœur minimum au service).',9);
-      if(l.length)y=pdfGrid(doc,M,y,[18,36,24,24,16,14,32,18],[{head:true,cells:['Date','Plat','Mise en chauffe','Au service','Mixage','Conf.','Observation','Visa']}]
+      if(l.length)y=pdfGrid(doc,M,y,[18,36,24,24,16,14,32,18],[{head:true,cells:['Date','Plat','Mise en chauffe','Service (fin de chauffe)','Mixage (facultatif)','Conf.','Observation','Visa']}]
         .concat(l.map(r=>({cells:r}))),{fs:7.5,minH:7});
       else P('Aucun relevé sur la période : saisie dans Accès terrain › Remise en température.',9);
       y+=4;
