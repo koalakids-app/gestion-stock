@@ -298,8 +298,10 @@ function switchInvTab(tab) {
   // Filtres
   const fMat = document.getElementById('inv-filters-materiel');
   const fCon = document.getElementById('inv-filters-consommable');
-  if (fMat) fMat.style.display = isMat ? 'block' : 'none';
-  if (fCon) fCon.style.display = !isMat ? 'block' : 'none';
+  // Pastilles de catégorie masquées pendant une recherche (elle est globale, sans filtre de catégorie)
+  const enRecherche = rechercheGlobale();
+  if (fMat) fMat.style.display = (isMat && !enRecherche) ? 'block' : 'none';
+  if (fCon) fCon.style.display = (!isMat && !enRecherche) ? 'block' : 'none';
   // Tableaux
   const tbMat = document.getElementById('inv-table-materiel');
   const tbCon = document.getElementById('inv-table-consommable');
