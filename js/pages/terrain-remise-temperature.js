@@ -9,6 +9,13 @@
    Chargé après terrain.js (utilise sb, PROF, esc, toast).
    ================================================================ */
 const RT_SEUIL=63,RT_DUREE_MAX=60;
+/* Contrôle de la durée de réchauffe (1 h max) : facultatif, réglé sur la tablette (localStorage), actif par défaut.
+   Désactivé : seule la T° de fin (63 °C) décide de la conformité. */
+function rtDureeActive(){try{return localStorage.getItem('kk_rt_duree')!=='0';}catch(e){return true;}}
+function rtDureeChoisir(on){
+  try{localStorage.setItem('kk_rt_duree',on?'1':'0');}catch(e){}
+  RT_LIGNES.forEach(function(l,i){if(!l.deja)rtLigneMaj(i,'F',true);});
+}
 /* Minimisation (RGPD) : le registre, conservé 3 ans, porte le prénom et l'initiale du nom (« Léa D. »),
    jamais le nom complet de l'enfant. */
 function rtEnfantAbrege(nom){
@@ -174,6 +181,7 @@ function rtBlocTemp(i,k,titre,puces,aff){
 function rtRenderLignes(note){
   const box=document.getElementById('rtLignes');
   let html=note?'<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">'+esc(note)+'</div>':'';
+  html+='<label class="rt-chk" style="display:block;margin-bottom:8px"><input type="checkbox" id="rtDuree"'+(rtDureeActive()?' checked':'')+' onchange="rtDureeChoisir(this.checked)"> Contrôler la durée de réchauffe <small>(1 h maximum entre la mise en chauffe et la fin de réchauffe)</small></label>';
   if(RT_LIGNES.some(l=>!l.deja))html+='<div class="hint" style="font-size:12.5px;color:var(--muted);margin-bottom:8px">En deux temps : saisissez la température à la <b>mise en chauffe</b> (l’heure se met seule) et enregistrez ; plus tard, revenez saisir la <b>fin de réchauffe</b> des plats « en chauffe ».</div>';
   html+=RT_LIGNES.map(function(l,i){
     if(l.deja)return '<div class="rt-lig rt-deja"><b>'+esc(l.plat)+'</b> <span class="nt-b ok">✓ terminé</span></div>';
@@ -250,7 +258,7 @@ const rtV=(k,i)=>(document.getElementById('rt'+k+i)||{}).value||'';
 function rtEvaluer(fin,hc,hf){
   const pb=[],d=rtMin(hc),f=rtMin(hf);
   if(fin!=null&&fin<RT_SEUIL)pb.push('T° de fin inférieure à '+RT_SEUIL+' °C');
-  if(d!=null&&f!=null&&f>=d&&f-d>RT_DUREE_MAX)pb.push('réchauffe de plus d’1 heure');
+  if(rtDureeActive()&&d!=null&&f!=null&&f>=d&&f-d>RT_DUREE_MAX)pb.push('réchauffe de plus d’1 heure');
   return{pb:pb,conforme:!pb.length};
 }
 /* k = température qui vient d'être saisie : l'heure correspondante se remplit seule (jour même) */
