@@ -109,9 +109,10 @@ async function rtMenuDuJour(iso){
   return data||null;
 }
 /* un plat commun à plusieurs profils n'apparaît qu'une fois, avec ses profils en étiquette */
-function rtPlatsDuMenu(m){
+function rtPlatsDuMenu(m,profils){
   const vus={},res=[];
   RT_PROFILS.forEach(function(pr){
+    if(profils&&profils.connu&&!(profils[pr[0]]>0))return;   /* aucun enfant présent de ce profil : pas de plat à contrôler */
     (m&&Array.isArray(m[pr[0]])?m[pr[0]]:[]).forEach(function(t){
       const nom=String(t||'').trim();if(!nom)return;
       const cle=nom.toLowerCase();
@@ -141,11 +142,21 @@ async function rtChargerLignes(){
   /* paniers repas apportés par les familles (PAI actif avec « Panier repas ») : un plat par enfant */
   let pais=[];
   try{
-    const{data,error}=await sb.from('pai').select('enfant_nom').eq('actif',true).eq('panier_repas',true).eq('creche_id',PROF.creche_id).order('enfant_nom');
+    const{data,error}=await sb.from('pai').select('enfant_id,enfant_nom').eq('actif',true).eq('panier_repas',true).eq('creche_id',PROF.creche_id).order('enfant_nom');
     if(!error)pais=data||[];
   }catch(e){console.error('[rtPai]',e);}
-  const platsPai=pais.filter(p=>p.enfant_nom).map(p=>({plat:'Panier repas PAI — '+rtEnfantAbrege(p.enfant_nom),tags:['apporté par la famille'],mixage:false,pai:true}));
-  rtPlatsDuMenu(menu).concat(platsPai).forEach(function(x){
+  /* Plats à contrôler = ceux des profils d'enfants présents ce jour (RPC kk_remise_temp_profils,
+     sql/remise_temperature_profils_presents.sql) ; indisponible ou présences non saisies = tout le menu. */
+  let profils=null;
+  try{
+    const r=await sb.rpc('kk_remise_temp_profils',{p_date:iso});
+    if(!r.error&&r.data&&r.data.connu)profils=r.data;
+    else if(r.error)console.warn('[kk_remise_temp_profils]',r.error);
+  }catch(e){console.warn('[kk_remise_temp_profils]',e);}
+  const absents=profils?RT_PROFILS.filter(pr=>!(profils[pr[0]]>0)).map(pr=>pr[1]):[];
+  if(absents.length&&menu)note=(note?note+' ':'')+'Aucun enfant présent en « '+absents.join(' », « ')+' » ce jour : leurs plats ne sont pas à contrôler.';
+  const platsPai=pais.filter(p=>p.enfant_nom&&(!profils||(profils.pai||[]).indexOf(p.enfant_id)>=0)).map(p=>({plat:'Panier repas PAI — '+rtEnfantAbrege(p.enfant_nom),tags:['apporté par la famille'],mixage:false,pai:true}));
+  rtPlatsDuMenu(menu,profils).concat(platsPai).forEach(function(x){
     const k=x.plat.toLowerCase(),rows=duJour.filter(j=>{const n=String(j.plat||'').trim().toLowerCase();return x.pai?(n===k||n.indexOf(k+' : ')===0):n===k;});
     vus[k]=1;rows.forEach(j=>{vus[String(j.plat||'').trim().toLowerCase()]=1;});
     const ouvert=rows.find(j=>j.temp_fin==null),complet=rows.some(j=>j.temp_fin!=null);
