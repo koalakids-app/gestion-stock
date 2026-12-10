@@ -208,7 +208,8 @@ body {
 .btn-danger:hover { background: #FEE2E2; }
 .btn-sm { padding: 5px 10px; font-size: 12px; }
 
-.content { padding: 24px 28px; flex: 1; }
+/* marge droite : les boutons flottants (navigation, koala, « ? ») ne doivent pas masquer la colonne Actions */
+.content { padding: 24px 112px 24px 28px; flex: 1; }
 
 /* ── STATS CARDS ── */
 .stats-grid {
@@ -824,7 +825,7 @@ body.is-fullscreen .sidebar-trigger {
   .btn-label-short { display: inline !important; }
   .search-box { min-width: unset; width: 100%; order: 10; flex-basis: 100%; }
   #save-indicator { display: none !important; }
-  .content { padding: 12px; }
+  .content { padding: 12px 64px 12px 12px; }
   .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .stat-card { padding: 12px 14px; }
   .stat-value { font-size: 22px; }
@@ -880,7 +881,7 @@ body.is-fullscreen .sidebar-trigger {
 @media (min-width: 769px) and (max-width: 1024px) {
   .app { grid-template-columns: 200px 1fr; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
-  .content { padding: 16px 20px; }
+  .content { padding: 16px 112px 16px 20px; }
   .search-box { min-width: 180px; }
 }
 
