@@ -89,7 +89,7 @@ function pmcRemiseLignes(rows){
     chauffe:[pmcTemp(x.temp_chauffe),pmcHeure(x.heure_chauffe)].filter(Boolean).join(' · '),
     fin:[pmcTemp(x.temp_fin),pmcHeure(x.heure_fin)].filter(Boolean).join(' · '),
     mixage:pmcTemp(x.temp_mixage),ouvert:x.temp_fin==null,nc:x.temp_fin!=null&&x.conforme===false,
-    obs:(x.temp_fin==null?'Fin de réchauffe non saisie. ':'')+(x.observation||''),visa:x.fait_par||'non renseigné'}));
+    obs:(x.temp_fin==null?'Température au service non saisie. ':'')+(x.observation||''),visa:x.fait_par||'non renseigné'}));
 }
 /* une ligne par jour : dernier relevé de chaque moment */
 function pmcFrigoLignes(rows){
@@ -155,8 +155,8 @@ function pmcIdentiteHtml(d){
 function pmcRemiseHtml(d,l){
   if(d.remise.erreur)return pmcIndispo(d.remise.erreur,'Le registre de remise en température');
   if(!l.length)return '<p class="note">Aucun relevé sur la période (saisie dans Accès terrain › Remise en température).</p>';
-  return '<p class="note">Critère du PMS : 63 °C à cœur atteints en moins d’1 heure. Relevés saisis par les équipes dans l’Accès terrain.</p>'
-    +pmcTable(['Date','Plat','Mise en chauffe','Fin de réchauffe','Après mixage','Conforme','Observation','Visa'],
+  return '<p class="note">Critère du PMS : 63 °C à cœur minimum au moment du service. Relevés saisis par les équipes dans l’Accès terrain.</p>'
+    +pmcTable(['Date','Plat','Mise en chauffe','Service (fin de chauffe)','Après mixage (facultatif)','Conforme','Observation','Visa'],
       l.map(x=>'<tr'+(x.nc?' class="nc"':'')+'><td>'+esc(x.date)+'</td><td>'+esc(x.plat)+'</td><td>'+esc(x.chauffe)+'</td><td>'+esc(x.fin)+'</td><td>'+esc(x.mixage)+'</td>'+pmcOuiNon(!x.nc,x.ouvert)+'<td>'+esc(x.obs)+'</td><td>'+esc(x.visa)+'</td></tr>'));
 }
 function pmcFrigoHtml(d,l){
