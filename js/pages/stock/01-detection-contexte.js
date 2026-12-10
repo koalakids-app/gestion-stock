@@ -138,7 +138,18 @@ function rechercheGlobale() {
   return !!(el && el.value.trim());
 }
 
+// En recherche globale, masque le tableau qui n'a aucun résultat (sauf si les deux sont vides)
+function majTableauxRecherche() {
+  if (!rechercheGlobale()) return;
+  const tbMat = document.getElementById('inv-table-materiel');
+  const tbCon = document.getElementById('inv-table-consommable');
+  const videM = !!window._rechVideMat, videC = !!window._rechVideConso;
+  if (tbMat) tbMat.style.display = (videM && !videC) ? 'none' : 'block';
+  if (tbCon) tbCon.style.display = (videC && !videM) ? 'none' : 'block';
+}
+
 function renderTable() {
+  window._rechVideMat = false;
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   let data = ARTICLES.filter(a => {
     const isMateriel = a.depreciable !== false; // exclure consommables
@@ -164,6 +175,7 @@ const tb = document.getElementById('tableBody');
   if (oldFootEarly && oldFootEarly.parentNode) oldFootEarly.parentNode.removeChild(oldFootEarly);
 
   if (data.length === 0) {
+    window._rechVideMat = true;
     tb.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--ink3)">Aucun article trouvé</td></tr>`;
     renderPaginationBar('inv-table-materiel', 0, 1, () => {}); // retire l'ancienne barre de pages
     renderStats();
@@ -291,7 +303,7 @@ function switchInvTab(tab) {
   const global = rechercheGlobale();
   if (tbMat) tbMat.style.display = (isMat || global) ? 'block' : 'none';
   if (tbCon) tbCon.style.display = (!isMat || global) ? 'block' : 'none';
-  if (global) { renderTable(); renderTableConso(); }
+  if (global) { renderTable(); renderTableConso(); majTableauxRecherche(); }
   else if (isMat) renderTable();
   else renderTableConso();
 }
@@ -305,6 +317,7 @@ function filterCatConso(cat, el) {
 }
 
 function renderTableConso() {
+  window._rechVideConso = false;
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   let data = ARTICLES.filter(a => {
     const isConso = a.depreciable === false;
@@ -326,6 +339,7 @@ function renderTableConso() {
   const tb = document.getElementById('tableBodyConso');
   if (!tb) return;
   if (data.length === 0) {
+    window._rechVideConso = true;
     tb.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--ink3)">Aucun consommable trouvé</td></tr>`;
     renderPaginationBar('inv-table-consommable', 0, 1, () => {}); // retire l'ancienne barre de pages
     return;
@@ -493,7 +507,7 @@ function filterStockStatus(status) {
 }
 
 function renderActiveInvTable() {
-  if (rechercheGlobale()) { renderTable(); renderTableConso(); }
+  if (rechercheGlobale()) { renderTable(); renderTableConso(); majTableauxRecherche(); }
   else if (currentInvTab === 'consommable') renderTableConso();
   else renderTable();
 }
