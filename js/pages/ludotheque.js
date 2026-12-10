@@ -465,12 +465,16 @@ function _renderPropositionPhotosPreview() {
     </div>`).join('');
 }
 async function addPropositionPhotos(event) {
-  const files = Array.from(event.target.files || []).filter(file => {
+  const liste = Array.from(event.target.files || []);
+  event.target.value = '';
+  return ajouterFichiersProposition(liste);
+}
+async function ajouterFichiersProposition(liste) {
+  const files = liste.filter(file => {
     if (!file.type.startsWith('image/')) { showNotif('⚠ Format non supporté : ' + file.name); return false; }
     if (file.size > 10 * 1024 * 1024) { showNotif('⚠ Photo trop grande (max 10 Mo) : ' + file.name); return false; }
     return true;
   });
-  event.target.value = '';
   if (!files.length) return;
   const anon = document.getElementById('p-anon')?.checked && typeof anonOuvrir === 'function';
   let finals = files, marque = false;
@@ -483,6 +487,28 @@ async function addPropositionPhotos(event) {
   finals.forEach(file => _propositionPhotos.push({ url: URL.createObjectURL(file), file, local: true, anon: marque }));
   _renderPropositionPhotosPreview();
 }
+// Glisser-déposer d'images sur la zone de dépôt (même traitement que le choix de fichier, anonymisation comprise).
+(function () {
+  function brancher() {
+    const zone = document.getElementById('p-photos-label');
+    if (!zone || zone._dnd) return;
+    zone._dnd = true;
+    const sur = e => { e.preventDefault(); zone.classList.add('pw-depot-sur'); };
+    zone.addEventListener('dragenter', sur);
+    zone.addEventListener('dragover', e => { sur(e); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
+    zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('pw-depot-sur'); });
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('pw-depot-sur');
+      const fichiers = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      if (fichiers.length) ajouterFichiersProposition(fichiers);
+    });
+  }
+  // Évite que le navigateur ouvre l'image si elle est lâchée à côté de la zone pendant la création.
+  window.addEventListener('dragover', e => { if (document.getElementById('p-photos-label') && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+  window.addEventListener('drop', e => { if (e.target && e.target.closest && !e.target.closest('#p-photos-label') && document.getElementById('p-photos-label') && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', brancher); else brancher();
+})();
 // Anonymiser une photo déjà dans la liste (enregistrée ou non) : l'image est remplacée.
 async function anonymiserPhotoProposition(i) {
   const p = _propositionPhotos[i];
