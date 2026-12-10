@@ -144,6 +144,9 @@ function majTableauxRecherche() {
   const tbMat = document.getElementById('inv-table-materiel');
   const tbCon = document.getElementById('inv-table-consommable');
   const videM = !!window._rechVideMat, videC = !!window._rechVideConso;
+  // L'onglet suit le résultat : si seul l'autre catégorie a des résultats, on bascule dessus
+  if (videM && !videC && currentInvTab === 'materiel') { switchInvTab('consommable'); return; }
+  if (videC && !videM && currentInvTab === 'consommable') { switchInvTab('materiel'); return; }
   if (tbMat) tbMat.style.display = (videM && !videC) ? 'none' : 'block';
   if (tbCon) tbCon.style.display = (videC && !videM) ? 'none' : 'block';
 }
