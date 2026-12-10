@@ -41,7 +41,7 @@ const PMS_TABLES={
    ['Réception','Rupture de la chaîne du froid, DLC dépassée, emballage abîmé','Mesure de température à la livraison, contrôle DLC et intégrité','T° affichée sur le produit ou, à défaut, +3 °C maximum [à confirmer avec MCM]','Refuser ou isoler le plat, prévenir MCM, noter sur la fiche'],
    ['Stockage','Prolifération microbienne','Frigo dédié, lecture de la T° 2 fois par jour (matin et soir), barquettes mises au frigo dans les 30 min suivant la livraison','Inférieure à +4 °C (+6 °C maximum pour continuer à consommer l’aliment) [à confirmer]','Vérifier le frigo, isoler les plats, appeler la maintenance'],
    ['Transfert inox','Contamination croisée, perte de l’étiquette du plat','Plat et ustensiles propres, mains lavées, étiquette de la barquette conservée','Transfert juste avant la remise en température','Jeter le plat si contamination suspectée'],
-   ['Remise en température','Survie des bactéries','Mesure de T° à cœur avec la sonde','63 °C à cœur ; durée de réchauffe d’1 heure maximum, contrôlée dans le registre sauf si la structure a désactivé ce contrôle [à valider avec votre DDPP]','Poursuivre le chauffage et remesurer, sinon ne pas servir'],
+   ['Remise en température','Survie des bactéries','Mesure de T° à cœur avec la sonde','63 °C à cœur minimum, mesurés au moment du service [à valider avec votre DDPP]','Poursuivre le chauffage et remesurer, sinon ne pas servir'],
    ['Maintien au chaud','Reprise de la croissance microbienne','Maintien en continu jusqu’au service','63 °C minimum','Si l’écart est constaté tout de suite, réchauffer à 63 °C et remesurer ; sinon ne pas servir [à valider]'],
    ['Biberons','Contamination par un biberon ou une tétine mal lavés ; multiplication rapide des germes dans le lait reconstitué','Lavage et rinçage après chaque usage, préparation à la demande, étiquette nominative datée et horodatée, plan de travail propre','Température ambiante : 1 h maximum ; biberon réchauffé : 30 min maximum ; frigo : +4 °C maximum, jusqu’au départ de l’enfant ; lait maternel réchauffé : 30 min','Jeter le lait et relaver le biberon, rappeler la procédure ; ne jamais garder un biberon entamé ni réchauffer au micro-ondes'],
    ['Service','Contamination par les mains ou le matériel','Mains lavées, ustensiles propres, plats couverts','Service dans la durée définie par le site [à fixer]','Jeter ce qui a été touché ou laissé à découvert'],
@@ -118,7 +118,7 @@ const PMS_TXT_LABELS={intro:'Introduction',flux:'Étapes du flux (une par ligne)
 const PMS_FICHES=[
  ['Fiche 1 – Réception et traçabilité',['Date','Plat','Lot','DLC','T° réception','Conforme','Visa'],[22,40,24,24,26,22,24]],
  ['Fiche 2 – Température du réfrigérateur',['Date','T° matin','T° soir','Conforme','Action corrective','Visa'],[22,24,24,24,64,24]],
- ['Fiche 3 – Contrôle de la remise en températures',['Jour','Nature des plats','T° mise en chauffe','Heure mise en chauffe','T° fin de réchauffe','Heure fin de réchauffe','T° après mixage','Observations','Visa'],[20,32,20,17,20,17,19,22,15],['Lundi','Mardi','Mercredi','Jeudi','Vendredi']],
+ ['Fiche 3 – Contrôle de la remise en températures',['Jour','Nature des plats','T° mise en chauffe','Heure mise en chauffe','T° au service','Heure du service','T° après mixage','Observations','Visa'],[20,32,20,17,20,17,19,22,15],['Lundi','Mardi','Mercredi','Jeudi','Vendredi']],
  ['Fiche 4 – Nettoyage et désinfection',['Date','Zone ou matériel','Produit utilisé','Fait par (nom)','Fait','Visa'],[22,46,40,34,20,20]],
  ['Fiche 5 – Vérification de la sonde de température',['Date','Sonde (repère)','Lecture eau glacée (°C)','Écart (°C)','Conforme','Action','Visa'],[22,30,30,22,22,34,22]]
 ];
@@ -352,7 +352,7 @@ function pmsRemiseHtml(){
   if(d.erreur)return '<p class="hint">Registre de remise en température indisponible ('+e(d.erreur)+').</p>';
   const l=pmsRemiseLignes(d,14),nc=l.filter(r=>r[5]==='Non').length;
   if(!l.length)return '<p class="hint">Aucun relevé de remise en température sur les 14 derniers jours (saisie dans Accès terrain › Remise en température).</p>';
-  return '<table class="ft"><tr><th>Date</th><th>Plat</th><th>Mise en chauffe</th><th>Fin de réchauffe</th><th>Après mixage</th><th>Conforme</th><th>Observation</th><th>Visa</th></tr>'
+  return '<table class="ft"><tr><th>Date</th><th>Plat</th><th>Mise en chauffe (anciens relevés)</th><th>Au service</th><th>Après mixage</th><th>Conforme</th><th>Observation</th><th>Visa</th></tr>'
     +l.map(r=>'<tr>'+r.map(c=>'<td>'+e(c)+'</td>').join('')+'</tr>').join('')+'</table>'
     +'<p class="hint">'+l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+' sur 14 jours, dont '+nc+' non conforme'+(nc>1?'s':'')+'. Lecture en direct du registre tenu dans Accès terrain ; le PDF reprend ce tableau.</p>'
     +'<h4 style="margin:14px 0 4px">Température du réfrigérateur : 14 derniers jours</h4>'+pmsFrigoHtml(d);
@@ -394,7 +394,7 @@ function pmsMoisLigne(x){
     [pmsTemp(x.temp_chauffe),pmsHeureCourte(x.heure_chauffe)].filter(Boolean).join(' · '),
     [pmsTemp(x.temp_fin),pmsHeureCourte(x.heure_fin)].filter(Boolean).join(' · '),
     pmsTemp(x.temp_mixage),x.temp_fin==null?'—':x.conforme===false?'Non':'Oui',
-    (x.temp_fin==null?'Fin de réchauffe non saisie. ':'')+(x.observation||''),x.fait_par||'non renseigné'];
+    (x.temp_fin==null?'Température au service non saisie. ':'')+(x.observation||''),x.fait_par||'non renseigné'];
 }
 async function pmsExporterMois(format,toutes){
   if(!IS_DIRECTION){toast('Export réservé à la direction.',true);return;}
@@ -410,7 +410,7 @@ async function pmsExporterMois(format,toutes){
     const fichier='remise-en-temperature_'+m+(toutes?'_toutes-creches':'_'+slug(liste[0].nom));
     if(format==='csv'){
       const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-      const lignes=[['Crèche','Date','Plat','T° mise en chauffe','Heure mise en chauffe','T° fin de réchauffe','Heure fin de réchauffe','T° après mixage','Conforme','Observation','Visa'].map(q).join(';')];
+      const lignes=[['Crèche','Date','Plat','T° mise en chauffe','Heure mise en chauffe','T° au service','Heure du service','T° après mixage','Conforme','Observation','Visa'].map(q).join(';')];
       jeux.forEach(j=>j.rows.forEach(x=>lignes.push([j.nom,x.fait_le,x.plat,x.temp_chauffe,pmsHeureCourte(x.heure_chauffe),x.temp_fin,pmsHeureCourte(x.heure_fin),x.temp_mixage,x.temp_fin==null?'':x.conforme===false?'Non':'Oui',x.observation,x.fait_par].map(v=>q(v==null?'':String(v).replace(/^(\d+)\.(\d)$/,'$1,$2'))).join(';'))));
       /* second tableau, séparé par une ligne vide : températures du réfrigérateur */
       lignes.push('',['Crèche','Date','Moment (réfrigérateur)','Température','Heure','Conforme','Observation','Visa'].map(q).join(';'));
@@ -429,10 +429,10 @@ async function pmsExporterMois(format,toutes){
       doc.text(pdfSafe('Registre de remise en température — '+b.label),14,y+2);y+=8;
       doc.setFontSize(10);doc.setFont(undefined,'normal');
       const nc=j.rows.filter(x=>x.temp_fin!=null&&x.conforme===false).length,ouv=j.rows.filter(x=>x.temp_fin==null).length;
-      doc.text(pdfSafe(j.nom+' · '+j.rows.length+' plat'+(j.rows.length>1?'s':'')+' relevé'+(j.rows.length>1?'s':'')+' · '+nc+' non conforme'+(nc>1?'s':'')+(ouv?' · '+ouv+' sans fin de réchauffe saisie':'')),14,y);y+=5;
+      doc.text(pdfSafe(j.nom+' · '+j.rows.length+' plat'+(j.rows.length>1?'s':'')+' relevé'+(j.rows.length>1?'s':'')+' · '+nc+' non conforme'+(nc>1?'s':'')+(ouv?' · '+ouv+' sans température au service saisie':'')),14,y);y+=5;
       doc.setFontSize(8.5);doc.setTextColor(90);
-      doc.text(pdfSafe('Critère du PMS : 63 °C à cœur (durée de réchauffe : 1 heure maximum, contrôle facultatif dans le registre). Conservation du registre : 3 ans minimum (règle HACCP).'),14,y);doc.setTextColor(30);y+=5;
-      const rows=[{head:true,cells:['Date','Plat','Mise en chauffe','Fin de réchauffe','Mixage','Conforme','Observation','Visa']}];
+      doc.text(pdfSafe('Critère du PMS : 63 °C à cœur minimum au moment du service. Conservation du registre : 3 ans minimum (règle HACCP).'),14,y);doc.setTextColor(30);y+=5;
+      const rows=[{head:true,cells:['Date','Plat','Mise en chauffe','Au service','Mixage','Conforme','Observation','Visa']}];
       if(j.rows.length)j.rows.forEach(x=>rows.push({cells:pmsMoisLigne(x)}));
       else rows.push({cells:['','Aucun relevé ce mois-ci','','','','','','']});
       y=pdfGrid(doc,14,y,[20,52,30,30,20,18,72,27],rows,{fs:8,minH:7});
@@ -749,8 +749,8 @@ TPL.pms_sanitaire={
       y+=2;
     }else{
       const l=pmsRemiseLignes(d,14),nc=l.filter(r=>r[5]==='Non').length;
-      P(l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+', dont '+nc+' non conforme'+(nc>1?'s':'')+' (critère : 63 °C à cœur ; durée de réchauffe de 1 heure maximum, contrôle facultatif).',9);
-      if(l.length)y=pdfGrid(doc,M,y,[18,36,24,24,16,14,32,18],[{head:true,cells:['Date','Plat','Mise en chauffe','Fin de réchauffe','Mixage','Conf.','Observation','Visa']}]
+      P(l.length+' plat'+(l.length>1?'s':'')+' relevé'+(l.length>1?'s':'')+', dont '+nc+' non conforme'+(nc>1?'s':'')+' (critère : 63 °C à cœur minimum au service).',9);
+      if(l.length)y=pdfGrid(doc,M,y,[18,36,24,24,16,14,32,18],[{head:true,cells:['Date','Plat','Mise en chauffe','Au service','Mixage','Conf.','Observation','Visa']}]
         .concat(l.map(r=>({cells:r}))),{fs:7.5,minH:7});
       else P('Aucun relevé sur la période : saisie dans Accès terrain › Remise en température.',9);
       y+=4;
