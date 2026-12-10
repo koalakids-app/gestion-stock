@@ -303,7 +303,7 @@ textarea { resize: vertical; min-height: 72px; }
 .pw-cr.on { background:var(--c); border-color:var(--c); color:#fff; }
 span.pw-cr { cursor:default; }
 .pw-depot { display:flex; align-items:center; gap:10px; padding:14px; border:2px dashed var(--border); border-radius:12px; cursor:pointer; font-size:13px; color:var(--ink2); }
-.pw-depot:hover { border-color:var(--accent); }
+.pw-depot:hover, .pw-depot.pw-depot-sur { border-color:var(--accent); background:rgba(0,0,0,.03); }
 .pw-aide { color:var(--ink2); margin-bottom:12px; font-size:13px; }
 .pw-outils { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
 .pw-outils input[type=search] { max-width:280px; }
