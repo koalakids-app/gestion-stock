@@ -132,13 +132,19 @@ function init() {
 }
 
 // ─── RENDER TABLE ─────────────────────────────────────────────────────────
+// Recherche globale : dès qu'un texte est saisi, matériel ET consommables sont cherchés ensemble
+function rechercheGlobale() {
+  const el = document.getElementById('searchInput');
+  return !!(el && el.value.trim());
+}
+
 function renderTable() {
-  const q = document.getElementById('searchInput').value.toLowerCase();
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
   let data = ARTICLES.filter(a => {
     const isMateriel = a.depreciable !== false; // exclure consommables
-    const matchCat = currentCat === 'all' || a.cat === currentCat;
+    const matchCat = q || currentCat === 'all' || a.cat === currentCat;
     const matchCreche = currentCreche === 'all' || a.creche === currentCreche;
-    const matchQ = !q || a.nom.toLowerCase().includes(q) || a.ref.toLowerCase().includes(q) || a.fourn.toLowerCase().includes(q);
+    const matchQ = !q || a.nom.toLowerCase().includes(q) || (a.ref||'').toLowerCase().includes(q) || (a.fourn||'').toLowerCase().includes(q);
     const matchStatus = currentStockStatus === 'all'
       || (currentStockStatus === 'a-completer' && getStockStatus(a) === 'À compléter')
       || (currentStockStatus === 'epuise' && getStockStatus(a) === 'Épuisé');
@@ -282,9 +288,11 @@ function switchInvTab(tab) {
   // Tableaux
   const tbMat = document.getElementById('inv-table-materiel');
   const tbCon = document.getElementById('inv-table-consommable');
-  if (tbMat) tbMat.style.display = isMat ? 'block' : 'none';
-  if (tbCon) tbCon.style.display = !isMat ? 'block' : 'none';
-  if (isMat) renderTable();
+  const global = rechercheGlobale();
+  if (tbMat) tbMat.style.display = (isMat || global) ? 'block' : 'none';
+  if (tbCon) tbCon.style.display = (!isMat || global) ? 'block' : 'none';
+  if (global) { renderTable(); renderTableConso(); }
+  else if (isMat) renderTable();
   else renderTableConso();
 }
 
@@ -297,12 +305,12 @@ function filterCatConso(cat, el) {
 }
 
 function renderTableConso() {
-  const q = document.getElementById('searchInput').value.toLowerCase();
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
   let data = ARTICLES.filter(a => {
     const isConso = a.depreciable === false;
     const matchCreche = currentCreche === 'all' || a.creche === currentCreche;
-    const matchCat = currentCatConso === 'all' || a.cat === currentCatConso;
-    const matchQ = !q || a.nom.toLowerCase().includes(q) || (a.ref||'').toLowerCase().includes(q);
+    const matchCat = q || currentCatConso === 'all' || a.cat === currentCatConso;
+    const matchQ = !q || a.nom.toLowerCase().includes(q) || (a.ref||'').toLowerCase().includes(q) || (a.fourn||'').toLowerCase().includes(q);
     const matchStatus = currentStockStatus === 'all'
       || (currentStockStatus === 'a-completer' && getStockStatus(a) === 'À compléter')
       || (currentStockStatus === 'epuise' && getStockStatus(a) === 'Épuisé');
@@ -465,8 +473,7 @@ function filterCreche(creche, el) {
 function filterTable() {
   currentPageMat = 1;
   currentPageConso = 1;
-  if (currentInvTab === 'consommable') renderTableConso();
-  else renderTable();
+  switchInvTab(currentInvTab); // affiche les deux tableaux si une recherche est en cours
 }
 
 // Déclenché par les cartes stat (ex: "À compléter") : active le filtre statut
@@ -486,7 +493,8 @@ function filterStockStatus(status) {
 }
 
 function renderActiveInvTable() {
-  if (currentInvTab === 'consommable') renderTableConso();
+  if (rechercheGlobale()) { renderTable(); renderTableConso(); }
+  else if (currentInvTab === 'consommable') renderTableConso();
   else renderTable();
 }
 function toggleSort(col) {
