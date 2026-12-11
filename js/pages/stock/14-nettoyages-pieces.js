@@ -139,10 +139,48 @@ function npPlanSvg() {
     return `<polygon points="${pts}" fill="${fond}" stroke="${trait}" stroke-width="${p.id === NP_SEL ? 4 : 2}" vector-effect="non-scaling-stroke" style="cursor:pointer" onclick="npChoisir('${p.id}')"></polygon>`;
   }).join('');
 }
+// Position de l'étiquette : choisie (zone.l) ou centre de la zone
+function npPosEtiquette(p) {
+  const l = p.zone && p.zone.l;
+  return Array.isArray(l) && l.length === 2 && l.every(v => typeof v === 'number') ? l : npCentre(p.zone.p);
+}
+let NP_GLISSE = null;
+function npGlisserDebut(ev, id) {
+  const plan = document.getElementById('np-plan'), el = ev.currentTarget;
+  if (!plan) return;
+  ev.preventDefault(); ev.stopPropagation();
+  NP_GLISSE = { id, el, plan, pos: null };
+  try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+  el.onpointermove = npGlisserBouge; el.onpointerup = el.onpointercancel = npGlisserFin;
+}
+function npGlisserBouge(ev) {
+  const g = NP_GLISSE; if (!g) return;
+  const r = g.plan.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+  g.pos = [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
+  g.el.style.left = g.pos[0] * 100 + '%'; g.el.style.top = g.pos[1] * 100 + '%';
+}
+async function npGlisserFin() {
+  const g = NP_GLISSE; NP_GLISSE = null;
+  if (!g || !g.pos) return;
+  await npEnregistrerEtiquette(g.id, g.pos);
+}
+async function npEnregistrerEtiquette(id, pos) {
+  const p = NP_PIECES.find(x => x.id === id); if (!p || !p.zone) return;
+  const zone = Object.assign({}, p.zone);
+  if (pos) zone.l = pos; else delete zone.l;
+  try {
+    const r = await sbUpdate('nettoyage_pieces', id, { zone });
+    if (!r || !r.length) throw new Error('refusé (droits insuffisants)');
+    p.zone = zone; renderNettoyages();
+  } catch (e) { showNotif('⚠ Nom non déplacé : ' + (e.message || e)); renderNettoyages(); }
+}
+function npRecentrerEtiquette(id) { npEnregistrerEtiquette(id, null); }
 function npEtiquettes() {
   return NP_PIECES.filter(p => p.zone && p.zone.p && p.zone.p.length >= 3).map(p => {
-    const c = npCentre(p.zone.p), k = npCompte(p.id), etat = npEtat(p.id);
-    return `<div class="np-lab ${p.id === NP_SEL ? 'np-lab-sel' : ''}" style="left:${c[0] * 100}%;top:${c[1] * 100}%">
+    const c = npPosEtiquette(p), k = npCompte(p.id), etat = npEtat(p.id);
+    const glisse = NP_EDITION && npPeutDessiner();
+    return `<div class="np-lab ${p.id === NP_SEL ? 'np-lab-sel' : ''} ${glisse ? 'np-lab-glisse' : ''}" data-id="${p.id}" style="left:${c[0] * 100}%;top:${c[1] * 100}%" ${glisse ? `onpointerdown="npGlisserDebut(event,'${p.id}')"` : ''}>
       <span class="np-lab-ico">${npEsc(p.icone)}</span><b>${npEsc(p.nom)}</b>
       ${k.total ? `<span class="np-lab-n" style="color:${NP_COULEUR[etat][0]}">${k.faits}/${k.total}</span>` : ''}</div>`;
   }).join('');
@@ -206,6 +244,7 @@ function npPanneauEdition() {
         <button class="btn btn-secondary btn-sm" title="Monter" onclick="npDeplacer('${p.id}',-1)" ${i ? '' : 'disabled'}>↑</button>
         <button class="btn btn-secondary btn-sm" title="Descendre" onclick="npDeplacer('${p.id}',1)" ${i < NP_PIECES.length - 1 ? '' : 'disabled'}>↓</button>
         <button class="btn btn-secondary btn-sm" onclick="npDemarrerTrace('${p.id}')" ${NP_IMAGE ? '' : 'disabled'}>✏️ ${p.zone ? 'Redessiner' : 'Dessiner'}</button>
+        ${p.zone && p.zone.l ? `<button class="btn btn-secondary btn-sm" title="Remettre le nom au centre de la pièce" onclick="npRecentrerEtiquette('${p.id}')">⌖</button>` : ''}
         <button class="btn btn-secondary btn-sm" title="Imprimer l’affichette QR de cette pièce" onclick="npAffichettes('${p.id}')">🖨️ QR</button>
         <button class="btn btn-secondary btn-sm" title="Renommer" onclick="npRenommer('${p.id}')">Aa</button>
         <button class="btn btn-secondary btn-sm" title="Retirer la pièce" onclick="npRetirer('${p.id}')">🗑</button></div></div>`).join('');
@@ -218,6 +257,7 @@ function npPanneauEdition() {
       ${nettEstDirection() ? `<button class="btn btn-secondary btn-sm" onclick="npChoisirPlan()">📎 ${NP_IMAGE ? 'Remplacer le plan' : 'Importer le plan'}</button>` : ''}
       <button class="btn btn-secondary btn-sm" onclick="npAffichettes()" ${NP_PIECES.length ? '' : 'disabled'}>🖨️ Affichettes QR (toutes)</button>
       <button class="btn btn-secondary btn-sm" onclick="npEdition(false)">✓ Terminé</button></div>
+    <div class="nett-methode" style="margin-top:8px">💡 Pour déplacer le nom d’une pièce, faites-le glisser sur le plan (⌖ le remet au centre).</div>
     <div class="nett-methode" style="margin-top:8px">Chaque ligne du plan de nettoyage se rattache à une pièce depuis sa fiche (✏️, champ « Pièce »). Les lignes sans pièce restent sous « Non classé ».</div>`;
 }
 
