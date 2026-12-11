@@ -64,7 +64,8 @@ async function pmcCharger(){
     pmcEssai(()=>pmcLire('frigo_temperature_journal','fait_le,moment,temperature,heure,conforme,observation,fait_par,created_at',cle,depuis)),
     pmcEssai(async()=>{
       const q=c=>sb.from('nettoyage_plan').select(c).eq('creche',cle).eq('actif',true).order('type').order('ordre');
-      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id');
+      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id');
+      if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre');
       if(r.error)throw r.error;return r.data||[];}),
     pmcEssai(()=>pmcLire('nettoyage_journal','plan_id,type,libelle,fait_le,fait_par,produit,observation,created_at',cle,depuisNett)),
@@ -79,8 +80,44 @@ async function pmcCharger(){
       if(r.error)throw r.error;return (r.data&&r.data[0])||null;})
   ]);
   if(jeton!==PMC.n)return;   /* la crèche ou la période a changé pendant la lecture */
-  PMC.data={cr,remise,frigo,plan,journal,produits,etab,pms};
+  /* pièces et plan de la crèche (sql/nettoyage_pieces.sql) : facultatifs, sans eux le tableau reste à plat */
+  /* version signée en vigueur du PMS et réponses au questionnaire d'activités (sql/pms_questionnaire.sql) : facultatives */
+  const versions=await pmcEssai(async()=>{const r=await sb.from('pms_versions').select('numero,publiee_le,publiee_par_nom,signataires,reponses,pieces,changements,contenu').eq('creche',cle).order('numero',{ascending:false});if(r.error)throw r.error;return r.data||[];});
+  const activites=await pmcEssai(async()=>{const r=await sb.from('pms_activites').select('reponses').eq('creche',cle).maybeSingle();if(r.error)throw r.error;return r.data?r.data.reponses||{}:null;});
+  const pieces=await pmcEssai(async()=>{const r=await sb.from('nettoyage_pieces').select('id,nom,icone,ordre,zone').eq('creche',cle).eq('actif',true).order('ordre').order('nom');if(r.error)throw r.error;return r.data||[];});
+  const dd={plan:plan.data||[],journal:journal.data||[],produits:produits.data,pieces:pieces.data||[]};
+  const planImg=(plan.data&&journal.data&&pieces.data&&pieces.data.length)?await pmcPlanColore(dd,cle):null;
+  PMC.data={cr,remise,frigo,plan,journal,produits,etab,pms,pieces:pieces.data||[],planImg,versions,activites};
   pmcDessiner();
+}
+
+/* Plan de la crèche coloré selon la période : vert = chaque ligne de la pièce notée au moins une fois, orange = au moins une ligne sans passage, gris = aucune ligne. */
+async function pmcPlanColore(d,cle){
+  try{
+    const zones=d.pieces.filter(p=>p.zone&&p.zone.p&&p.zone.p.length>=3);
+    const im=await sb.from('nettoyage_plans_images').select('image_path').eq('creche',cle).limit(1);
+    const chemin=!im.error&&im.data&&im.data[0]?im.data[0].image_path:'';
+    if(!chemin||!zones.length)return null;
+    const sg=await sb.storage.from('nettoyage-plans').createSignedUrl(chemin,300);
+    if(sg.error||!sg.data)return null;
+    const url=URL.createObjectURL(await (await fetch(sg.data.signedUrl)).blob());
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('plan illisible'));i.src=url;});
+    const e=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*e);cv.height=Math.round(img.naturalHeight*e);
+    const g=cv.getContext('2d');g.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+    const syn=pmcNettSynthese(d,PMC.jours);
+    zones.forEach(p=>{
+      const l=syn.filter(x=>x.pieceId===p.id),ok=l.length&&l.every(x=>x.n>0);
+      g.beginPath();p.zone.p.forEach((q,i)=>i?g.lineTo(q[0]*cv.width,q[1]*cv.height):g.moveTo(q[0]*cv.width,q[1]*cv.height));g.closePath();
+      g.fillStyle=!l.length?'rgba(138,143,152,.25)':ok?'rgba(31,157,92,.32)':'rgba(240,138,36,.34)';g.fill();
+      g.lineWidth=Math.max(2,cv.width/500);g.strokeStyle=!l.length?'#8a8f98':ok?'#1f9d5c':'#f08a24';g.stroke();
+      const xs=p.zone.p.map(q=>q[0]),ys=p.zone.p.map(q=>q[1]);
+      const cx=(Math.min(...xs)+Math.max(...xs))/2*cv.width,cy=(Math.min(...ys)+Math.max(...ys))/2*cv.height;
+      g.font='bold '+Math.round(cv.width/70)+'px Arial';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#fff';g.fillStyle='#222';
+      g.strokeText(p.nom,cx,cy);g.fillText(p.nom,cx,cy);
+    });
+    return cv.toDataURL('image/jpeg',0.85);
+  }catch(e){return null;}
 }
 
 /* ---------- calculs ---------- */
@@ -106,11 +143,13 @@ function pmcFrigoLignes(rows){
 function pmcNettSynthese(d,jours){
   const lim=pmcJourAvant(jours),ordF=Object.keys(PMC_FREQ),rang=(a,t)=>{const i=t.indexOf(a);return i<0?t.length:i;};
   const prodNom=id=>{const p=id&&d.produits&&d.produits.find(x=>x.id===id);return p?p.nom:'';};
-  const plan=d.plan.map((l,i)=>({l,i})).sort((a,b)=>rang(a.l.type,['jeux','espace'])-rang(b.l.type,['jeux','espace'])||rang(a.l.frequence,ordF)-rang(b.l.frequence,ordF)||a.i-b.i).map(x=>x.l);
+  const pcs=d.pieces||[],rp=l=>{const i=pcs.findIndex(x=>x.id===l.piece_id);return i<0?pcs.length:i;};
+  const plan=d.plan.map((l,i)=>({l,i})).sort((a,b)=>(pcs.length?rp(a.l)-rp(b.l):rang(a.l.type,['jeux','espace'])-rang(b.l.type,['jeux','espace']))||rang(a.l.frequence,ordF)-rang(b.l.frequence,ordF)||a.i-b.i).map(x=>x.l);
   return plan.map(l=>{
+    const pc=pcs.find(x=>x.id===l.piece_id);
     const fait=d.journal.filter(x=>x.plan_id===l.id),rec=fait.filter(x=>x.fait_le>=lim),der=fait[0];
     const prods=[...new Set(rec.map(x=>String(x.produit||'').trim()).filter(Boolean))];
-    return {type:PMC_TYPE[l.type]||l.type,libelle:l.libelle,freq:PMC_FREQ[l.frequence]||l.frequence,n:rec.length,
+    return {type:pcs.length?(pc?pc.nom:'Non classé'):(PMC_TYPE[l.type]||l.type),pieceId:l.piece_id||null,libelle:l.libelle,freq:PMC_FREQ[l.frequence]||l.frequence,n:rec.length,
       der:der?pmcDate(der.fait_le):'aucun',par:der?(der.fait_par||'non renseigné'):'—',
       prod:prods.join(', ')||(prodNom(l.produit_id)?'Prévu : '+prodNom(l.produit_id):'—')};
   });
@@ -127,6 +166,29 @@ function pmcBloc(titre,pastille,corps,ouvert){
   return '<details class="bloc"'+(ouvert?' open':'')+'><summary>'+esc(titre)+(pastille?' <span class="pastille '+pastille.cl+'">'+esc(pastille.t)+'</span>':'')+'</summary><div class="corps">'+corps+'</div></details>';
 }
 function pmcPl(n,mot){return n+' '+mot+(n>1?'s':'');}
+
+/* Version du PMS en vigueur : numéro, date, signataires, parties, et écart avec l'état actuel de la crèche */
+const PMC_QUEST={traiteur:'Repas livrés par un traiteur',rmt:'Remise en température sur place',sur_place:'Repas préparés sur place',gouters:'Goûters préparés ou fournis par la crèche',biberons:'Biberons préparés ou réchauffés',chauffe:'Chauffe-biberon',lait:'Lait maternel conservé au froid',pai:'PAI ou allergie connue',medic:'Médicaments conservés au froid',jardin:'Jardin ou terrasse',sable:'Bac à sable',linge:'Linge lavé sur place'};
+function pmcVersionEcarts(d){
+  const v=d.versions&&d.versions.data&&d.versions.data[0];if(!v)return [];
+  const c=[],av=v.reponses||{},a=d.activites&&d.activites.data;
+  if(a)Object.keys(PMC_QUEST).forEach(k=>{if(!!av[k]!==!!a[k])c.push('Réponse modifiée : « '+PMC_QUEST[k]+' » → '+(a[k]?'oui':'non'));});
+  const anc=v.pieces||[],act=(d.pieces||[]).map(p=>p.nom);
+  act.filter(x=>!anc.includes(x)).forEach(x=>c.push('Pièce ajoutée au plan : « '+x+' »'));
+  anc.filter(x=>!act.includes(x)).forEach(x=>c.push('Pièce retirée du plan : « '+x+' »'));
+  return c;
+}
+function pmcVersionHtml(d){
+  if(d.versions.erreur)return '<p class="note">Versions du PMS indisponibles ('+esc(d.versions.erreur)+').</p>';
+  const vs=d.versions.data||[],v=vs[0];
+  if(!v)return '<p class="note">Aucune version signée du PMS n’est publiée pour cette crèche (Documents › Plan de maîtrise sanitaire › « Publier une version »).</p>';
+  const ec=pmcVersionEcarts(d),c=v.contenu||{},mods=c.modules||[];
+  return '<p><b>PMS en vigueur : version '+v.numero+'</b>, publiée le '+esc(pmcDate(v.publiee_le))+(v.signataires?' · signataires : '+esc(v.signataires):'')+'</p>'
+    +(ec.length?'<p class="note"><b>⚠ L’activité ou les locaux ont changé depuis cette version :</b></p><ul>'+ec.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">Une nouvelle version est à publier.</p>'
+      :'<p class="note">✓ Rien n’a changé depuis cette version (réponses au questionnaire d’activités et pièces du plan).</p>')
+    +(mods.length?'<p class="note">Parties de cette version : '+mods.map(esc).join(' · ')+'.</p>':'')
+    +(vs.length>1?'<h4>Historique</h4><ul>'+vs.map(x=>'<li>Version '+x.numero+' — '+esc(pmcDate(x.publiee_le))+(x.signataires?' — '+esc(x.signataires):'')+'</li>').join('')+'</ul>':'');
+}
 
 function pmcIdentiteHtml(d){
   const cr=d.cr,et=d.etab.data||{},saisi=(d.pms.data&&d.pms.data.donnees)||{};
@@ -170,7 +232,8 @@ function pmcNettHtml(d,syn){
   if(d.plan.erreur||d.journal.erreur)return pmcIndispo(d.plan.erreur||d.journal.erreur,'Le registre des nettoyages');
   if(!syn.length)return '<p class="note">Aucun plan de nettoyage défini pour cette crèche (Stock › Nettoyages).</p>';
   const lim=pmcJourAvant(PMC.jours),det=d.journal.data.filter(x=>x.fait_le>=lim);
-  return pmcTable(['Type','Jeux / espace','Fréquence','Fait (période)','Dernier','Fait par','Produits utilisés'],
+  return (d.planImg?'<p class="note">Avancement par pièce sur la période : vert = chaque ligne de la pièce notée au moins une fois, orange = au moins une ligne sans passage, gris = aucune ligne.</p><img src="'+d.planImg+'" alt="Plan de la crèche" style="max-width:100%;width:620px;border:1px solid #ddd;border-radius:6px;margin-bottom:10px">':'')
+    +pmcTable([(d.pieces&&d.pieces.length)?'Pièce':'Type','Jeux / espace','Fréquence','Fait (période)','Dernier','Fait par','Produits utilisés'],
       syn.map(l=>'<tr'+(l.n===0?' class="nc"':'')+'><td>'+esc(l.type)+'</td><td>'+esc(l.libelle)+'</td><td>'+esc(l.freq)+'</td><td>'+l.n+'</td><td>'+esc(l.der)+'</td><td>'+esc(l.par)+'</td><td>'+esc(l.prod)+'</td></tr>'))
     +'<p class="note">Les lignes en rouge n’ont aucun nettoyage enregistré sur la période.</p>'
     +'<h4>Détail de la période ('+pmcPl(det.length,'nettoyage')+')</h4>'
@@ -195,7 +258,7 @@ function pmcPlanEcritHtml(d){
 function pmcDessiner(){
   const d=PMC.data,cr=d.cr;
   const remise=d.remise.data?pmcRemiseLignes(d.remise.data):[],frigo=d.frigo.data?pmcFrigoLignes(d.frigo.data):[];
-  const syn=(d.plan.data&&d.journal.data)?pmcNettSynthese({plan:d.plan.data,journal:d.journal.data,produits:d.produits.data},PMC.jours):[];
+  const syn=(d.plan.data&&d.journal.data)?pmcNettSynthese({plan:d.plan.data,journal:d.journal.data,produits:d.produits.data,pieces:d.pieces},PMC.jours):[];
   const rNc=remise.filter(x=>x.nc).length,rOuv=remise.filter(x=>x.ouvert).length,fNc=frigo.filter(x=>x.nc).length;
   const nNett=d.journal.data?d.journal.data.filter(x=>x.fait_le>=pmcJourAvant(PMC.jours)).length:0,nSans=syn.filter(l=>l.n===0).length;
   const dernierFrigo=frigo.length&&frigo[0].dernier?frigo[0].dernier:null;
@@ -205,9 +268,10 @@ function pmcDessiner(){
     (d.remise.erreur?carte('','Remise en température','—','registre indisponible'):carte(rNc?'ko':'ok','Remise en température',pmcPl(remise.length,'plat'),rNc?pmcPl(rNc,'non conforme'):'aucun non conforme'+(remise.length?' · dernier relevé le '+remise[0].date:'')+(rOuv?' · '+rOuv+' sans fin de réchauffe':'')))
    +(d.frigo.erreur?carte('','Réfrigérateur','—','registre indisponible'):carte(fNc?'ko':'ok','Réfrigérateur',fNc?pmcPl(fNc,'jour')+' non conforme'+(fNc>1?'s':''):'Conforme',pmcPl(frigo.length,'jour')+' relevé'+(frigo.length>1?'s':'')+(dernierFrigo?' · dernier : '+pmcTemp(dernierFrigo.temperature)+' le '+pmcDate(dernierFrigo.fait_le):'')))
    +((d.plan.erreur||d.journal.erreur)?carte('','Nettoyages','—','registre indisponible'):carte(nSans?'ko':'ok','Nettoyages',pmcPl(nNett,'nettoyage'),syn.length?(nSans?pmcPl(nSans,'ligne')+' du plan sans passage sur la période':pmcPl(syn.length,'ligne')+' du plan, toutes passées'):'aucun plan défini'))
+   +(d.versions.erreur?'':(()=>{const v=d.versions.data&&d.versions.data[0],ec=pmcVersionEcarts(d);return carte(!v?'':ec.length?'ko':'ok','PMS en vigueur',v?'Version '+v.numero:'—',!v?'aucune version publiée':ec.length?pmcPl(ec.length,'changement')+' depuis la publication':'à jour · publiée le '+pmcDate(v.publiee_le));})())
    +carte('','Produits d’entretien',d.produits.data?pmcPl(d.produits.data.length,'produit'):'—','nomenclature commune du réseau');
   $('blocs').innerHTML=
-     pmcBloc('1. Identité de la crèche et responsables',null,pmcIdentiteHtml(d),true)
+     pmcBloc('1. Identité de la crèche et responsables',null,pmcVersionHtml(d)+pmcIdentiteHtml(d),true)
     +pmcBloc('2. Remise en température des plats',d.remise.erreur?null:{cl:rNc?'ko':'ok',t:pmcPl(remise.length,'relevé')+(rNc?' · '+rNc+' non conforme'+(rNc>1?'s':''):' · 0 non conforme')},pmcRemiseHtml(d,remise),true)
     +pmcBloc('3. Température du réfrigérateur',d.frigo.erreur?null:{cl:fNc?'ko':'ok',t:fNc?pmcPl(fNc,'jour')+' non conforme'+(fNc>1?'s':''):'conforme'},pmcFrigoHtml(d,frigo),true)
     +pmcBloc('4. Nettoyage des jeux et des espaces',(d.plan.erreur||d.journal.erreur)?null:{cl:nSans?'ko':'ok',t:pmcPl(nNett,'nettoyage')},pmcNettHtml(d,syn),true)

@@ -918,3 +918,23 @@ body.sk-locked{overflow:hidden}
 .nett-actions { display: flex; gap: 6px; margin-left: auto; }
 .nett-vide { margin: 0 20px; padding: 28px 16px; text-align: center; font-size: 13px; color: var(--ink2); background: var(--surface2); border: 1px dashed var(--border); border-radius: var(--radius-sm); line-height: 1.6; }
 @media (max-width: 768px) { .nett-actions { width: 100%; margin-left: 0; } .nett-actions .btn-primary { flex: 1; justify-content: center; padding: 10px; } }
+
+/* Nettoyage pièce par pièce : plan cliquable */
+.np-grille { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.np-plan { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: #fff; line-height: 0; }
+.np-plan img { width: 100%; display: block; user-select: none; }
+.np-plan svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.np-trace svg { cursor: crosshair; }
+.np-lab { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-size: 11.5px; line-height: 1.25; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; max-width: 14%; }
+.np-lab b { display: block; font-weight: 800; color: #222; }
+.np-lab-ico { display: block; font-size: 16px; }
+.np-lab-n { display: block; font-weight: 800; font-size: 11px; }
+.np-lab-sel b { text-decoration: underline; }
+.np-legende { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--ink3); }
+.np-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.np-puces { display: flex; gap: 6px; flex-wrap: wrap; }
+.np-puce { border: 1px solid var(--border); background: var(--surface2); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+.np-puce.on { background: var(--primary, #f08a24); color: #fff; border-color: transparent; font-weight: 700; }
+.np-ajout { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.np-ajout select { flex: 1 1 200px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
+@media (max-width: 900px) { .np-grille { grid-template-columns: 1fr; } }

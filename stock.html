@@ -423,7 +423,7 @@ if (location.protocol === 'https:') {
         <a class="btn btn-secondary btn-sm" href="documents.html?tpl=pms_sanitaire" title="Le registre est repris dans le plan de maîtrise sanitaire de la crèche">🍽️ Plan de maîtrise sanitaire</a>
       </div>
       <div style="padding:0 20px 4px;font-size:12.5px;color:var(--ink3);line-height:1.6">
-        Cochez <b>✓ Fait</b> à chaque nettoyage : la date, la personne et le produit sont gardés dans un registre
+        Choisissez une <b>pièce sur le plan</b> de la crèche (ou la vue « Par fréquence »), puis cochez <b>✓ Fait</b> à chaque nettoyage : la date, la personne et le produit sont gardés dans un registre
         que le plan de maîtrise sanitaire (PMS) de la crèche reprend automatiquement. Un nettoyage noté ne se modifie pas.
       </div>
       <div id="nett-contenu" style="padding:12px 0 24px"></div>
@@ -801,6 +801,7 @@ if (location.protocol === 'https:') {
 <script src="js/pages/stock/11-recap-couches.js"></script>
 <script src="js/pages/stock/12-liste-tailles.js"></script>
 <script src="js/pages/stock/13-produits-entretien.js"></script>
+<script src="js/pages/stock/14-nettoyages-pieces.js"></script>
   <div class="modal-overlay" id="modal-import" onclick="closeModalClick(event,'modal-import')">
   <div class="modal" style="max-width:500px">
     <div class="modal-header">
@@ -835,7 +836,7 @@ if (location.protocol === 'https:') {
   </div>
 </div>
 
-<script src="js/libs-differees.js?v=1" data-libs="xlsx"></script>
+<script src="js/libs-differees.js?v=1" data-libs="xlsx,pdfjs,qrcode"></script>
 
 <script src="js/pages/stock-2.js"></script>
 
@@ -930,6 +931,10 @@ if (location.protocol === 'https:') {
         <div class="form-group full">
           <label>Jeu ou espace à nettoyer *</label>
           <input type="text" id="np-libelle" placeholder="Ex : Jouets en bois">
+        </div>
+        <div class="form-group full" id="np-piece-groupe" style="display:none">
+          <label>Pièce</label>
+          <select id="np-piece"><option value="">— Non classé —</option></select>
         </div>
         <div class="form-group full">
           <label>Produit prévu (nomenclature commune)</label>

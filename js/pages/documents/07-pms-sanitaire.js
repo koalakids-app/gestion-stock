@@ -215,30 +215,66 @@ async function pmsChargerNett(cr){
   await pmsChargerProduits();
   const planReq=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',cle).eq('actif',true).order('type').order('ordre');
   try{
-    const [p0,j]=await Promise.all([
-      planReq('id,type,libelle,frequence,methode,ordre'+(PMS_PRODUITS?',produit_id':'')),
-      sb.from('nettoyage_journal').select('plan_id,type,libelle,fait_le,fait_par,produit,observation,created_at').eq('creche',cle).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(1000)
+    const base='id,type,libelle,frequence,methode,ordre';
+    const [p0,j,pc,im]=await Promise.all([
+      planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id'),
+      sb.from('nettoyage_journal').select('plan_id,type,libelle,fait_le,fait_par,produit,observation,created_at').eq('creche',cle).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
+      sb.from('nettoyage_pieces').select('id,nom,icone,ordre,zone').eq('creche',cle).eq('actif',true).order('ordre').order('nom'),
+      sb.from('nettoyage_plans_images').select('image_path').eq('creche',cle).limit(1)
     ]);
     let p=p0;
-    /* colonne produit_id pas encore ajoutée (sql/produits_entretien.sql, partie 3) : on relit sans */
-    if(p.error&&PMS_PRODUITS)p=await planReq('id,type,libelle,frequence,methode,ordre');
-    if(p.error||j.error)PMS_NETT[cle]={plan:[],journal:[],erreur:(p.error||j.error).message||'erreur'};
-    else PMS_NETT[cle]={plan:p.data||[],journal:j.data||[],erreur:''};
-  }catch(e){PMS_NETT[cle]={plan:[],journal:[],erreur:String(e&&e.message||e)};}
+    /* colonnes produit_id / piece_id pas encore ajoutées (sql/produits_entretien.sql, sql/nettoyage_pieces.sql) : on relit sans */
+    if(p.error)p=await planReq(base+(PMS_PRODUITS?',produit_id':''));
+    if(p.error&&PMS_PRODUITS)p=await planReq(base);
+    if(p.error||j.error)PMS_NETT[cle]={plan:[],journal:[],pieces:[],erreur:(p.error||j.error).message||'erreur'};
+    else{
+      PMS_NETT[cle]={plan:p.data||[],journal:j.data||[],pieces:(pc.error?[]:(pc.data||[])),erreur:''};
+      PMS_NETT[cle].planImg=await pmsPlanColore(PMS_NETT[cle],(!im.error&&im.data&&im.data[0])?im.data[0].image_path:'');
+    }
+  }catch(e){PMS_NETT[cle]={plan:[],journal:[],pieces:[],erreur:String(e&&e.message||e)};}
   return PMS_NETT[cle];
+}
+/* Plan de la crèche coloré selon le registre des 30 derniers jours : vert = chaque ligne de la pièce notée au moins une fois, orange = au moins une ligne sans nettoyage noté. null si pas de plan ou de zone. */
+async function pmsPlanColore(d,chemin){
+  try{
+    const zones=(d.pieces||[]).filter(p=>p.zone&&p.zone.p&&p.zone.p.length>=3);
+    if(!chemin||!zones.length)return null;
+    const sg=await sb.storage.from('nettoyage-plans').createSignedUrl(chemin,300);
+    if(sg.error||!sg.data)return null;
+    const blob=await (await fetch(sg.data.signedUrl)).blob();
+    const url=URL.createObjectURL(blob);
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('plan illisible'));i.src=url;});
+    const e=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*e);cv.height=Math.round(img.naturalHeight*e);
+    const g=cv.getContext('2d');g.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+    const syn=pmsNettSynthese(d,true);
+    zones.forEach(p=>{
+      const l=syn.filter(x=>x.pieceId===p.id),ok=l.length&&l.every(x=>x.n>0);
+      g.beginPath();p.zone.p.forEach((q,i)=>i?g.lineTo(q[0]*cv.width,q[1]*cv.height):g.moveTo(q[0]*cv.width,q[1]*cv.height));g.closePath();
+      g.fillStyle=!l.length?'rgba(138,143,152,.25)':ok?'rgba(31,157,92,.32)':'rgba(240,138,36,.34)';g.fill();
+      g.lineWidth=Math.max(2,cv.width/500);g.strokeStyle=!l.length?'#8a8f98':ok?'#1f9d5c':'#f08a24';g.stroke();
+      const xs=p.zone.p.map(q=>q[0]),ys=p.zone.p.map(q=>q[1]);
+      const cx=(Math.min(...xs)+Math.max(...xs))/2*cv.width,cy=(Math.min(...ys)+Math.max(...ys))/2*cv.height;
+      g.font='bold '+Math.round(cv.width/70)+'px Arial';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#fff';g.fillStyle='#222';
+      g.strokeText(p.nom,cx,cy);g.fillText(p.nom,cx,cy);
+    });
+    return {url:cv.toDataURL('image/jpeg',0.85),w:cv.width,h:cv.height};
+  }catch(e){return null;}
 }
 function pmsNettJoursAvant(n){return new Date(Date.now()-n*864e5).toISOString().slice(0,10);}
 /* une ligne de synthèse par ligne du plan : fréquence, nombre sur 30 jours, dernier passage */
-function pmsNettSynthese(d){
+function pmsNettSynthese(d,parPlan){
   const lim=pmsNettJoursAvant(30);
   /* classé par type (jeux, puis espaces) puis par fréquence, de la plus fréquente à la moins fréquente ; ordre du plan conservé à égalité */
   const ordF=Object.keys(PMS_NETT_FREQ),rang=(a,t)=>{const i=t.indexOf(a);return i<0?t.length:i;};
-  const plan=d.plan.map((l,i)=>({l,i})).sort((a,b)=>rang(a.l.type,['jeux','espace'])-rang(b.l.type,['jeux','espace'])||rang(a.l.frequence,ordF)-rang(b.l.frequence,ordF)||a.i-b.i).map(x=>x.l);
+  const pcs=d.pieces||[],rp=l=>{const i=pcs.findIndex(x=>x.id===l.piece_id);return i<0?pcs.length:i;};
+  const plan=d.plan.map((l,i)=>({l,i})).sort((a,b)=>(pcs.length?rp(a.l)-rp(b.l):rang(a.l.type,['jeux','espace'])-rang(b.l.type,['jeux','espace']))||rang(a.l.frequence,ordF)-rang(b.l.frequence,ordF)||a.i-b.i).map(x=>x.l);
   return plan.map(l=>{
+    const pc=pcs.find(x=>x.id===l.piece_id);
     const fait=d.journal.filter(x=>x.plan_id===l.id);
     const rec=fait.filter(x=>x.fait_le>=lim);
     const der=fait[0];
-    return {type:l.type,libelle:l.libelle,freq:PMS_NETT_FREQ[l.frequence]||l.frequence,methode:l.methode||'',
+    return {type:l.type,piece:pc?pc.nom:'Non classé',pieceId:l.piece_id||null,libelle:l.libelle,freq:PMS_NETT_FREQ[l.frequence]||l.frequence,methode:l.methode||'',
       n:rec.length,der:der?new Date(der.fait_le+'T12:00:00').toLocaleDateString('fr-FR'):'aucun',par:der?(der.fait_par||'non renseigné'):'—',
       prod:pmsNettProduits(rec).map(p=>p.nom).join(', ')||(pmsProduitNom(l.produit_id)?'Prévu : '+pmsProduitNom(l.produit_id):'—')};
   });
@@ -276,12 +312,14 @@ function pmsNettHtml(){
   const lien=' <a href="stock.html" target="_blank">Ouvrir Stock › Nettoyages</a>';
   if(d.erreur)return '<p class="hint">Registre des nettoyages indisponible ('+esc(d.erreur)+').'+lien+'</p>';
   if(!d.plan.length)return '<p class="hint">Aucun plan de nettoyage défini pour cette crèche.'+lien+'</p>'+pmsNomenclatureHtml();
-  const lignes=pmsNettSynthese(d).map(l=>'<tr><td>'+esc(PMS_NETT_TYPE[l.type]||l.type)+'</td><td>'+esc(l.libelle)+'</td><td>'+esc(l.freq)+'</td><td>'+l.n+'</td><td>'+esc(l.der)+'</td><td>'+esc(l.par)+'</td><td>'+esc(l.prod)+'</td></tr>').join('');
+  const aP=(d.pieces||[]).length>0;
+  const lignes=pmsNettSynthese(d).map(l=>'<tr><td>'+esc(aP?l.piece:(PMS_NETT_TYPE[l.type]||l.type))+'</td><td>'+esc(l.libelle)+'</td><td>'+esc(l.freq)+'</td><td>'+l.n+'</td><td>'+esc(l.der)+'</td><td>'+esc(l.par)+'</td><td>'+esc(l.prod)+'</td></tr>').join('');
   const prods=pmsNettListeProduits(d);
   const listeProd='<p style="margin:10px 0 4px"><b>Produits utilisés (30 derniers jours)</b></p>'+(prods.length
     ?'<table class="ft"><tr><th>Produit</th><th>Utilisations</th><th>Dernier usage</th></tr>'+prods.map(p=>'<tr><td>'+esc(p.nom)+'</td><td>'+p.n+'</td><td>'+esc(p.der)+'</td></tr>').join('')+'</table>'
     :'<p class="hint">Aucun produit renseigné dans le registre sur la période.</p>');
-  return '<table class="ft"><tr><th>Type</th><th>Jeux / espace</th><th>Fréquence</th><th>Fait (30 j)</th><th>Dernier nettoyage</th><th>Fait par</th><th>Produits utilisés</th></tr>'+lignes+'</table>'+pmsNomenclatureHtml()+listeProd+'<p class="hint">Lecture en direct du registre ; les produits viennent de ce qui est saisi à chaque nettoyage. Le PDF reprend cette synthèse et le détail des 14 derniers jours.'+lien+'</p>';
+  const planImg=d.planImg?'<p style="margin:6px 0 4px"><b>Plan de la crèche : avancement des nettoyages (30 derniers jours)</b></p><img src="'+d.planImg.url+'" alt="Plan de la crèche" style="max-width:560px;width:100%;border:1px solid #ddd;border-radius:6px"><p class="hint">Vert : chaque ligne de la pièce a été notée au moins une fois ; orange : au moins une ligne sans nettoyage noté ; gris : aucune ligne.</p>':'';
+  return planImg+'<table class="ft"><tr><th>'+(aP?'Pièce':'Type')+'</th><th>Jeux / espace</th><th>Fréquence</th><th>Fait (30 j)</th><th>Dernier nettoyage</th><th>Fait par</th><th>Produits utilisés</th></tr>'+lignes+'</table>'+pmsNomenclatureHtml()+listeProd+'<p class="hint">Lecture en direct du registre ; les produits viennent de ce qui est saisi à chaque nettoyage. Le PDF reprend cette synthèse et le détail des 14 derniers jours.'+lien+'</p>';
 }
 async function pmsMajNett(){
   const cr=pmsCrecheChoisie();
@@ -498,6 +536,7 @@ async function pmsPrefill(force){
   const note=document.getElementById('pms-auto-note');
   if(!cr){const nb=document.getElementById('pms-nett');if(nb)nb.innerHTML=pmsNettHtml();const nr=document.getElementById('pms-remise');if(nr)nr.innerHTML=pmsRemiseHtml();if(note)note.textContent='Choisissez une crèche : ses informations (adresse, SIRET, agrément PMI, capacité…) se remplissent seules.';return;}
   pmsMajNett();
+  if(typeof pqCharger==='function')pqCharger();
   const cap=await pmsChargerCap(cr.id);
   /* la crèche a changé pendant la lecture : on laisse la dernière demande finir */
   const choisie=pmsCrecheChoisie();
@@ -578,6 +617,7 @@ TPL.pms_sanitaire={
   <div class="f"><label>PMS — N° / version</label>${inHtml('pms_version',v.pms_version)}</div>
   <p class="auto-note" id="pms-auto-note"></p>
   <div style="margin:0 0 12px"><button type="button" class="btn btn-g" onclick="pmsRecharger()"><i class="ti ti-refresh"></i> Recharger les informations de la crèche</button></div>
+  <div id="pms-quest"></div>
 
   <h3>1. Présentation de l’établissement</h3>
   <div class="f"><label>Adresse du site</label>${inHtml('pms_adresse',v.pms_adresse)}</div>
@@ -614,17 +654,20 @@ TPL.pms_sanitaire={
   <h3>Nettoyage des jeux et des espaces de vie</h3>
   <p class="hint" style="font-size:13px;font-style:normal">Traçabilité tenue dans l’application Stock (onglet Nettoyages) : plan de la crèche et registre horodaté.</p>
   <div id="pms-nett"></div>
+  <div id="pms-modules"></div>
 
   <h3>3. Flux de l’activité et analyse des dangers (HACCP)</h3>
   ${pmsTxtHtml('flux',8)}
   ${pmsTxtHtml('danger',3)}
   <div id="pms-t-hz">${pmsTblHtml('hz')}</div>
+  <div id="pms-bloc-remise">
   <h3>Remise en température : relevés des 14 derniers jours</h3>
   <p class="hint" style="font-size:13px;font-style:normal">Registre tenu en ligne dans l’Accès terrain (tuile « Remise en température »), en complément de la fiche 3 papier vierge (annexe du PDF) : plat, températures et heures, conformité, visa.</p>
   <div id="pms-remise"></div>
   ${pmsArchiveHtml()}
   ${pmsTxtHtml('sonde',3)}
   ${pmsTblBloc('so')}
+  </div>
 
   <h3>4. Traçabilité</h3>
   ${pmsTxtHtml('trace',6)}
@@ -654,6 +697,7 @@ TPL.pms_sanitaire={
   });
   /* crèche déjà connue (référent, réponse reprise) : on complète les champs vides */
   pmsPrefill(false);
+  if(typeof pqInit==='function')pqInit();
  },
  pdf:doc=>{
   const g=id=>{const e=document.getElementById('ff_'+id);return e?String(e.value||'').trim():'';};
@@ -711,9 +755,15 @@ TPL.pms_sanitaire={
       P(!d?'Registre non chargé : ouvrez le document après avoir choisi la crèche.':d.erreur?'Registre des nettoyages indisponible à la génération de ce document.':'Aucun plan de nettoyage défini pour cette crèche dans l’application Stock.',9);
       y+=2;
     }else{
-      const syn=pmsNettSynthese(d);
-      y=pdfGrid(doc,M,y,[20,36,22,14,20,28,42],[{head:true,cells:['Type','Jeux / espace','Fréquence','Fait (30 j)','Dernier','Fait par','Produits utilisés']}]
-        .concat(syn.map(l=>({cells:[PMS_NETT_TYPE[l.type]||l.type,l.libelle,l.freq,String(l.n),l.der,l.par,l.prod]}))),{fs:8,minH:7});
+      const syn=pmsNettSynthese(d),aP=(d.pieces||[]).length>0;
+      if(d.planImg){
+        const w=130,h=Math.min(120,w*d.planImg.h/d.planImg.w),w2=h*d.planImg.w/d.planImg.h;
+        need(h+14);P('Plan de la crèche : avancement des nettoyages (30 derniers jours)',9,true);
+        try{doc.addImage(d.planImg.url,'JPEG',M,y,w2,h);y+=h+2;}catch(e){}
+        P('Vert : chaque ligne de la pièce notée au moins une fois ; orange : au moins une ligne sans nettoyage noté ; gris : aucune ligne.',8);y+=2;
+      }
+      y=pdfGrid(doc,M,y,[20,36,22,14,20,28,42],[{head:true,cells:[aP?'Pièce':'Type','Jeux / espace','Fréquence','Fait (30 j)','Dernier','Fait par','Produits utilisés']}]
+        .concat(syn.map(l=>({cells:[aP?l.piece:(PMS_NETT_TYPE[l.type]||l.type),l.libelle,l.freq,String(l.n),l.der,l.par,l.prod]}))),{fs:8,minH:7});
       y+=3;
       P('Produits d’entretien du réseau (nomenclature commune)',9,true);
       if(PMS_PRODUITS&&PMS_PRODUITS.length){
@@ -737,11 +787,16 @@ TPL.pms_sanitaire={
   }
 
   /* ---------- 3. Flux et dangers ---------- */
+  /* parties ajoutées selon le questionnaire d'activités (js/pages/documents/08-pms-questionnaire.js) */
+  if(typeof pqTextes==='function'&&pqTextes().length){
+    need(20);P('Activités propres à la crèche',10.5,true);
+    pqTextes().forEach(m=>{P(m.t,10,true);bloc(PMS_ST.txt[m.k]);});
+  }
   H('3. FLUX DE L’ACTIVITÉ ET ANALYSE DES DANGERS (HACCP)');
   String(PMS_ST.txt.flux||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((l,i)=>P((i+1)+'. '+l,10,false,M+3));
   bloc(PMS_ST.txt.danger);
   tbl('hz');
-  {
+  if(typeof pqRemise!=='function'||pqRemise()){
     const cr=pmsCrecheChoisie(),d=cr&&PMS_REMISE[pmsNettCle(cr)];
     need(24);P('Remise en température : relevés des 14 derniers jours',10,true);
     if(!d||d.erreur){
@@ -766,9 +821,11 @@ TPL.pms_sanitaire={
       }
     }
   }
-  P('Contrôle de la sonde de température',10.5,true);
-  bloc(PMS_ST.txt.sonde);
-  tbl('so');
+  if(typeof pqRemise!=='function'||pqRemise()){
+    P('Contrôle de la sonde de température',10.5,true);
+    bloc(PMS_ST.txt.sonde);
+    tbl('so');
+  }
 
   /* ---------- 4. Traçabilité ---------- */
   H('4. TRAÇABILITÉ');

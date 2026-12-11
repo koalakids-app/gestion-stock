@@ -9,6 +9,7 @@
 const NT_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
 const NT_TYPES={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 const NT_PERIODE={apres_usage:'aujourd’hui',quotidien:'aujourd’hui',hebdomadaire:'cette semaine',mensuel:'ce mois-ci'};
+let NT_PIECES=[],NT_PIECE=null,NT_FORCE='';
 let NT_CRECHE='',NT_PLAN=[],NT_JOURNAL=[],NT_FAIT_ID=null,NT_ENVOI=false,NT_REQ=0;
 
 function ntJour(d){
@@ -52,12 +53,17 @@ async function ntCharger(){
   const req=++NT_REQ,box=document.getElementById('ntContenu');
   box.innerHTML='<div class="msg">Chargement du registre…</div>';
   try{
-    NT_CRECHE=await ntCrecheCourt();
+    NT_CRECHE=NT_FORCE||await ntCrecheCourt();
     const depuis=ntJour(new Date(Date.now()-35*864e5));
-    const[p,j]=await Promise.all([
-      sb.from('nettoyage_plan').select('id,creche,type,libelle,frequence,methode,ordre').eq('creche',NT_CRECHE).eq('actif',true).order('type').order('ordre').order('libelle'),
-      sb.from('nettoyage_journal').select('id,plan_id,fait_le,fait_par,produit,observation,created_at,libelle').eq('creche',NT_CRECHE).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(500)
+    const reqPlan=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',NT_CRECHE).eq('actif',true).order('type').order('ordre').order('libelle');
+    const[p0,j,pc]=await Promise.all([
+      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id'),
+      sb.from('nettoyage_journal').select('id,plan_id,fait_le,fait_par,produit,observation,created_at,libelle').eq('creche',NT_CRECHE).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(500),
+      sb.from('nettoyage_pieces').select('id,nom,icone,ordre').eq('creche',NT_CRECHE).eq('actif',true).order('ordre').order('nom')
     ]);
+    /* sans sql/nettoyage_pieces.sql la colonne piece_id n'existe pas : on relit sans, la liste reste à plat */
+    const p=p0.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre'):p0;
+    NT_PIECES=pc.error?[]:(pc.data||[]);
     if(req!==NT_REQ)return;
     if(p.error)throw p.error;
     if(j.error)throw j.error;
@@ -80,17 +86,30 @@ function ntRender(){
   }
   const aFaire=NT_PLAN.filter(p=>ntStatut(p).code==='afaire').length;
   let html='<div class="nt-resume '+(aFaire?'todo':'ok')+'">'+(aFaire?'⏳ '+aFaire+' nettoyage'+(aFaire>1?'s':'')+' à faire':'✅ Tout est à jour')+' · '+esc(NT_CRECHE)+'</div>';
-  Object.keys(NT_TYPES).forEach(t=>{
-    const l=NT_PLAN.filter(p=>p.type===t);
-    if(!l.length)return;
-    html+='<div class="nt-titre">'+NT_TYPES[t]+'</div>'+l.map(p=>{
-      const s=ntStatut(p);
-      return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
-        +'<small>'+esc(NT_FREQ[p.frequence]||'')+(p.methode?' · '+esc(p.methode):'')+'</small>'
-        +ntBadge(p,s)+'</div>'
-        +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
-    }).join('');
-  });
+  const ligne=p=>{
+    const st=ntStatut(p);
+    return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
+      +'<small>'+esc(NT_FREQ[p.frequence]||'')+(p.methode?' · '+esc(p.methode):'')+'</small>'
+      +ntBadge(p,st)+'</div>'
+      +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
+  };
+  const ordF=Object.keys(NT_FREQ);
+  const tri=l=>l.slice().sort((x,y)=>ordF.indexOf(x.frequence)-ordF.indexOf(y.frequence));
+  if(NT_PIECES.length){
+    const ids=NT_PIECES.map(x=>x.id);
+    const groupes=NT_PIECES.map(x=>({t:x.icone+' '+x.nom,id:x.id,l:NT_PLAN.filter(p=>p.piece_id===x.id)}))
+      .concat([{t:'📌 Non classé',id:'none',l:NT_PLAN.filter(p=>!p.piece_id||!ids.includes(p.piece_id))}]).filter(g=>g.l.length);
+    const vus=NT_PIECE?groupes.filter(g=>g.id===NT_PIECE):groupes;
+    if(NT_PIECE)html+='<button class="btn btn-g" style="width:100%;justify-content:center;margin:0 0 8px" onclick="ntToutesPieces()"><i class="ti ti-layout-grid"></i> Toutes les pièces</button>';
+    html+=vus.map(g=>'<div class="nt-titre">'+esc(g.t)+'</div>'+tri(g.l).map(ligne).join('')).join('')
+      ||'<div class="msg">Aucune ligne de nettoyage pour cette pièce.</div>';
+  }else{
+    Object.keys(NT_TYPES).forEach(t=>{
+      const l=NT_PLAN.filter(p=>p.type===t);
+      if(!l.length)return;
+      html+='<div class="nt-titre">'+NT_TYPES[t]+'</div>'+l.map(ligne).join('');
+    });
+  }
   const rec=NT_JOURNAL.slice(0,12);
   html+='<div class="nt-titre">Derniers nettoyages</div>'+(rec.length?rec.map(j=>
     '<div class="nt-hist"><b>'+esc(ntDateFr(j.fait_le))+'</b> · '+esc(j.libelle||'')
@@ -100,12 +119,24 @@ function ntRender(){
 }
 
 async function ntOuvrir(){
+  NT_PIECE=null;NT_FORCE='';
   if(!PROF.creche_id){
     document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> La direction gère plusieurs crèches : consultez les nettoyages dans Stock › Nettoyages.</div>';
     return;
   }
   document.getElementById('ovNett').classList.add('on');
   await ntCharger();
+}
+function ntToutesPieces(){NT_PIECE=null;ntRender();}
+/* Ouverture par l'affichette QR d'une pièce (terrain.html?piece=<id>) : la fiche de la pièce, même sans crèche rattachée (direction) */
+async function ntOuvrirPiece(id){
+  try{
+    const{data,error}=await sb.from('nettoyage_pieces').select('id,creche,nom').eq('id',id).eq('actif',true).maybeSingle();
+    if(error||!data){toast('Pièce introuvable (affichette d’une autre crèche ou pièce retirée).',true);return;}
+    NT_PIECE=data.id;NT_FORCE=PROF.creche_id?'':data.creche;
+    document.getElementById('ovNett').classList.add('on');
+    await ntCharger();
+  }catch(e){toast('Pièce introuvable.',true);}
 }
 function ntFermer(){document.getElementById('ovNett').classList.remove('on');}
 
@@ -158,7 +189,8 @@ async function ntValiderFait(){
       plan_id:p.id,creche:p.creche,type:p.type,libelle:p.libelle,frequence:p.frequence,
       fait_le:date,fait_par:par,
       produit:document.getElementById('ntProduit').value.trim()||null,
-      observation:document.getElementById('ntObs').value.trim()||null
+      observation:document.getElementById('ntObs').value.trim()||null,
+      ...(p.piece_id?{piece_id:p.piece_id}:{})
     }).select();
     if(error||!data||!data.length)throw error||new Error('refusé');
     toast('Nettoyage enregistré.');

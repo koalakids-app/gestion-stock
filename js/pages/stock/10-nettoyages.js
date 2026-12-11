@@ -43,7 +43,7 @@ const NETT_PLAN_TYPE = [
 ];
 
 let NETT_PLAN = [], NETT_JOURNAL = [], NETT_CRECHE = null, NETT_ERREUR = null, NETT_REQ = 0;
-let NETT_EDIT_ID = null, NETT_FAIT_ID = null;
+let NETT_EDIT_ID = null, NETT_FAIT_ID = null, NETT_REND = 0;
 const NETT_ENVOI = {};   // lignes en cours d'enregistrement (évite un double clic)
 
 // ── Utilitaires ───────────────────────────────────────────────────────────
@@ -111,6 +111,7 @@ async function nettCharger(creche) {
       sbGet('nettoyage_plan', `select=*&creche=eq.${c}&actif=eq.true&order=type.asc,ordre.asc,libelle.asc`),
       sbGet('nettoyage_journal', `select=*&creche=eq.${c}&fait_le=gte.${depuis}&order=fait_le.desc,created_at.desc`)
     ]);
+    if (typeof npCharger === 'function') await npCharger(creche);
     if (req !== NETT_REQ) return;   // une autre crèche a été choisie entre-temps
     NETT_PLAN = plan; NETT_JOURNAL = jour;
   } catch (e) {
@@ -208,6 +209,14 @@ function renderNettoyages() {
     return;
   }
 
+  const avecPieces = typeof NP_OK !== 'undefined' && NP_OK && (NP_PIECES.length || nettPeutGerer());
+  if (avecPieces && NP_VUE === 'pieces') {
+    const n = ++NETT_REND;
+    box.innerHTML = npOnglets() + '<div id="np-zone" style="padding:0 20px"><div class="nett-vide" style="margin:0">Chargement du plan…</div></div>';
+    npRenduPieces().then(h => { const z = document.getElementById('np-zone'); if (z && n === NETT_REND) z.innerHTML = h; });
+    return;
+  }
+
   const suivis = NETT_PLAN.filter(p => p.frequence !== 'apres_usage');
   const afaire = suivis.filter(p => nettStatut(p).code === 'afaire').length;
   const resume = !NETT_PLAN.length ? ''
@@ -215,7 +224,7 @@ function renderNettoyages() {
         ? `⚠ ${afaire} nettoyage${afaire > 1 ? 's' : ''} à faire sur la période en cours`
         : '✓ Tous les nettoyages à fréquence fixe sont notés sur la période en cours'}</div>`;
 
-  let html = resume;
+  let html = (avecPieces ? npOnglets() : '') + resume;
   if (!NETT_PLAN.length) {
     html += `<div class="nett-vide">Aucun plan de nettoyage pour ${nettEsc(creche)}.
       ${nettPeutGerer() ? `<br><button class="btn btn-primary" style="margin-top:12px" onclick="nettChargerPlanType()">Charger le plan type (${NETT_PLAN_TYPE.length} lignes)</button>
@@ -263,6 +272,7 @@ async function nettEnregistrer(p, extra) {
       observation: (extra && extra.observation) || null
     };
     if (refProduit) ligne.produit_id = refProduit.id;
+    if (p.piece_id) ligne.piece_id = p.piece_id;
     const rows = await sbInsert('nettoyage_journal', ligne);
     if (!rows || !rows.length) throw new Error('refusé');
     NETT_JOURNAL.push(rows[0]);
@@ -335,7 +345,7 @@ async function nettRetirerJournal(id) {
 }
 
 // ── Gérer le plan (direction et référent(e)s) ─────────────────────────────
-function nettOuvrirPlan(id) {
+function nettOuvrirPlan(id, pieceId) {
   const p = id ? NETT_PLAN.find(x => x.id === id) : null;
   NETT_EDIT_ID = p ? p.id : null;
   document.getElementById('np-titre').textContent = p ? 'Modifier la ligne du plan' : 'Ajouter une ligne au plan';
@@ -348,6 +358,14 @@ function nettOuvrirPlan(id) {
   sel.innerHTML = '<option value="">— Aucun —</option>' + liste.map(x => `<option value="${x.id}">${nettEsc(x.nom)}</option>`).join('');
   sel.value = p && p.produit_id ? p.produit_id : '';
   sel.disabled = !liste.length;
+  // Pièce de la ligne (seulement si les pièces sont activées : sql/nettoyage_pieces.sql)
+  const pc = document.getElementById('np-piece'), grp = document.getElementById('np-piece-groupe');
+  const avecPieces = typeof NP_OK !== 'undefined' && NP_OK;
+  if (grp) grp.style.display = avecPieces ? '' : 'none';
+  if (pc && avecPieces) {
+    pc.innerHTML = '<option value="">— Non classé —</option>' + NP_PIECES.map(x => `<option value="${x.id}">${nettEsc(x.icone)} ${nettEsc(x.nom)}</option>`).join('');
+    pc.value = p && p.piece_id ? p.piece_id : (pieceId && pieceId !== 'none' ? pieceId : '');
+  }
   openModal('nett-plan');
 }
 async function nettEnregistrerPlan() {
@@ -363,6 +381,7 @@ async function nettEnregistrerPlan() {
   };
   // Colonne produit_id seulement si la nomenclature existe (script sql/produits_entretien.sql appliqué)
   if (typeof PDT_LISTE !== 'undefined' && PDT_LISTE.length) ligne.produit_id = document.getElementById('np-produit').value || null;
+  if (typeof NP_OK !== 'undefined' && NP_OK) ligne.piece_id = document.getElementById('np-piece').value || null;
   try {
     if (NETT_EDIT_ID) {
       const rows = await sbUpdate('nettoyage_plan', NETT_EDIT_ID, ligne);
