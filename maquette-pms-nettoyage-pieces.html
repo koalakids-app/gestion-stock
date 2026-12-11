@@ -36,7 +36,7 @@ main { max-width:1180px; margin:0 auto; padding:18px 18px 60px; }
 .filtres button.on { background:var(--o2); border-color:var(--o); color:var(--o); }
 
 /* vue Aujourd'hui */
-.duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px; align-items:start; }
+.duo { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; align-items:start; }
 @media (max-width: 900px) { .duo { grid-template-columns:1fr; } }
 .pieces { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
 .piece { background:#fff; border:2px solid var(--l); border-radius:16px; padding:14px; cursor:pointer; text-align:left; display:flex; gap:12px; align-items:center; }
@@ -72,6 +72,30 @@ main { max-width:1180px; margin:0 auto; padding:18px 18px 60px; }
 .obs { grid-column:1 / -1; }
 .obs input { width:100%; border:1px solid var(--l); border-radius:8px; padding:6px 9px; }
 .tout { margin-top:12px; }
+
+/* plan */
+.plan { width:100%; height:auto; display:block; }
+.plan g.zone { cursor:pointer; }
+.plan g.zone rect { transition:filter .12s; }
+.plan g.zone:hover rect { filter:brightness(.96); }
+.plan text { font-family:inherit; pointer-events:none; }
+.bascule { display:flex; gap:6px; margin-bottom:10px; align-items:center; }
+.bascule button { border:1px solid var(--l); background:#fff; padding:6px 14px; border-radius:18px; cursor:pointer; font-weight:600; font-size:13px; color:var(--g); }
+.bascule button.on { background:var(--o2); border-color:var(--o); color:var(--o); }
+.legende { display:flex; gap:14px; font-size:12px; color:var(--g); margin:8px 2px 0; flex-wrap:wrap; }
+.legende i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; border:2px solid; }
+.nonplace { margin-top:8px; font-size:12.5px; color:var(--g); }
+.nonplace button { border:1px dashed var(--g); background:#fff; border-radius:14px; padding:3px 10px; margin:2px; cursor:pointer; }
+.ludo { margin-top:14px; font-size:12.5px; color:var(--g); background:var(--bg); border-radius:10px; padding:8px 10px; }
+.bandeau-qr { background:var(--vb); color:var(--v); font-weight:700; font-size:13px; padding:8px 14px; border-bottom:1px solid #bfe5cb; }
+.scan { display:flex; gap:8px; align-items:center; margin-top:14px; padding:10px 12px; background:#fff; border:1px dashed #cfc9c2; border-radius:12px; font-size:13px; color:var(--g); flex-wrap:wrap; }
+.scan select { border:1px solid var(--l); border-radius:8px; padding:6px 8px; background:#fff; }
+/* affichettes */
+.affiches { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+.affiche { background:#fff; border:2px solid #222; border-radius:16px; padding:16px; text-align:center; break-inside:avoid; }
+.affiche .ico { font-size:40px; } .affiche h3 { margin:2px 0 8px; font-size:18px; }
+.affiche svg { width:150px; height:150px; }
+.affiche p { margin:6px 0 0; font-size:12.5px; color:#444; } .affiche code { font-size:11px; color:var(--g); word-break:break-all; }
 
 /* tablette */
 .cadre { max-width:860px; margin:0 auto; background:#1c1c1e; border-radius:34px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.18); }
@@ -129,7 +153,8 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   .top, .onglets, .no-print, .notes { display:none !important; }
-  section:not(#v-controle) { display:none !important; }
+  section[hidden] { display:none !important; }
+  .intro, .bascule { display:none !important; }
   body { background:#fff; font-size:11px; }
   details.bloc { break-inside:avoid-page; }
 }
@@ -148,26 +173,27 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
   <button class="on" data-v="jour">1 · Suivi du jour (direction / référent·e)</button>
   <button data-v="tablette">2 · Saisie sur tablette (équipe)</button>
   <button data-v="controle">3 · Dossier de contrôle (PMI, DDPP)</button>
-  <button data-v="param">4 · Paramétrer les pièces</button>
+  <button data-v="param">4 · Paramétrer les pièces et le plan</button>
+  <button data-v="qr">5 · Affichettes QR</button>
 </nav>
 
 <main>
 <!-- ───────────── 1. SUIVI DU JOUR ───────────── -->
 <section id="v-jour">
-  <p class="intro">Vendredi 11 décembre. Chaque <b>pièce</b> est une carte : un coup d’œil montre où en est le nettoyage. Un clic ouvre la pièce avec ses tâches (sols, surfaces, jouets, linge…) classées par fréquence. Cochez dans le panneau de droite pour essayer.</p>
+  <p class="intro">Vendredi 11 décembre. Le <b>plan de la crèche</b> se colore selon l’avancement : vert = à jour, orange = reste à faire, rouge = en retard. Cliquez sur une pièce pour ouvrir ses tâches (sols, surfaces, linge…) classées par fréquence, puis cochez dans le panneau de droite pour essayer.</p>
   <div class="synthese" id="synth"></div>
-  <div class="filtres" id="filtres"></div>
+  <div class="bascule"><button data-a="vue" data-k="plan" id="b-plan">🗺️ Plan</button><button data-a="vue" data-k="liste" id="b-liste">▦ Liste</button></div>
+  <div class="filtres" id="filtres" hidden></div>
   <div class="duo">
-    <div class="pieces" id="grille"></div>
+    <div><div id="grille"></div></div>
     <div class="panneau" id="panneau"></div>
   </div>
 </section>
 
 <!-- ───────────── 2. TABLETTE ───────────── -->
 <section id="v-tablette" hidden>
-  <p class="intro">Ce que voit l’équipe dans l’Accès terrain : on choisit d’abord la pièce, puis on touche « Fait » sur chaque tâche. Gros boutons, une seule pièce à l’écran. Les coches sont les mêmes que dans la vue 1.</p>
+  <p class="intro">Ce que voit l’équipe dans l’Accès terrain : on touche la pièce sur le plan (ou on scanne l’affichette QR à sa porte), puis « Fait » sur chaque tâche. Les coches sont les mêmes que dans la vue 1.</p>
   <div class="cadre"><div class="ecran" id="tablette"></div></div>
-  <div class="qr"><div class="q"></div><div><b>Option : une affichette QR par pièce.</b> Scannée à la porte du dortoir, elle ouvre directement la pièce « Dortoir » sur la tablette ou le téléphone — pas de liste à parcourir.</div></div>
 </section>
 
 <!-- ───────────── 3. CONTRÔLE ───────────── -->
@@ -195,20 +221,30 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
   </div>
 </section>
 
+<section id="v-qr" hidden>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+    <p class="intro" style="margin:0;flex:1;min-width:260px">Une affichette par pièce, à imprimer et plastifier. Scannée avec la tablette ou le téléphone de la crèche, elle ouvre directement la pièce dans l’Accès terrain (connexion habituelle par code image ou compte : le QR ne donne aucun accès à lui seul). Les QR ci-dessous sont illustratifs ; l’application génère les vrais.</p>
+    <button class="btn no-print" onclick="window.print()">Imprimer les affichettes</button>
+  </div>
+  <div class="affiches" id="affiches"></div>
+</section>
+
 <div class="notes">
-  <h3>Ce que cela changerait côté données (si la maquette vous convient)</h3>
+  <h3>Ce que cela changerait côté données</h3>
   <ul>
-    <li>Une table <code>nettoyage_pieces</code> (crèche, nom, icône, ordre, active) et une colonne <code>piece_id</code> sur <code>nettoyage_plan</code> et <code>nettoyage_journal</code> (le nom de la pièce est aussi recopié dans le registre, comme le libellé aujourd’hui : l’historique reste lisible si on renomme).</li>
+    <li>Une table <code>nettoyage_pieces</code> (crèche, nom, icône, ordre, active, position et taille sur le plan) et une colonne <code>piece_id</code> sur <code>nettoyage_plan</code> et <code>nettoyage_journal</code> (le nom de la pièce est aussi recopié dans le registre, comme le libellé aujourd’hui : l’historique reste lisible si on renomme).</li>
     <li>Les lignes actuelles du plan restent valables : elles sont rangées dans « Non classé » puis déplacées d’un clic vers la bonne pièce. Aucun relevé existant n’est perdu.</li>
     <li>Mêmes droits qu’aujourd’hui : l’équipe coche, direction et référent·e·s modifient le plan, le registre n’est jamais modifiable (suppression par l’auteur sous 15 min).</li>
+    <li>Le plan est dessiné une fois dans le paramétrage (rectangles à glisser, aimantés sur une grille) ; une pièce non placée reste accessible par une pastille sous le plan.</li>
+    <li>Les QR ouvrent <code>terrain.html?piece=…</code> : la personne se connecte comme d’habitude, le lien n’ouvre rien en public.</li>
     <li>Le PMS de Documents et le dossier de contrôle lisent le même registre, regroupé par pièce.</li>
   </ul>
-  <h3>Questions à trancher</h3>
+  <h3>Décisions prises / à trancher</h3>
   <ul>
-    <li><b>Les jouets</b> : rangés dans la pièce où ils vivent (comme ici) ou dans une pièce « Jouets » transversale ?</li>
-    <li><b>Linge</b> (draps, bavoirs) : une pièce « Buanderie / linge » ou dans le dortoir ?</li>
-    <li>Faut-il une photo ou un plan de la crèche cliquable à la place des cartes ?</li>
-    <li>Les affichettes QR par pièce vous intéressent-elles ?</li>
+    <li><b>Jouets et jeux</b> : retirés des pièces, à relier plus tard à la Ludothèque.</li>
+    <li><b>Linge</b> : suivi dans chaque pièce (draps au dortoir, bavoirs à l’espace repas, gants et linge de toilette au change…).</li>
+    <li><b>Plan</b> : à dessiner dans l’application (comme ici), ou à partir d’une image du vrai plan avec des zones cliquables par-dessus ? Le second est plus fidèle mais plus long à régler.</li>
+    <li><b>QR</b> : une affichette par pièce, imprimée depuis l’onglet 5.</li>
   </ul>
 </div>
 </main>
@@ -218,7 +254,7 @@ const T='2026-12-11', LUN='2026-12-07', MOIS='2026-12-01';
 const FREQ={apres:'Après chaque usage',jour:'Chaque jour',sem:'Chaque semaine',mois:'Chaque mois'};
 const ATT={jour:22,sem:4,mois:1};
 const NOMS=['Camille','Yanis','Inès','Sam'], HEURES=['07:45','08:10','09:30','11:20'];
-const PRODUITS=['Détergent sols','Désinfectant surfaces','Détergent-désinfectant sanitaires','Détergent doux (bois, jouets)','Détergent vaisselle','Lessive 60 °C'];
+const PRODUITS=['Détergent sols','Désinfectant surfaces','Détergent-désinfectant sanitaires','Détergent doux','Détergent vaisselle','Lessive 60 °C'];
 
 // tâche : [libellé, fréquence, méthode, produit, dernière date, nb aujourd'hui (après usage)]
 const BASE=[
@@ -227,30 +263,31 @@ const BASE=[
   ['Tables et chaises d’activité','jour','Détergent-désinfectant, séchage',2,'2026-12-10'],
   ['Poignées, interrupteurs, barrières','jour','Lingette désinfectante',2,T],
   ['Tapis et modules de motricité','jour','Surfaces lavables, séchage',2,'2026-12-10'],
-  ['Jouets en plastique et caoutchouc','sem','Eau chaude, rinçage, séchage',4,'2026-12-08'],
-  ['Jouets en bois','sem','Chiffon humide, sans tremper',4,'2026-12-08'],
-  ['Peluches et jouets en tissu','mois','Machine selon étiquette',6,'2026-12-03'],
   ['Vitres et miroirs','mois','Nettoyant vitres',2,'2026-11-02']]],
  ['repas','Espace repas','🍽️',[
   ['Tables et chaises hautes','apres','Nettoyage, désinfection, rinçage',2,null,2],
   ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Chaises hautes (démontage et lavage)','sem','Eau chaude et détergent',5,'2026-12-07']]],
+  ['Chaises hautes (démontage et lavage)','sem','Eau chaude et détergent',5,'2026-12-07'],
+  ['Bavoirs et serviettes','jour','Lavage à 60 °C',6,'2026-12-10']]],
  ['dortoir','Dortoir','😴',[
   ['Sols et surfaces','jour','Aspirateur ou balayage humide',1,'2026-12-10'],
   ['Aération de la pièce','jour','10 minutes, fenêtres ouvertes',0,T],
   ['Armatures des lits','sem','Détergent-désinfectant',2,'2026-12-09'],
   ['Draps et couvertures','sem','Lavés à 60 °C',6,'2026-12-02'],
+  ['Turbulettes (sacs de couchage)','sem','Lavage selon étiquette',6,'2026-12-08'],
   ['Matelas','mois','Désinfection des housses',2,'2026-12-01']]],
  ['change','Change et sanitaires enfants','🚼',[
   ['Plan de change et matelas à langer','apres','Détergent-désinfectant après chaque change',3,null,5],
   ['WC, pots et lavabos','jour','Pots vidés et lavés après usage',3,T],
   ['Sols','jour','Balayage humide puis lavage',1,T],
   ['Poubelle à couches','jour','Vidage, lavage du bac au besoin',3,'2026-12-10'],
+  ['Gants et linge de toilette','jour','Lavage à 60 °C',6,'2026-12-10'],
   ['Murs et faïence','mois','Détergent-désinfectant',3,'2026-11-20']]],
  ['biberon','Biberonnerie et office','🍼',[
   ['Plan de travail et évier','apres','Détergent-désinfectant, rinçage',2,null,3],
   ['Sols','jour','Balayage humide puis lavage',1,T],
   ['Poubelle','jour','Vidage, lavage du bac',1,T],
+  ['Torchons et lavettes','jour','Lavage à 60 °C',6,T],
   ['Réfrigérateur (intérieur)','sem','Détergent-désinfectant, séchage',2,'2026-12-07'],
   ['Four et micro-ondes','sem','Détergent dégraissant',4,'2026-12-04']]],
  ['entree','Entrée et vestiaire','🧥',[
@@ -264,9 +301,10 @@ const BASE=[
  ['ext','Extérieur','🌳',[
   ['Poubelles extérieures','jour','Vidage',1,'2026-12-10'],
   ['Terrasse (balayage, état)','sem','Balayage, contrôle, évacuation des déchets',1,'2026-12-08'],
-  ['Jouets d’extérieur','sem','Eau et détergent, séchage',4,'2026-12-08'],
   ['Bac à sable','sem','Contrôle, couvert après usage',1,'2026-12-07']]]
 ];
+const PLAN={entree:[20,20,190,150],adultes:[210,20,150,150],biberon:[360,20,170,150],repas:[530,20,350,150],vie:[20,170,430,210],change:[450,170,180,210],dortoir:[630,170,250,210],ext:[20,390,860,110]};
+const LUDO=['vie','ext'];
 let k=0;
 const PIECES=BASE.map(([id,nom,ico,ts])=>({id,nom,ico,taches:ts.map(t=>{
   const o={label:t[0],f:t[1],meth:t[2],produit:PRODUITS[t[3]-1]||'',der:t[4]||null,n:t[5]||0,obs:''};
@@ -288,7 +326,7 @@ function prog(p){
 function statut(p){const g=prog(p);return g.r?'retard':(g.ok===g.tot?'fini':'afaire');}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-let SEL='dortoir', FILT='tous', TSEL=null, PSEL='dortoir';
+let SEL='dortoir', FILT='tous', TSEL=null, PSEL='dortoir', VUE='plan', TQR=false;
 
 function anneau(g){const c=g.r?'var(--r)':'var(--v)';return `<div class="anneau" style="background:conic-gradient(${c} ${g.pct}%,#e5e2de 0)" data-t="${g.ok}/${g.tot}"></div>`;}
 
@@ -318,6 +356,36 @@ function enTete(p){
   return `<div class="barre"><i style="width:${g.pct}%"></i></div><div class="sub">${g.ok} tâche${g.ok>1?'s':''} sur ${g.tot} à jour${g.r?` · <b style="color:var(--r)">${g.r} en retard</b>`:''}</div>`;
 }
 
+
+function coul(p){const s=statut(p);return s==='retard'?['#fdeceb','#c0392b']:s==='fini'?['#e3f6e8','#2f9e5e']:['#fff4e8','#f0b27a'];}
+function lignes(txt,n){const m=[];let c='';txt.split(' ').forEach(w=>{if((c+' '+w).trim().length>n&&c){m.push(c);c=w;}else c=(c+' '+w).trim();});if(c)m.push(c);return m;}
+function planSvg(action,sel){
+  const zones=PIECES.filter(p=>PLAN[p.id]).map(p=>{
+    const [x,y,w,h]=PLAN[p.id],g=prog(p),[f,st]=coul(p),on=p.id===sel,cx=x+w/2,cy=y+h/2,ls=lignes(p.nom,w<200?13:26);
+    const nom=ls.map((l,i)=>`<tspan x="${cx}" dy="${i?25:0}">${esc(l)}</tspan>`).join('');
+    const bh=92+(ls.length-1)*25, y1=cy-bh/2+34, y2=y1+30, y3=y2+(ls.length-1)*25+28;
+    return `<g class="zone" data-a="${action}" data-p="${p.id}"><rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="12" fill="${f}" stroke="${on?'#f57c1f':st}" stroke-width="${on?6:3}"/>
+      <text x="${cx}" y="${y1}" text-anchor="middle" font-size="36">${p.ico}</text>
+      <text x="${cx}" y="${y2}" text-anchor="middle" font-size="21" font-weight="700" fill="#1d1d1f">${nom}</text>
+      <text x="${cx}" y="${y3}" text-anchor="middle" font-size="19" font-weight="800" fill="${st}">${g.ok}/${g.tot}${g.r?' · '+g.r+' ⚠':''}</text></g>`;}).join('');
+  const hors=PIECES.filter(p=>!PLAN[p.id]);
+  return `<svg class="plan" viewBox="0 0 900 520"><rect x="4" y="4" width="892" height="512" rx="18" fill="#fffdf9" stroke="#d9d4cc" stroke-width="3"/>${zones}
+    <text x="200" y="12" font-size="11" fill="#999" text-anchor="middle">▲ entrée principale</text></svg>
+    <div class="legende"><span><i style="background:#e3f6e8;border-color:#2f9e5e"></i>À jour</span><span><i style="background:#fff4e8;border-color:#f0b27a"></i>Reste à faire</span><span><i style="background:#fdeceb;border-color:#c0392b"></i>En retard</span></div>`
+    +(hors.length?`<div class="nonplace">Pièces pas encore placées sur le plan : ${hors.map(p=>`<button data-a="${action}" data-p="${p.id}">${p.ico} ${esc(p.nom)}</button>`).join('')}</div>`:'');
+}
+function qrSvg(seed){
+  let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;const N=25,rnd=()=>(h=(h*1664525+1013904223)>>>0)/4294967296;
+  let d='';const fin=(x,y)=>{d+=`M${x} ${y}h7v7h-7z`;};
+  const inF=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(inF(x,y))continue;if(rnd()>.52)d+=`M${x} ${y}h1v1h-1z`;}
+  const F=(x,y)=>`<path d="M${x} ${y}h7v7h-7z" fill="#000"/><path d="M${x+1} ${y+1}h5v5h-5z" fill="#fff"/><path d="M${x+2} ${y+2}h3v3h-3z" fill="#000"/>`;
+  return `<svg viewBox="-1 -1 ${N+2} ${N+2}"><rect x="-1" y="-1" width="${N+2}" height="${N+2}" fill="#fff"/><path d="${d}" fill="#000"/>${F(0,0)}${F(N-7,0)}${F(0,N-7)}</svg>`;
+}
+function renderQr(){
+  document.getElementById('affiches').innerHTML=PIECES.map(p=>`<div class="affiche"><div class="ico">${p.ico}</div><h3>${esc(p.nom)}</h3>${qrSvg(p.id)}<p><b>Scannez pour noter le nettoyage de cette pièce</b></p><p><code>terrain.html?piece=${esc(p.id)}</code></p></div>`).join('');
+}
+
 function renderJour(){
   const tous=PIECES.flatMap(p=>p.taches), q=f=>tous.filter(t=>t.f===f);
   const okj=q('jour').filter(t=>etat(t)==='ok').length, oks=q('sem').filter(t=>etat(t)==='ok').length;
@@ -330,26 +398,30 @@ function renderJour(){
   document.getElementById('filtres').innerHTML=F.map(([k,l])=>{
     const n=k==='tous'?PIECES.length:PIECES.filter(p=>statut(p)===k).length;
     return `<button class="${FILT===k?'on':''}" data-a="filt" data-k="${k}">${l} (${n})</button>`;}).join('');
-  document.getElementById('grille').innerHTML=PIECES.filter(p=>FILT==='tous'||statut(p)===FILT).map(p=>{
+  document.getElementById('filtres').hidden=VUE!=='liste';
+  document.getElementById('b-plan').classList.toggle('on',VUE==='plan');document.getElementById('b-liste').classList.toggle('on',VUE==='liste');
+  document.getElementById('grille').className=VUE==='liste'?'pieces':'';
+  document.getElementById('grille').innerHTML=VUE==='plan'?planSvg('sel',SEL):(PIECES.filter(p=>FILT==='tous'||statut(p)===FILT).map(p=>{
     const g=prog(p), s=statut(p);
     const pa=s==='retard'?`<span class="pastille r">${g.r} en retard</span>`:s==='fini'?`<span class="pastille v">Terminée</span>`:`<span class="pastille o">${g.tot-g.ok} à faire</span>`;
     return `<button class="piece ${s} ${p.id===SEL?'sel':''}" data-a="sel" data-p="${p.id}"><span class="ico">${p.ico}</span><span><b>${esc(p.nom)}</b>${pa}</span>${anneau(g)}</button>`;}).join('')
-    ||'<p style="color:var(--g)">Aucune pièce dans ce filtre.</p>';
+    ||'<p style="color:var(--g)">Aucune pièce dans ce filtre.</p>');
   const p=PIECES.find(x=>x.id===SEL)||PIECES[0];
   document.getElementById('panneau').innerHTML=`<h2><span>${p.ico}</span>${esc(p.nom)}</h2>${enTete(p)}
-    ${groupes(p)}<div class="tout"><button class="btn btn-sec" data-a="tout" data-p="${p.id}">✓ Cocher tout le quotidien de cette pièce</button></div>`;
+    ${groupes(p)}<div class="tout"><button class="btn btn-sec" data-a="tout" data-p="${p.id}">✓ Cocher tout le quotidien de cette pièce</button></div>${LUDO.includes(p.id)?'<div class="ludo">🧩 Jouets et jeux : leur nettoyage sera relié plus tard à la Ludothèque.</div>':''}`;
 }
 
 function renderTablette(){
   const el=document.getElementById('tablette');
   if(!TSEL){
     el.innerHTML=`<div class="bandeau">🧽 Nettoyages — Brunet<small>Vendredi 11 décembre · connecté·e : Vous</small></div>
-    <div class="corps"><p style="margin:0 0 12px;color:var(--g)">Quelle pièce nettoyez-vous ?</p><div class="grosses">${PIECES.map(p=>{
-      const g=prog(p),s=statut(p);return `<button class="piece ${s}" data-a="tsel" data-p="${p.id}"><span class="ico" style="font-size:38px">${p.ico}</span><b>${esc(p.nom)}</b>${anneau(g)}</button>`;}).join('')}</div></div>`;
+    <div class="corps"><p style="margin:0 0 10px;color:var(--g)">Touchez la pièce que vous nettoyez :</p>${planSvg('tsel',null)}
+    <div class="scan">📷 <b>Ou scannez l’affichette de la pièce.</b> Simuler un scan :
+      <select data-a="scan"><option value="">Choisir une affichette…</option>${PIECES.map(p=>`<option value="${p.id}">${p.ico} ${esc(p.nom)}</option>`).join('')}</select></div></div>`;
   } else {
     const p=PIECES.find(x=>x.id===TSEL);
     el.innerHTML=`<div class="bandeau"><button class="btn btn-sec" data-a="tsel" data-p="">← Pièces</button>${p.ico} ${esc(p.nom)}</div>
-    <div class="corps">${enTete(p)}${groupes(p,true)}</div>`;
+    ${TQR?'<div class="bandeau-qr">📷 Ouvert par l’affichette QR de la pièce</div>':''}<div class="corps">${enTete(p)}${groupes(p,true)}</div>`;
   }
 }
 
@@ -398,7 +470,7 @@ function renderParam(){
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="ptache" data-p="${p.id}">＋ Ajouter une tâche</button><button class="btn btn-sec" disabled title="Maquette">Copier vers une autre pièce…</button></div>`;
 }
 
-function tout(){renderJour();renderTablette();renderControle();renderParam();}
+function tout(){renderJour();renderTablette();renderControle();renderParam();renderQr();}
 const P_=id=>PIECES.find(x=>x.id===id);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]'); if(!b||b.tagName==='SELECT'||b.tagName==='INPUT') return;
@@ -409,7 +481,8 @@ document.addEventListener('click',e=>{
   else if(a==='tout'){p.taches.forEach(t=>{if(t.f==='jour'&&etat(t)!=='ok'){t.der=T;t.par='Vous';t.h=new Date().toTimeString().slice(0,5);}});}
   else if(a==='sel') SEL=b.dataset.p;
   else if(a==='filt') FILT=b.dataset.k;
-  else if(a==='tsel') TSEL=b.dataset.p||null;
+  else if(a==='tsel'){TSEL=b.dataset.p||null;TQR=false;}
+  else if(a==='vue') VUE=b.dataset.k;
   else if(a==='psel') PSEL=b.dataset.p;
   else if(a==='haut'||a==='bas'){const x=PIECES.indexOf(p),y=a==='haut'?x-1:x+1;[PIECES[x],PIECES[y]]=[PIECES[y],PIECES[x]];}
   else if(a==='pdel') p.taches.splice(i,1);
@@ -424,6 +497,7 @@ document.addEventListener('change',e=>{
   const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a,p=P_(b.dataset.p),i=+b.dataset.i;
   if(a==='prod'||a==='pprod') p.taches[i].produit=b.value;
   else if(a==='pfreq') p.taches[i].f=b.value;
+  else if(a==='scan'){if(!b.value)return;TSEL=b.value;TQR=true;}
   else if(a==='obs') {p.taches[i].obs=b.value;p.taches[i].obsOuvert=false;}
   else return; tout();
 });
@@ -434,7 +508,7 @@ document.addEventListener('input',e=>{
 });
 document.querySelectorAll('.onglets button').forEach(bt=>bt.addEventListener('click',()=>{
   document.querySelectorAll('.onglets button').forEach(x=>x.classList.toggle('on',x===bt));
-  ['jour','tablette','controle','param'].forEach(v=>document.getElementById('v-'+v).hidden=(v!==bt.dataset.v));
+  ['jour','tablette','controle','param','qr'].forEach(v=>document.getElementById('v-'+v).hidden=(v!==bt.dataset.v));
   tout();
 }));
 tout();
