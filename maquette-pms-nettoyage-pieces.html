@@ -415,15 +415,13 @@ const BASE_PICOT2=[
  ['reserve','Réserve','🗄️',[
   ['Sols','sem','Balayage humide puis lavage',1,'2026-12-08'],
   ['Étagères','mois','Chiffon et détergent',2,'2026-12-01']]],
- ['devant','Espace dortoirs et allaitement','🍼',[
-  ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Fauteuil d’allaitement','sem','Lingette désinfectante',2,'2026-12-09'],
-  ['Allèges vitrées et skydôme','mois','Nettoyant vitres',2,'2026-11-20']]],
  ['vie','Espace de vie','🧸',[
   ['Tables et chaises (après chaque repas)','apres','Nettoyage, désinfection, rinçage',2,null,2],
   ['Sols','jour','Balayage humide puis lavage',1,T],
   ['Poignées, interrupteurs, portillons','jour','Lingette désinfectante',2,T],
   ['Murets','sem','Détergent-désinfectant',2,'2026-12-08'],
+  ['Fauteuil d’allaitement','sem','Lingette désinfectante',2,'2026-12-09'],
+  ['Allèges vitrées et skydôme','mois','Nettoyant vitres',2,'2026-11-20'],
   ['Bavoirs et serviettes','jour','Lavage à 60 °C',6,'2026-12-10'],
   ['Chaises hautes (démontage et lavage)','sem','Eau chaude et détergent',5,'2026-12-07']]],
  ['palais','Palais des bébés','🏰',[
@@ -464,7 +462,10 @@ const BASE_PICOT2=[
  ['wc','WC','🚻',[
   ['WC et lavabo','jour','Détergent-désinfectant',3,T],
   ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Poubelle','jour','Vidage',1,'2026-12-10']]]
+  ['Poubelle','jour','Vidage',1,'2026-12-10']]],
+ ['technique','Local technique','🔧',[
+  ['Sols','mois','Balayage humide puis lavage',1,'2026-12-03'],
+  ['Surfaces et plinthes','mois','Chiffon humide',2,'2026-12-03']]]
 ];
 /* Une crèche = son plan (image recadrée), ses zones (rectangle [x,y,l,h] ou polygone {p:[[x,y]…],l:[x,y] position de l'étiquette})
    exprimées dans les coordonnées de la page du PDF : (x - origine) × échelle = pixel de l'image. */
@@ -480,18 +481,17 @@ const CRECHES={
    cuisine:{p:[[897,428],[1108,428],[1108,540],[1045,540],[1040,600],[930,635],[897,615]],l:[990,500]},
    buanderie:[900,625,162,110],wc:[1100,615,138,105],repos:[1040,722,198,213],
    accueil:{p:[[580,812],[895,812],[895,935],[632,935]],l:[760,872]},
-   bureau:[900,775,115,160]}}, picot2:{nom:'Picot 2',base:BASE_PICOT2,img:'docs/prive/plan-picot2.png',w:1030,h:1215,orig:[85,205],ech:1,aff:560,f:1.3,pdf:'picot_2_08.01.2024.pdf',def:'palais',court:{devant:'Allaitement',rangement:'Rangement',motricite:'Motricité',palais:'Palais des bébés'},ludo:['vie','motricite','palais'],
+   bureau:[900,775,115,160]}}, picot2:{nom:'Picot 2',base:BASE_PICOT2,img:'docs/prive/plan-picot2.png',w:1030,h:1215,orig:[85,205],ech:1,aff:560,f:1.3,pdf:'picot_2_08.01.2024.pdf',def:'palais',court:{technique:'Local tech.',rangement:'Rangement',motricite:'Motricité',palais:'Palais des bébés'},ludo:['vie','motricite','palais'],
   zones:{
    dortoir2:{p:[[125,272],[418,448],[418,578],[125,578]],l:[260,430]},
    dortoir1:[125,582,293,163],
    rangement:{p:[[432,412],[466,343],[676,466],[636,544]],l:[548,430]},
    motricite:{p:[[848,440],[1090,578],[990,752],[742,610],[793,533],[832,548]],l:[925,590]},
    reserve:{p:[[738,640],[880,700],[930,745],[738,745]],l:[800,715]},
-   devant:{p:[[420,450],[636,546],[680,468],[793,533],[740,612],[738,745],[420,745]],l:[570,625]},
-   vie:{p:[[610,777],[890,777],[890,945],[985,945],[985,1300],[728,1300],[728,1035],[610,1035]],l:[800,1000]},
+   vie:{p:[[420,450],[636,546],[680,468],[793,533],[740,612],[738,745],[704,745],[704,777],[890,777],[890,945],[985,945],[985,1300],[728,1300],[728,1035],[610,1035],[610,777],[616,777],[616,745],[420,745]],l:[800,1000]},
    palais:[805,1115,110,110],
    change:[610,1037,118,178],bureaux:[610,1217,118,168],accueil:[730,1303,255,82],cuisine:[893,775,92,170],
-   vestiaires:[237,777,181,118],buanderie:[418,780,122,115],wc:[495,900,60,60]}}
+   vestiaires:[237,777,181,118],buanderie:{p:[[418,780],[606,780],[606,862],[558,862],[558,898],[418,898]],l:[490,835]},wc:[558,862,48,90],technique:[495,900,60,60]}}
 };
 let CUR='cuers', CRE=CRECHES.cuers, ZONES=CRE.zones, PLAN_ORIGINE=CRE.orig, PLAN_ECHELLE=CRE.ech, PLAN_IMG=CRE.img, PLAN_W=CRE.w, PLAN_H=CRE.h, COURT=CRE.court, LUDO=CRE.ludo;
 function construire(base){let k=0;return base.map(([id,nom,ico,ts])=>({id,nom,ico,taches:ts.map(t=>{
