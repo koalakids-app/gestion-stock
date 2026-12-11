@@ -11,17 +11,21 @@ export async function signalerDepot(sb: any, d: {
   stagiaire_id?: string;
   libelle: string;
   nom: string; // prénom de la personne concernée, pour le texte de la notification
+  // Dossier d'inscription d'un enfant (voir pieces-dossier.ts) : libellés des pièces obligatoires
+  // encore manquantes. undefined = non évalué ; [] = dossier complet.
+  manquantes?: string[];
 }) {
   try {
     if (!d.creche_id) return;
     const { data: creche } = await sb.from('creches').select('org_id').eq('id', d.creche_id).maybeSingle();
+    const manque = d.manquantes?.length ? ` — dossier incomplet, il manque : ${d.manquantes.join(', ')}` : '';
     const { error } = await sb.from('depots_externes').insert({
       org_id: creche?.org_id ?? null,
       creche_id: d.creche_id,
       source: d.source,
       enfant_id: d.enfant_id ?? null,
       stagiaire_id: d.stagiaire_id ?? null,
-      libelle: d.libelle,
+      libelle: d.libelle + manque,
     });
     if (error) { console.error('[depot-externe] insertion', error); return; }
 
@@ -40,8 +44,14 @@ export async function signalerDepot(sb: any, d: {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cle}`, apikey: cle },
       body: JSON.stringify({
         referent_ids: ids,
-        title: d.source === 'enfant' ? 'Document déposé par une famille' : 'Document déposé par une stagiaire',
-        body: `${d.nom} : ${d.libelle}`,
+        title: d.source !== 'enfant' ? 'Document déposé par une stagiaire'
+          : d.manquantes?.length ? 'Dossier incomplet : document déposé par une famille'
+          : d.manquantes ? 'Dossier complet : document déposé par une famille'
+          : 'Document déposé par une famille',
+        body: d.manquantes?.length
+          ? `${d.nom} : ${d.libelle}. Il manque : ${d.manquantes.join(', ')}`
+          : d.manquantes ? `${d.nom} : ${d.libelle}. Toutes les pièces demandées sont reçues.`
+          : `${d.nom} : ${d.libelle}`,
         url: './demandes.html',
         // Même tag pour une même personne : dix photos d'affilée = une seule
         // notification qui se met à jour, pas dix.
