@@ -31,6 +31,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resoudreJeton } from "../_shared/session-lien.ts";
 import { signalerDepot } from "../_shared/depot-externe.ts";
+import { libellePiece, piecesManquantes } from "../_shared/pieces-dossier.ts";
 import { ACCORD_VISAGE, hashTexteAccord, sha256 } from "../_shared/accord-visage.ts";
 
 const CORS = {
@@ -259,10 +260,13 @@ Deno.serve(async (req) => {
     const contacts = await contactsDeLaCreche(sb, acces.creche_id);
 
     const accord_visage = await accordVisage(sb, acces);
+    const dossier = await piecesManquantes(sb, acces.enfant_id);
     const soutiens = await soutiensDeLEnfant(sb, acces.enfant_id);
 
     return json({
       documents,
+      // Pièces du dossier d'inscription encore à fournir (null = dossier non demandé en ligne).
+      dossier_pieces: dossier,
       soutiens,
       fermetures,
       accord_visage,
@@ -293,7 +297,12 @@ Deno.serve(async (req) => {
   }
 
   if (action === "upload") {
-    const libelle = String(body.libelle || "").trim().slice(0, 120);
+    // Pièce du dossier choisie dans la liste « Il manque » : classée sous sa clé (la fiche enfant la
+    // voit alors comme reçue) ; sinon dépôt libre comme avant.
+    const cle = String(body.piece_key || "").trim();
+    const libelleCle = cle ? libellePiece(cle) : null;
+    if (cle && !libelleCle) return erreur("piece_inconnue");
+    const libelle = (libelleCle ?? String(body.libelle || "")).trim().slice(0, 120);
     const filename = String(body.filename || "fichier").trim().slice(0, 150);
     const ext = (filename.split(".").pop() || "").toLowerCase();
     const fourni = String(body.content_type || "").toLowerCase().replace("image/jpg", "image/jpeg");
@@ -317,18 +326,20 @@ Deno.serve(async (req) => {
 
     const { error: insErr } = await sb.from("enfants_documents_admin").insert({
       enfant_id: acces.enfant_id, bucket: BUCKET, path,
-      filename: `${libelle} — ${filename}`, piece_key: `espace_famille:${libelle}`.slice(0, 160),
+      filename: `${libelle} — ${filename}`, piece_key: cle || `espace_famille:${libelle}`.slice(0, 160),
     });
     if (insErr) {
       console.error("[espace-famille] enregistrement", insErr);
       await sb.storage.from(BUCKET).remove([path]).catch(() => {});
       return erreur("enregistrement_impossible", 500);
     }
+    const dossier = await piecesManquantes(sb, acces.enfant_id);
     await signalerDepot(sb, {
       source: "enfant", creche_id: acces.creche_id, enfant_id: acces.enfant_id,
       libelle: `${libelle} (espace famille)`, nom: enfant?.prenom || "Un enfant",
+      manquantes: dossier ? dossier.manquantes.map((m) => m.label) : undefined,
     });
-    return json({ ok: true });
+    return json({ ok: true, dossier_pieces: dossier });
   }
 
   if (action === "accord_visage") {

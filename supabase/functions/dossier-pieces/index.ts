@@ -34,6 +34,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { signalerDepot } from "../_shared/depot-externe.ts";
+import { piecesManquantes } from "../_shared/pieces-dossier.ts";
 import { resoudreJeton } from "../_shared/session-lien.ts";
 
 const CORS_HEADERS = {
@@ -190,6 +191,9 @@ Deno.serve(async (req) => {
       await signalerDepot(supabase, {
         source: "enfant", creche_id: enf?.creche_id ?? null, enfant_id: dossier.enfant_id,
         libelle: filename, nom: enf?.prenom || "Un enfant",
+        // Pendant un lot de fichiers (`dernier:false`), seul le dernier dit ce qui manque.
+        manquantes: body.dernier === false ? undefined
+          : (await piecesManquantes(supabase, dossier.enfant_id))?.manquantes.map((m) => m.label),
       });
     }
 

@@ -515,6 +515,31 @@ async function accordSigner(){
   rendre();
 }
 
+/* Dossier d'inscription incomplet : liste des pièces qui manquent, chacune avec son dépôt direct.
+   La crèche est prévenue à chaque dépôt (avec ce qui manque encore). */
+let PIECE_FAITE=null;
+function carteDossierIncomplet(d){
+  const p=d.dossier_pieces;
+  if(!p)return '';
+  const m=p.manquantes||[];
+  if(!m.length){
+    return PIECE_FAITE?'<div class="card"><h2><i class="ti ti-circle-check"></i> Dossier complet</h2><p style="margin:0">Merci, toutes les pièces demandées sont reçues par la crèche.</p></div>':'';
+  }
+  const recues=p.total-m.length;
+  return '<div class="card acc-a-signer" id="dossierIncomplet"><h2><i class="ti ti-folder-exclamation"></i> Dossier d\'inscription incomplet <span class="nouveau">À compléter</span></h2>'
+    +'<p style="margin:0 0 8px"><b>Il manque '+m.length+' pièce'+(m.length>1?'s':'')+'</b> pour '+esc(d.enfant.prenom||'votre enfant')
+    +' ('+recues+' reçue'+(recues>1?'s':'')+' sur '+p.total+'). Envoyez-les ici en photo ou en PDF : la crèche est prévenue.</p>'
+    +(PIECE_FAITE?'<p class="ok-acc" style="margin:0 0 8px">Merci, document envoyé.</p>':'')
+    +m.map(x=>'<div class="dep-msg" data-lib="'+esc(x.label)+'" data-piece="'+esc(x.key)+'"><div class="dep-t"><i class="ti ti-file-alert"></i> '+esc(x.label)+'</div>'
+      +'<div class="dep-btns">'
+      +'<label class="btn btn-g"><i class="ti ti-camera"></i> Prendre en photo<input type="file" class="dep-file" accept="image/*" capture="environment" hidden/></label>'
+      +'<label class="btn btn-g"><i class="ti ti-folder"></i> Choisir un fichier<input type="file" class="dep-file" accept="image/*,application/pdf" hidden/></label></div>'
+      +'<div class="dep-nom vide"></div>'
+      +'<button class="btn dep-go" disabled><i class="ti ti-send"></i> Envoyer</button>'
+      +'<div class="dep-st"></div></div>').join('')
+    +'</div>';
+}
+
 function vueAccueil(d){
   const dernier=d.messages[0];
   const une=dernier
@@ -536,7 +561,7 @@ function vueAccueil(d){
     +'<button class="tuile" data-aller="creche"><i class="ti ti-address-book"></i><b>Contacts</b><small>et fermetures</small></button>'
     +(d.suivi_token?'<a class="tuile" href="famille-suivi.html?t='+encodeURIComponent(d.suivi_token)+'"><i class="ti ti-heart-handshake"></i><b>Suivi</b><small>de '+esc(d.enfant.prenom||'l\'enfant')+'</small></a>':'')
     +'</div>';
-  return carteAccordVisage(d)+carteSoutienAccueil(d)+une+cartePointage(d)+prochaine+tuiles+carteAppareil();
+  return carteAccordVisage(d)+carteDossierIncomplet(d)+carteSoutienAccueil(d)+une+cartePointage(d)+prochaine+tuiles+carteAppareil();
 }
 
 function vueInfos(d){
@@ -550,7 +575,7 @@ function vueDocs(d){
   const deps=d.depots.length
     ?'<div style="margin-top:14px"><strong style="font-size:13px">Déjà envoyés</strong>'
       +d.depots.map(x=>'<div class="dep"><span>'+esc(x.nom)+'</span><span style="color:var(--muted)">'+esc(fmtDate(x.date))+'</span></div>').join('')+'</div>':'';
-  return carteAccordVisage(d)+(carteDocuments(d)||'<div class="card"><h2><i class="ti ti-files"></i> Vos documents</h2><p class="vide" style="margin:0">Le devis et le contrat signé apparaîtront ici.</p></div>')
+  return carteAccordVisage(d)+carteDossierIncomplet(d)+(carteDocuments(d)||'<div class="card"><h2><i class="ti ti-files"></i> Vos documents</h2><p class="vide" style="margin:0">Le devis et le contrat signé apparaîtront ici.</p></div>')
     +carteReglement()
     +'<div class="card"><h2><i class="ti ti-cloud-upload"></i> Envoyer un document</h2>'
     +'<p class="vide" style="margin-top:0">Certificat, attestation, ordonnance… (photo ou PDF, 8 Mo max). La crèche est prévenue.</p>'
@@ -607,7 +632,7 @@ async function reduire(file,type){
 }
 
 /* Dépôt commun à l'onglet Documents et aux messages. Renvoie true si le document est parti. */
-async function deposer(libelle,file,st,btn){
+async function deposer(libelle,file,st,btn,pieceKey){
   const echec=t=>{st.className='err';st.textContent=t;return false;};
   if(!libelle)return echec('Indiquez de quel document il s\'agit.');
   if(!file)return echec('Choisissez un fichier.');
@@ -618,8 +643,9 @@ async function deposer(libelle,file,st,btn){
   try{
     const r=await reduire(file,type);
     if(r.blob.size>MAX_BYTES)throw new Error('trop_volumineux');
-    await appel('upload',{libelle,filename:file.name,content_type:r.type,content_base64:await lireBase64(r.blob)});
+    const rep=await appel('upload',{libelle,piece_key:pieceKey||undefined,filename:file.name,content_type:r.type,content_base64:await lireBase64(r.blob)});
     DONNEES.depots.unshift({nom:libelle+' — '+file.name,date:new Date().toISOString()});
+    if(rep&&rep.dossier_pieces!==undefined)DONNEES.dossier_pieces=rep.dossier_pieces;   /* liste « Il manque » à jour */
     return true;
   }catch(e){btn.disabled=false;return echec(messageErreur(e));}
 }
@@ -643,8 +669,9 @@ function liaisonsDepotMessages(){
     }));
     go.addEventListener('click',async()=>{
       const lib=(bloc.dataset.lib||(bloc.querySelector('.dep-lib')||{}).value||'').trim();
-      const ok=await deposer(lib,fichier,st,go);
-      if(ok){DEPOT_FAIT={msg:bloc.dataset.m};MSG_OUVERT=bloc.dataset.m;rendre();}
+      const ok=await deposer(lib,fichier,st,go,bloc.dataset.piece);
+      if(ok&&bloc.dataset.piece){PIECE_FAITE=bloc.dataset.piece;rendre();}
+      else if(ok){DEPOT_FAIT={msg:bloc.dataset.m};MSG_OUVERT=bloc.dataset.m;rendre();}
     });
   });
   wrap.querySelectorAll('[data-dep-autre]').forEach(b=>b.addEventListener('click',()=>{DEPOT_FAIT=null;MSG_OUVERT=b.dataset.depAutre;rendre();}));
