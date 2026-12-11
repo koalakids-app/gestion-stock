@@ -194,7 +194,8 @@ function npPanneau() {
     ${parFreq || '<div class="nett-vide" style="margin:0">Aucune ligne de nettoyage pour cette pièce.</div>'}
     ${npPeutDessiner() ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
       ${cur.id !== 'none' ? `<button class="btn btn-secondary btn-sm" onclick="nettOuvrirPlan(null,'${cur.id}')">+ Ajouter une ligne à cette pièce</button>` : ''}
-      <button class="btn btn-secondary btn-sm" onclick="npEdition(true)">⚙️ Paramétrer les pièces et le plan</button></div>` : ''}`;
+      <button class="btn btn-secondary btn-sm" onclick="npEdition(true)">⚙️ Paramétrer les pièces et le plan</button>
+      ${cur.id !== 'none' ? `<button class="btn btn-secondary btn-sm" onclick="npAffichettes('${cur.id}')">🖨️ Affichette QR</button>` : ''}</div>` : ''}`;
 }
 
 function npPanneauEdition() {
@@ -205,6 +206,7 @@ function npPanneauEdition() {
         <button class="btn btn-secondary btn-sm" title="Monter" onclick="npDeplacer('${p.id}',-1)" ${i ? '' : 'disabled'}>↑</button>
         <button class="btn btn-secondary btn-sm" title="Descendre" onclick="npDeplacer('${p.id}',1)" ${i < NP_PIECES.length - 1 ? '' : 'disabled'}>↓</button>
         <button class="btn btn-secondary btn-sm" onclick="npDemarrerTrace('${p.id}')" ${NP_IMAGE ? '' : 'disabled'}>✏️ ${p.zone ? 'Redessiner' : 'Dessiner'}</button>
+        <button class="btn btn-secondary btn-sm" title="Imprimer l’affichette QR de cette pièce" onclick="npAffichettes('${p.id}')">🖨️ QR</button>
         <button class="btn btn-secondary btn-sm" title="Renommer" onclick="npRenommer('${p.id}')">Aa</button>
         <button class="btn btn-secondary btn-sm" title="Retirer la pièce" onclick="npRetirer('${p.id}')">🗑</button></div></div>`).join('');
   const modeles = NP_MODELES.map((m, i) => `<option value="${i}">${m.icone} ${npEsc(m.nom)} (${m.l.length} lignes)</option>`).join('');
@@ -214,6 +216,7 @@ function npPanneauEdition() {
       <button class="btn btn-primary btn-sm" onclick="npAjouter()">Ajouter la pièce</button></div>
     <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
       ${nettEstDirection() ? `<button class="btn btn-secondary btn-sm" onclick="npChoisirPlan()">📎 ${NP_IMAGE ? 'Remplacer le plan' : 'Importer le plan'}</button>` : ''}
+      <button class="btn btn-secondary btn-sm" onclick="npAffichettes()" ${NP_PIECES.length ? '' : 'disabled'}>🖨️ Affichettes QR (toutes)</button>
       <button class="btn btn-secondary btn-sm" onclick="npEdition(false)">✓ Terminé</button></div>
     <div class="nett-methode" style="margin-top:8px">Chaque ligne du plan de nettoyage se rattache à une pièce depuis sa fiche (✏️, champ « Pièce »). Les lignes sans pièce restent sous « Non classé ».</div>`;
 }
@@ -338,4 +341,55 @@ async function npEnvoyerPlan(f) {
     showNotif('✓ Plan importé');
     nettRecharger();
   } catch (e) { showNotif('⚠ Plan non importé : ' + (e.message || e)); }
+}
+
+// ── Affichettes QR (une par pièce, à imprimer et afficher dans la pièce) ──────
+// Le QR ouvre l'Accès terrain sur la fiche de nettoyage de la pièce (terrain.html?piece=<id>) :
+// la personne se connecte avec son compte habituel, rien de public n'est exposé.
+function npLienPiece(id) {
+  const base = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+  return base + 'terrain.html?piece=' + encodeURIComponent(id);
+}
+function npQrImage(texte) {
+  return new Promise((ok, ko) => {
+    if (typeof QRCode === 'undefined') return ko(new Error('générateur de QR code indisponible'));
+    const div = document.createElement('div'); div.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(div);
+    try {
+      new QRCode(div, { text: texte, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+      setTimeout(() => {
+        const cv = div.querySelector('canvas'), im = div.querySelector('img');
+        const src = cv ? cv.toDataURL('image/png') : (im ? im.src : '');
+        div.remove(); src ? ok(src) : ko(new Error('QR code non généré'));
+      }, 60);
+    } catch (e) { div.remove(); ko(e); }
+  });
+}
+async function npAffichettes(id) {
+  const liste = id ? NP_PIECES.filter(p => p.id === id) : NP_PIECES;
+  if (!liste.length) return showNotif('⚠ Aucune pièce à imprimer.');
+  if (window.kkLibs) await window.kkLibs.pret();
+  const fen = window.open('', '_blank');
+  if (!fen) return showNotif('⚠ Autorisez l’ouverture de fenêtres pour imprimer.');
+  try {
+    const creche = nettCreche() || '';
+    const cartes = [];
+    for (const p of liste) {
+      const img = await npQrImage(npLienPiece(p.id));
+      cartes.push(`<section><div class="ico">${npEsc(p.icone)}</div><h1>${npEsc(p.nom)}</h1><div class="cr">${npEsc(creche)}</div>
+        <img src="${img}" alt="QR code"><p class="a">Nettoyage de cette pièce</p>
+        <p class="b">Scannez ce code avec la tablette ou le téléphone de l’équipe, connectez-vous à l’Accès terrain, puis notez ce que vous venez de nettoyer.</p></section>`);
+    }
+    fen.document.open();
+    fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Affichettes de nettoyage — ${npEsc(creche)}</title>
+      <style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#222}
+      section{width:210mm;height:148.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;page-break-inside:avoid;border-bottom:1px dashed #bbb;padding:8mm 16mm}
+      section:nth-child(2n){border-bottom:none}.ico{font-size:38px;line-height:1}h1{margin:4px 0 0;font-size:30px}.cr{color:#777;font-size:14px;margin-bottom:8px}
+      img{width:62mm;height:62mm}.a{margin:8px 0 2px;font-size:18px;font-weight:700}.b{margin:0;font-size:13px;color:#555;max-width:140mm}
+      .pied{position:fixed;bottom:2mm;left:0;right:0;text-align:center;font-size:9px;color:#999}
+      @media screen{body{background:#eee}section{background:#fff;margin:10px auto}}</style></head><body>${cartes.join('')}
+      <div class="pied">Application créée par David Bucari</div>
+      <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    fen.document.close();
+  } catch (e) { fen.close(); showNotif('⚠ Affichettes non générées : ' + (e.message || e)); }
 }

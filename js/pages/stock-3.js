@@ -311,6 +311,7 @@ nettoyages: `
   <li><strong>Direction</strong> : <strong>📎 Importer le plan</strong> (image ou PDF, première page) ; le plan est stocké dans un espace privé, jamais publié</li>
   <li><strong>Direction et référent·e·s</strong> : <strong>⚙️ Paramétrer les pièces</strong> pour ajouter une pièce à partir d'un modèle (avec ses lignes de nettoyage proposées), la <strong>dessiner</strong> sur le plan (clic sur chaque angle, puis ✓ Valider), la renommer, la monter / descendre ou la retirer (ses lignes passent en « Non classé », le registre est conservé)</li>
   <li>Une ligne se rattache à une pièce dans sa fiche (✏️, champ « Pièce »)</li>
+  <li><strong>🖨️ Affichette QR</strong> (pièce affichée, ou « Affichettes QR (toutes) » dans le paramétrage) : une page à imprimer par pièce, à afficher dans la pièce. En scannant le code, l'équipe arrive dans l'<strong>Accès terrain</strong> directement sur les nettoyages de cette pièce (connexion avec son compte habituel)</li>
 </ul>
 
 <div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--ink)">📋 Registre et export</div>
