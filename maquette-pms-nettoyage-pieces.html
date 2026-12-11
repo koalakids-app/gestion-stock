@@ -306,6 +306,11 @@ const BASE=[
   ['Armatures des lits','sem','Détergent-désinfectant',2,'2026-12-09'],
   ['Draps et couvertures','sem','Lavés à 60 °C',6,'2026-12-08'],
   ['Matelas','mois','Désinfection des housses',2,'2026-12-01']]],
+ ['jardin','Jardin','🌳',[
+  ['Contrôle de la propreté avant la sortie des enfants','jour','Déchets, objets dangereux, état du sol',0,T],
+  ['Balayage et évacuation des déchets','sem','Balai, bac à déchets',0,'2026-12-08'],
+  ['Mobilier extérieur (bancs, tables)','sem','Eau et détergent doux, séchage',4,'2026-12-07'],
+  ['Portillon et poignées donnant sur le jardin','sem','Lingette désinfectante',2,'2026-12-03']]],
  ['buanderie','Buanderie','🧺',[
   ['Filtre du sèche-linge','jour','Vider le filtre à peluches',0,T],
   ['Plan de pliage','jour','Lingette désinfectante',2,'2026-12-10'],
@@ -321,9 +326,9 @@ const BASE=[
   ['Sols','sem','Balayage humide puis lavage',1,'2026-12-09']]]
 ];
 /* Zones sur le plan (coordonnées du PDF : x, y, largeur, hauteur) */
-const ZONES={wc:[312,132,100,63],buanderie:[315,195,97,97],bureau:[413,130,82,135],accueil:[343,268,152,105],vestiaires:[252,295,90,130],reserve:[252,428,90,100],cuisine:[252,530,90,155],change:[252,688,90,130],vie:[345,375,150,540],dortoir1:[218,830,122,248],dortoir2:[342,915,153,160]};
-const PLAN_ORIGINE=[195,95], PLAN_ECHELLE=1.5, PLAN_IMG='docs/prive/plan-cuers.png', PLAN_W=488, PLAN_H=1508;
-const LUDO=['vie'];
+const ZONES={wc:[312,132,100,63],buanderie:[315,195,97,97],bureau:[413,130,82,135],accueil:[343,268,152,105],vestiaires:[252,295,90,130],reserve:[252,428,90,100],cuisine:[252,530,90,155],change:[252,688,90,130],vie:[345,375,150,540],dortoir1:[218,830,122,248],dortoir2:[342,915,153,160],jardin:[499,375,92,700]};
+const PLAN_ORIGINE=[195,95], PLAN_ECHELLE=1.5, PLAN_IMG='docs/prive/plan-cuers.png', PLAN_W=622, PLAN_H=1508;
+const LUDO=['vie','jardin'];
 let k=0;
 const PIECES=BASE.map(([id,nom,ico,ts])=>({id,nom,ico,taches:ts.map(t=>{
   const o={label:t[0],f:t[1],meth:t[2],produit:PRODUITS[t[3]-1]||'',der:t[4]||null,n:t[5]||0,obs:''};
