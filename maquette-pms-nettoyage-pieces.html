@@ -14,7 +14,7 @@ button, select, input { font-family:inherit; font-size:inherit; }
 .top h1 { font-size:20px; margin:0; flex:1; min-width:240px; }
 .top h1 small { display:block; font-size:12px; font-weight:500; color:var(--g); }
 .maq { background:var(--ab); color:var(--a); font-size:12px; font-weight:700; padding:4px 10px; border-radius:12px; }
-.choix select { border:1px solid var(--l); border-radius:10px; padding:8px 10px; background:#fff; }
+.choix select { max-width:170px; border:1px solid var(--l); border-radius:10px; padding:8px 10px; background:#fff; }
 .onglets { display:flex; gap:6px; padding:10px 22px 0; background:#fff; border-bottom:1px solid var(--l); overflow-x:auto; }
 .onglets button { border:0; background:none; padding:10px 14px; font-weight:600; color:var(--g); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
 .onglets button.on { color:var(--o); border-color:var(--o); }
@@ -276,8 +276,11 @@ const BASE=[
   ['Bavoirs et serviettes','jour','Lavage à 60 °C',6,'2026-12-10'],
   ['Chaises hautes (démontage et lavage)','sem','Eau chaude et détergent',5,'2026-12-07'],
   ['Baies et cloisons vitrées','mois','Nettoyant vitres',2,'2026-11-02']]],
- ['cuisine','Cuisine','🍽️',[
+ ['cuisine','Cuisine et biberonnerie','🍽️',[
   ['Plan de travail et évier','apres','Détergent-désinfectant, rinçage',5,null,3],
+  ['Plan de préparation des biberons','apres','Détergent-désinfectant avant et après chaque préparation',2,null,4],
+  ['Lavage des biberons et tétines','apres','Goupillon, eau chaude et détergent, rinçage, séchage',5,null,6],
+  ['Chauffe-biberon','jour','Débrancher, laisser refroidir, vider l’eau, nettoyer l’extérieur, essuyer',5,T],
   ['Sols','jour','Balayage humide puis lavage',1,T],
   ['Poubelle','jour','Vidage, lavage du bac',1,T],
   ['Torchons et lavettes','jour','Lavage à 60 °C',6,T],
@@ -328,6 +331,7 @@ const BASE=[
 /* Zones sur le plan (coordonnées du PDF : x, y, largeur, hauteur) */
 const ZONES={wc:[312,132,100,63],buanderie:[315,195,97,97],bureau:[413,130,82,135],accueil:[343,268,152,105],vestiaires:[252,295,90,130],reserve:[252,428,90,100],cuisine:[252,530,90,155],change:[252,688,90,130],vie:[345,375,150,540],dortoir1:[218,830,122,248],dortoir2:[342,915,153,160],jardin:[499,375,92,700]};
 const PLAN_ORIGINE=[195,95], PLAN_ECHELLE=1.5, PLAN_IMG='docs/prive/plan-cuers.png', PLAN_W=622, PLAN_H=1508;
+const COURT={cuisine:'Cuisine'};
 const LUDO=['vie','jardin'];
 let k=0;
 const PIECES=BASE.map(([id,nom,ico,ts])=>({id,nom,ico,taches:ts.map(t=>{
@@ -392,7 +396,7 @@ function planSvg(action,sel){
     return `<g class="zone" data-a="${action}" data-p="${p.id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${f}" fill-opacity=".38" stroke="${on?'#f57c1f':st}" stroke-width="${on?6:3}"/>
       <g paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round" text-anchor="middle" font-weight="800">
       <text x="${cx}" y="${cy-(petit?4:8)}" font-size="${petit?22:30}" stroke="none">${p.ico}</text>
-      <text x="${cx}" y="${cy+(petit?14:18)}" font-size="${petit?14:17}" fill="#1d1d1f">${esc(p.nom)}</text>
+      <text x="${cx}" y="${cy+(petit?14:18)}" font-size="${petit?14:17}" fill="#1d1d1f">${esc(COURT[p.id]||p.nom)}</text>
       <text x="${cx}" y="${cy+(petit?30:38)}" font-size="${petit?13:16}" fill="${st}">${g.ok}/${g.tot}${g.r?' · '+g.r+' ⚠':''}</text></g></g>`;}).join('');
   const hors=PIECES.filter(p=>!ZONES[p.id]);
   return `<svg class="plan" viewBox="0 0 ${PLAN_W} ${PLAN_H}" style="max-width:430px;margin:0 auto"><image href="${PLAN_IMG}" width="${PLAN_W}" height="${PLAN_H}"/>${zones}</svg>
