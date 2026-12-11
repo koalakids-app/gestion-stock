@@ -167,7 +167,7 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
   <h1>Nettoyage des locaux — pièce par pièce<small><span id="titre-creche">Plan réel de la micro-crèche de Cuers</span> · Stock › Nettoyages · Accès terrain · dossier de contrôle</small></h1>
   <span class="maq">MAQUETTE — données d’exemple</span>
   <label class="choix">Crèche
-    <select id="sel-creche"><option value="cuers">Cuers</option><option value="picot">Picot 1</option><option value="picot2">Picot 2</option><option disabled>Autres crèches : plan à importer</option></select>
+    <select id="sel-creche"><option value="cuers">Cuers</option><option value="picot">Picot 1</option><option value="picot2">Picot 2</option><option value="brunet">Brunet</option><option disabled>Autres crèches : plan à importer</option></select>
   </label>
 </div>
 <nav class="onglets">
@@ -473,11 +473,26 @@ const BASE_PICOT2=[
   ['Sols','mois','Balayage humide puis lavage',1,'2026-12-03'],
   ['Surfaces et plinthes','mois','Chiffon humide',2,'2026-12-03']]]
 ];
+const _p=id=>BASE_PICOT2.find(x=>x[0]===id), _q=id=>BASE_PICOT.find(x=>x[0]===id);
+const BASE_BRUNET=[_q('vie'),_q('dortoir'),_p('cuisine'),_p('change'),
+ ['langer','Table à langer et WC petit','🚼',[
+  ['Table à langer','apres','Détergent-désinfectant après chaque change',3,null,5],
+  ['WC enfant et lavabo','jour','Détergent-désinfectant',3,T],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Poubelle à couches','jour','Vidage, lavage du bac au besoin',3,'2026-12-10'],
+  ['Murs et faïence','mois','Détergent-désinfectant',3,'2026-11-20']]],
+ _p('rangement'),_p('accueil'),_p('vestiaires'),_p('buanderie'),_p('wc'),_p('technique'),_p('bureaux')];
 /* Une crèche = son plan (image recadrée), ses zones (rectangle [x,y,l,h] ou polygone {p:[[x,y]…],l:[x,y] position de l'étiquette})
    exprimées dans les coordonnées de la page du PDF : (x - origine) × échelle = pixel de l'image. */
 const CRECHES={
  cuers:{nom:'Cuers',base:BASE_CUERS,img:'docs/prive/plan-cuers-r.png',w:1508,h:623,rot:623,orig:[195,95],ech:1.5,pdf:'Plan_crèche.pdf',f:1.5,def:'dortoir1',court:{cuisine:'Cuisine'},ludo:['vie','jardin'],
   zones:{wc:[312,132,100,63],buanderie:[315,195,97,97],bureau:[413,130,82,135],accueil:[343,268,152,105],vestiaires:[252,295,90,130],reserve:[252,428,90,100],cuisine:[252,530,90,155],change:[252,688,90,130],vie:[345,375,150,540],dortoir1:[218,830,122,248],dortoir2:[342,915,153,160],jardin:[499,375,92,700]}},
+ brunet:{nom:'Brunet',base:BASE_BRUNET,img:'docs/prive/plan-brunet.png',w:952,h:1064,orig:[30,120],ech:1.4,aff:560,f:1.3,pdf:'img20261211_13224949.pdf',def:'vie',court:{langer:'Table à langer',technique:'Local tech.',vestiaires:'Vestiaire',rangement:'Rangement'},ludo:['vie'],
+  zones:{
+   bureaux:[45,222,217,114],vestiaires:[262,180,196,156],technique:[318,135,110,45],buanderie:{p:[[428,135],[560,135],[560,293],[458,293],[458,180],[428,180]],l:[510,230]},wc:[560,135,136,120],
+   langer:[560,255,136,125],change:[560,380,136,57],rangement:[560,437,136,95],accueil:[45,337,170,131],
+   vie:{p:[[215,337],[458,337],[458,293],[560,293],[560,532],[696,532],[696,743],[425,743],[425,662],[45,662],[45,468],[215,468]],l:[330,560]},
+   dortoir:[45,662,380,206],cuisine:[425,743,271,125]}},
  picot:{nom:'Picot 1',base:BASE_PICOT,img:'docs/prive/plan-picot1.png',w:1110,h:885,orig:[165,75],ech:1,pdf:'Plan_Toulon_Picot.pdf',f:1.43,def:'dortoir',court:{cuisine:'Cuisine',repos:'Repos / vestiaire',buanderie:'Buanderie / réserve',bureau:'Bureau / réunion',motricite:'Motricité'},ludo:['vie','motricite'],
   zones:{
    motricite:{p:[[292,147],[445,147],[445,368],[318,368],[238,218]],l:[360,262]},
