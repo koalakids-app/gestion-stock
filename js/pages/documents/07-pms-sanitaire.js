@@ -536,6 +536,7 @@ async function pmsPrefill(force){
   const note=document.getElementById('pms-auto-note');
   if(!cr){const nb=document.getElementById('pms-nett');if(nb)nb.innerHTML=pmsNettHtml();const nr=document.getElementById('pms-remise');if(nr)nr.innerHTML=pmsRemiseHtml();if(note)note.textContent='Choisissez une crèche : ses informations (adresse, SIRET, agrément PMI, capacité…) se remplissent seules.';return;}
   pmsMajNett();
+  if(typeof pqCharger==='function')pqCharger();
   const cap=await pmsChargerCap(cr.id);
   /* la crèche a changé pendant la lecture : on laisse la dernière demande finir */
   const choisie=pmsCrecheChoisie();
@@ -616,6 +617,7 @@ TPL.pms_sanitaire={
   <div class="f"><label>PMS — N° / version</label>${inHtml('pms_version',v.pms_version)}</div>
   <p class="auto-note" id="pms-auto-note"></p>
   <div style="margin:0 0 12px"><button type="button" class="btn btn-g" onclick="pmsRecharger()"><i class="ti ti-refresh"></i> Recharger les informations de la crèche</button></div>
+  <div id="pms-quest"></div>
 
   <h3>1. Présentation de l’établissement</h3>
   <div class="f"><label>Adresse du site</label>${inHtml('pms_adresse',v.pms_adresse)}</div>
@@ -652,17 +654,20 @@ TPL.pms_sanitaire={
   <h3>Nettoyage des jeux et des espaces de vie</h3>
   <p class="hint" style="font-size:13px;font-style:normal">Traçabilité tenue dans l’application Stock (onglet Nettoyages) : plan de la crèche et registre horodaté.</p>
   <div id="pms-nett"></div>
+  <div id="pms-modules"></div>
 
   <h3>3. Flux de l’activité et analyse des dangers (HACCP)</h3>
   ${pmsTxtHtml('flux',8)}
   ${pmsTxtHtml('danger',3)}
   <div id="pms-t-hz">${pmsTblHtml('hz')}</div>
+  <div id="pms-bloc-remise">
   <h3>Remise en température : relevés des 14 derniers jours</h3>
   <p class="hint" style="font-size:13px;font-style:normal">Registre tenu en ligne dans l’Accès terrain (tuile « Remise en température »), en complément de la fiche 3 papier vierge (annexe du PDF) : plat, températures et heures, conformité, visa.</p>
   <div id="pms-remise"></div>
   ${pmsArchiveHtml()}
   ${pmsTxtHtml('sonde',3)}
   ${pmsTblBloc('so')}
+  </div>
 
   <h3>4. Traçabilité</h3>
   ${pmsTxtHtml('trace',6)}
@@ -692,6 +697,7 @@ TPL.pms_sanitaire={
   });
   /* crèche déjà connue (référent, réponse reprise) : on complète les champs vides */
   pmsPrefill(false);
+  if(typeof pqInit==='function')pqInit();
  },
  pdf:doc=>{
   const g=id=>{const e=document.getElementById('ff_'+id);return e?String(e.value||'').trim():'';};
@@ -781,11 +787,16 @@ TPL.pms_sanitaire={
   }
 
   /* ---------- 3. Flux et dangers ---------- */
+  /* parties ajoutées selon le questionnaire d'activités (js/pages/documents/08-pms-questionnaire.js) */
+  if(typeof pqTextes==='function'&&pqTextes().length){
+    need(20);P('Activités propres à la crèche',10.5,true);
+    pqTextes().forEach(m=>{P(m.t,10,true);bloc(PMS_ST.txt[m.k]);});
+  }
   H('3. FLUX DE L’ACTIVITÉ ET ANALYSE DES DANGERS (HACCP)');
   String(PMS_ST.txt.flux||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach((l,i)=>P((i+1)+'. '+l,10,false,M+3));
   bloc(PMS_ST.txt.danger);
   tbl('hz');
-  {
+  if(typeof pqRemise!=='function'||pqRemise()){
     const cr=pmsCrecheChoisie(),d=cr&&PMS_REMISE[pmsNettCle(cr)];
     need(24);P('Remise en température : relevés des 14 derniers jours',10,true);
     if(!d||d.erreur){
@@ -810,9 +821,11 @@ TPL.pms_sanitaire={
       }
     }
   }
-  P('Contrôle de la sonde de température',10.5,true);
-  bloc(PMS_ST.txt.sonde);
-  tbl('so');
+  if(typeof pqRemise!=='function'||pqRemise()){
+    P('Contrôle de la sonde de température',10.5,true);
+    bloc(PMS_ST.txt.sonde);
+    tbl('so');
+  }
 
   /* ---------- 4. Traçabilité ---------- */
   H('4. TRAÇABILITÉ');

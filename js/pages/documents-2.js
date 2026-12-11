@@ -227,6 +227,12 @@ pms: `
   <li>Dans chaque tableau : <strong>Ajouter une ligne</strong>, modifier une cellule, supprimer une ligne (✕) ou <strong>Revenir au modèle</strong>. Les textes ont leur bouton <strong>Revenir au texte type</strong>.</li>
   <li>Les mentions entre [crochets] et les températures (63 °C à cœur, +3 °C à réception…) sont des repères d’usage à confirmer avec le prestataire et la DDPP.</li>
 </ul>
+<div class="st">🧩 Questionnaire d'activités et versions</div>
+<ul>
+  <li>En haut du PMS, l'encadré <strong>Activités de la crèche et versions du PMS</strong> pose quelques questions (repas livrés, remise en température, repas sur place, goûters, biberons, PAI, jardin, linge…). Les réponses décident des <strong>parties</strong> du PMS : les registres de remise en température et de réfrigérateur n'apparaissent que si la crèche reçoit des repas, a des biberons ou garde des médicaments au froid ; des parties rédigées s'ajoutent (cuisine sur place, goûters, biberonnerie, allergies et PAI, linge, extérieur, nuisibles). Leurs textes types sont à relire et à adapter, comme le reste.</li>
+  <li><strong>Enregistrer les réponses</strong> (direction et référent·e·s). Tant qu'aucune réponse n'est enregistrée, le PMS reste identique à avant.</li>
+  <li><strong>Publier une version</strong> fige les réponses, les pièces du plan et le contenu saisi, avec les noms des signataires. L'encadré affiche ensuite <strong>PMS à jour</strong>, ou <strong>PMS à mettre à jour (n)</strong> avec la liste de ce qui a changé (réponse modifiée, pièce ajoutée ou retirée). L'historique des versions reste consultable ; une version publiée ne se modifie pas.</li>
+</ul>
 <div class="st">🧽 Nettoyage des jeux et des espaces</div>
 <ul>
   <li>Sous les bonnes pratiques, un bloc <strong>lit en direct</strong> le plan et le registre de la crèche choisie, tenus dans l’application <strong>Stock › Nettoyages</strong> : fréquence, nombre de nettoyages sur 30 jours, dernier nettoyage et qui l’a fait. Les <strong>produits utilisés</strong> se remplissent seuls : ce sont ceux saisis à chaque nettoyage (par ligne, puis liste récapitulative des 30 derniers jours avec nombre d’utilisations), à l’écran et dans le PDF.</li>
