@@ -47,7 +47,53 @@ async function sbFetchAuth(url, opts) {
     await skRefreshToken();
     r = await fetch(url, build());
   }
+  // Session morte (jeton de renouvellement révoqué : déconnexion depuis un autre module ou
+  // appareil) : l'enregistrement échouait en silence. On redemande le mot de passe sans
+  // fermer la fenêtre en cours, puis on rejoue la requête.
+  if (r.status === 401 && SK_USER && await skReconnecter()) r = await fetch(url, build());
   return r;
+}
+
+let _skReconnexion = null;
+function skReconnecter() {
+  if (_skReconnexion) return _skReconnexion;
+  _skReconnexion = new Promise(resolve => {
+    const fond = document.createElement('div');
+    fond.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    fond.innerHTML = `<form style="background:#fff;border-radius:14px;padding:22px;max-width:360px;width:100%;font-family:inherit">
+      <div style="font-weight:700;font-size:16px;margin-bottom:6px">Session expirée</div>
+      <div style="font-size:13px;color:#555;margin-bottom:12px">Retapez votre mot de passe pour continuer : ce que vous avez saisi est conservé.<br><b>${esc(SK_USER && SK_USER.email)}</b></div>
+      <input type="password" autocomplete="current-password" placeholder="Mot de passe" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;box-sizing:border-box">
+      <div class="err" style="color:#c00;font-size:12px;min-height:16px;margin:6px 0"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" class="annuler" style="padding:9px 14px;border:1px solid #ccc;background:#fff;border-radius:8px">Annuler</button>
+        <button type="submit" style="padding:9px 14px;border:0;background:#2563EB;color:#fff;border-radius:8px;font-weight:600">Se reconnecter</button>
+      </div></form>`;
+    document.body.appendChild(fond);
+    const form = fond.querySelector('form'), pwd = fond.querySelector('input'), err = fond.querySelector('.err');
+    const fin = ok => { fond.remove(); _skReconnexion = null; resolve(ok); };
+    pwd.focus();
+    fond.querySelector('.annuler').onclick = () => fin(false);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      err.textContent = '';
+      try {
+        const r = await fetch(`${SUPA_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPA_KEY },
+          body: JSON.stringify({ email: SK_USER.email, password: pwd.value }),
+        });
+        const s = await r.json();
+        if (!r.ok || !s.access_token) { err.textContent = 'Mot de passe incorrect.'; return; }
+        SK_TOKEN = s.access_token;
+        SK_REFRESH = s.refresh_token || null;
+        skScheduleRefresh(s.expires_in);
+        fin(true);
+      } catch (x) { err.textContent = 'Erreur réseau. Réessayez.'; }
+    };
+  });
+  return _skReconnexion;
 }
 
 const SUPA_HEADERS = {
@@ -796,6 +842,18 @@ async function saveProposition() {
     : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
         const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
       }));
+
+  // jeton vérifié avant l'envoi des photos (le stockage répond 400, pas 401, à un jeton périmé)
+  if (!IS_LOCAL && SK_USER) {
+    try {
+      const v = await fetch(`${SUPA_URL}/auth/v1/user`, { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + skAuthToken() } });
+      if (v.status === 401 || v.status === 403) {
+        await skRefreshToken();
+        const v2 = await fetch(`${SUPA_URL}/auth/v1/user`, { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + skAuthToken() } });
+        if ((v2.status === 401 || v2.status === 403) && !(await skReconnecter())) { showNotif('⚠ Session expirée : proposition non enregistrée'); return; }
+      }
+    } catch (e) { /* réseau : l'enregistrement signalera l'erreur */ }
+  }
 
   const hasLocal = _propositionPhotos.some(p => p.local);
   if (hasLocal) showNotif('📤 Envoi des photos…');
