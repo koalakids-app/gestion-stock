@@ -480,7 +480,7 @@ const BASE_OLL=[_q('vie'),_q('dortoir'),_p('cuisine'),_p('change'),_p('buanderie
 /* Une crèche = son plan (image recadrée), ses zones (rectangle [x,y,l,h] ou polygone {p:[[x,y]…],l:[x,y] position de l'étiquette})
    exprimées dans les coordonnées de la page du PDF : (x - origine) × échelle = pixel de l'image. */
 const CRECHES={
- cuers:{nom:'Cuers',base:BASE_CUERS,img:'docs/prive/plan-cuers-r.png',w:1508,h:623,rot:623,orig:[195,95],ech:1.5,pdf:'Plan_crèche.pdf',f:1.5,def:'dortoir1',court:{cuisine:'Cuisine'},ludo:['vie','jardin'],
+ cuers:{nom:'Cuers',base:BASE_CUERS,img:'docs/prive/plan-cuers-r.png',w:1056,h:623,rot:623,sx:0.7,orig:[195,95],ech:1.5,pdf:'Plan_crèche.pdf',f:1.15,def:'dortoir1',court:{cuisine:'Cuisine'},ludo:['vie','jardin'],
   zones:{wc:[312,132,100,63],buanderie:[315,195,97,97],bureau:[413,130,82,135],accueil:[343,268,152,105],vestiaires:[252,295,90,130],reserve:[252,428,90,100],cuisine:[252,530,90,155],change:[252,688,90,130],vie:[345,375,150,540],dortoir1:[218,830,122,248],dortoir2:[342,915,153,160],jardin:[499,375,92,700]}},
  brunet:{nom:'Brunet',base:BASE_BRUNET,img:'docs/prive/plan-brunet.png',w:952,h:1050,orig:[30,130],ech:1.4,aff:560,f:1.3,pdf:'img20261211_13224949.pdf',def:'vie',court:{vestiaires:'Vestiaire',rangement:'Rangement'},ludo:['vie'],
   zones:{
@@ -579,7 +579,7 @@ function planSvg(action,sel){
   const [ox,oy]=PLAN_ORIGINE,E=PLAN_ECHELLE,F=CRE.f||1;
   const zones=PIECES.filter(p=>ZONES[p.id]).map(p=>{
     const z=ZONES[p.id],poly=Array.isArray(z)?[[z[0],z[1]],[z[0]+z[2],z[1]],[z[0]+z[2],z[1]+z[3]],[z[0],z[1]+z[3]]]:z.p;
-    const R=CRE.rot?(a=>[a[1],CRE.rot-a[0]]):(a=>a);
+    const R=CRE.rot?(a=>[a[1]*(CRE.sx||1),CRE.rot-a[0]]):(a=>a);
     const pts=poly.map(q=>R([(q[0]-ox)*E,(q[1]-oy)*E])), xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
     const lab=Array.isArray(z)?[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]:R([(z.l[0]-ox)*E,(z.l[1]-oy)*E]);
     const h=Math.max(...ys)-Math.min(...ys),w=Math.max(...xs)-Math.min(...xs),g=prog(p),s=statut(p),on=p.id===sel;
