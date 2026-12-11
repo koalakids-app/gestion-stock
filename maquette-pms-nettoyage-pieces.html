@@ -167,7 +167,7 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
   <h1>Nettoyage des locaux — pièce par pièce<small><span id="titre-creche">Plan réel de la micro-crèche de Cuers</span> · Stock › Nettoyages · Accès terrain · dossier de contrôle</small></h1>
   <span class="maq">MAQUETTE — données d’exemple</span>
   <label class="choix">Crèche
-    <select id="sel-creche"><option value="cuers">Cuers</option><option value="picot">Picot 1</option><option value="picot2">Picot 2</option><option value="brunet">Brunet</option><option disabled>Autres crèches : plan à importer</option></select>
+    <select id="sel-creche"><option value="cuers">Cuers</option><option value="picot">Picot 1</option><option value="picot2">Picot 2</option><option value="brunet">Brunet</option><option value="ollioules">Ollioules</option><option disabled>Autres crèches : plan à importer</option></select>
   </label>
 </div>
 <nav class="onglets">
@@ -476,6 +476,7 @@ const BASE_PICOT2=[
 const _p=id=>BASE_PICOT2.find(x=>x[0]===id), _q=id=>BASE_PICOT.find(x=>x[0]===id);
 const BASE_BRUNET=[_q('vie'),_q('dortoir'),_p('cuisine'),_p('change'),
  _p('rangement'),_p('accueil'),_p('vestiaires'),_p('buanderie'),_p('wc'),_p('bureaux')];
+const BASE_OLL=[_q('vie'),_q('dortoir'),_p('cuisine'),_p('change'),_p('buanderie'),_p('wc'),_p('accueil'),_p('vestiaires'),_p('bureaux'),BASE_CUERS.find(x=>x[0]==='jardin')];
 /* Une crèche = son plan (image recadrée), ses zones (rectangle [x,y,l,h] ou polygone {p:[[x,y]…],l:[x,y] position de l'étiquette})
    exprimées dans les coordonnées de la page du PDF : (x - origine) × échelle = pixel de l'image. */
 const CRECHES={
@@ -487,6 +488,13 @@ const CRECHES={
    change:[560,255,136,182],rangement:[560,437,136,95],accueil:[45,337,170,131],
    vie:{p:[[215,337],[458,337],[458,293],[560,293],[560,532],[696,532],[696,743],[425,743],[425,662],[45,662],[45,468],[215,468]],l:[330,560]},
    dortoir:[45,662,380,206],cuisine:[425,743,271,125]}},
+ ollioules:{nom:'Ollioules',base:BASE_OLL,img:'docs/prive/plan-ollioules.png',w:1660,h:890,orig:[-420,0],ech:1,aff:1000,f:1.9,pdf:'PLAN_KOK_OLL___EXT_54M2.pdf',def:'vie',court:{cuisine:'Cuisine',change:'Salle de change',vestiaires:'Vestiaire',bureaux:'Bureau'},ludo:['vie','jardin'],
+  zones:{
+   jardin:[-394,8,516,830],
+   vie:{p:[[140,12],[628,12],[628,208],[975,208],[975,570],[405,570],[405,298],[140,298]],l:[640,400]},
+   dortoir:{p:[[140,298],[405,298],[405,565],[535,565],[535,815],[140,815]],l:[290,640]},
+   cuisine:[628,28,347,180],wc:[980,28,238,197],buanderie:[975,225,243,105],change:[975,388,243,227],
+   bureaux:[975,622,243,216],accueil:[712,572,263,266],vestiaires:[535,572,177,243]}},
  picot:{nom:'Picot 1',base:BASE_PICOT,img:'docs/prive/plan-picot1.png',w:1110,h:885,orig:[165,75],ech:1,pdf:'Plan_Toulon_Picot.pdf',f:1.43,def:'dortoir',court:{cuisine:'Cuisine',repos:'Repos / vestiaire',buanderie:'Buanderie / réserve',bureau:'Bureau / réunion',motricite:'Motricité'},ludo:['vie','motricite'],
   zones:{
    motricite:{p:[[292,147],[445,147],[445,368],[318,368],[238,218]],l:[360,262]},
