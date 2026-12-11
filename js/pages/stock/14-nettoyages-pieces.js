@@ -321,14 +321,27 @@ async function npImageDepuisFichier(f) {
     return { blob: await npCanvasEnBlob(cv), type: 'image/jpeg', ext: 'jpg', w: cv.width, h: cv.height };
   } finally { URL.revokeObjectURL(url); }
 }
+// L'organisation n'est pas dans SK_PROFILE (lu avec id, name, role, creche_id seulement) : on la demande à la base.
+let NP_ORG = null;
+async function npOrg() {
+  if (NP_ORG) return NP_ORG;
+  if (SK_PROFILE && SK_PROFILE.org_id) return (NP_ORG = SK_PROFILE.org_id);
+  try {
+    const r = await sbFetchAuth(`${SUPA_URL}/rest/v1/rpc/kk_mon_org`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (r.ok) { const v = await r.json(); if (typeof v === 'string' && v) NP_ORG = v; }
+  } catch (e) { /* message ci-dessous */ }
+  return NP_ORG;
+}
 async function npEnvoyerPlan(f) {
   const creche = nettCreche();
-  if (!creche || !SK_PROFILE || !SK_PROFILE.org_id) return showNotif('⚠ Organisation introuvable.');
+  if (!creche) return showNotif('⚠ Choisissez d’abord une crèche.');
+  const orgId = await npOrg();
+  if (!orgId) return showNotif('⚠ Organisation introuvable.');
   if (f.size > 25 * 1024 * 1024) return showNotif('⚠ Fichier trop lourd (25 Mo maximum).');
   if (NP_IMAGE && NP_PIECES.some(p => p.zone) && !confirm('Remplacer le plan ?\nLes zones déjà dessinées garderont leur position : vérifiez qu’elles tombent bien sur le nouveau plan.')) return;
   try {
     const im = await npImageDepuisFichier(f);
-    const chemin = `${SK_PROFILE.org_id}/${creche.replace(/[^a-zA-Z0-9]+/g, '_')}-${Date.now()}.${im.ext}`;
+    const chemin = `${orgId}/${creche.replace(/[^a-zA-Z0-9]+/g, '_')}-${Date.now()}.${im.ext}`;
     const r = await sbFetchAuth(`${SUPA_URL}/storage/v1/object/${NP_BUCKET}/${chemin}`, { method: 'POST', headers: { 'Content-Type': im.type }, body: im.blob });
     if (!r.ok) throw new Error('envoi refusé (' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 160) + ')');
     const ligne = { creche, image_path: chemin, largeur: im.w, hauteur: im.h };
