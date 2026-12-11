@@ -230,6 +230,7 @@ pms: `
 <div class="st">🧽 Nettoyage des jeux et des espaces</div>
 <ul>
   <li>Sous les bonnes pratiques, un bloc <strong>lit en direct</strong> le plan et le registre de la crèche choisie, tenus dans l’application <strong>Stock › Nettoyages</strong> : fréquence, nombre de nettoyages sur 30 jours, dernier nettoyage et qui l’a fait. Les <strong>produits utilisés</strong> se remplissent seuls : ce sont ceux saisis à chaque nettoyage (par ligne, puis liste récapitulative des 30 derniers jours avec nombre d’utilisations), à l’écran et dans le PDF.</li>
+  <li>Quand la crèche a paramétré ses <strong>pièces</strong> (Stock › Nettoyages › Par pièce), le tableau est classé <strong>pièce par pièce</strong> et le <strong>plan de la crèche</strong> s'affiche coloré selon les 30 derniers jours (vert : chaque ligne de la pièce notée, orange : au moins une ligne sans nettoyage noté). Le PDF reprend ce plan.</li>
   <li>Le PDF ajoute cette synthèse et le <strong>détail des 14 derniers jours</strong>. Si le registre est illisible ou le plan vide, le PDF le signale au lieu de rester muet.</li>
   <li>Les plans déjà enregistrés gardent leur contenu : le bouton <strong>Revenir au modèle</strong> d’un tableau ajoute les nouvelles lignes types.</li>
 </ul>
