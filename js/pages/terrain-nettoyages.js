@@ -10,6 +10,7 @@ const NT_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdoma
 const NT_TYPES={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 const NT_PERIODE={apres_usage:'aujourd’hui',quotidien:'aujourd’hui',hebdomadaire:'cette semaine',mensuel:'ce mois-ci'};
 let NT_PIECES=[],NT_PIECE=null,NT_FORCE='';
+let NT_PRODUITS=[];
 let NT_CRECHE='',NT_PLAN=[],NT_JOURNAL=[],NT_FAIT_ID=null,NT_ENVOI=false,NT_REQ=0;
 
 function ntJour(d){
@@ -56,11 +57,15 @@ async function ntCharger(){
     NT_CRECHE=NT_FORCE||await ntCrecheCourt();
     const depuis=ntJour(new Date(Date.now()-35*864e5));
     const reqPlan=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',NT_CRECHE).eq('actif',true).order('type').order('ordre').order('libelle');
-    const[p0,j,pc]=await Promise.all([
-      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id'),
+    const[p00,j,pc,pr]=await Promise.all([
+      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id'),
       sb.from('nettoyage_journal').select('id,plan_id,fait_le,fait_par,produit,observation,created_at,libelle').eq('creche',NT_CRECHE).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(500),
-      sb.from('nettoyage_pieces').select('id,nom,icone,ordre').eq('creche',NT_CRECHE).eq('actif',true).order('ordre').order('nom')
+      sb.from('nettoyage_pieces').select('id,nom,icone,ordre').eq('creche',NT_CRECHE).eq('actif',true).order('ordre').order('nom'),
+      sb.from('produits_entretien').select('id,nom').eq('actif',true)
     ]);
+    /* produit prévu au plan (sql/produits_entretien.sql) : sans la colonne, on relit comme avant */
+    const p0=p00.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id'):p00;
+    NT_PRODUITS=pr.error?[]:(pr.data||[]);
     /* sans sql/nettoyage_pieces.sql la colonne piece_id n'existe pas : on relit sans, la liste reste à plat */
     const p=p0.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre'):p0;
     NT_PIECES=pc.error?[]:(pc.data||[]);
@@ -88,8 +93,9 @@ function ntRender(){
   let html='<div class="nt-resume '+(aFaire?'todo':'ok')+'">'+(aFaire?'⏳ '+aFaire+' nettoyage'+(aFaire>1?'s':'')+' à faire':'✅ Tout est à jour')+' · '+esc(NT_CRECHE)+'</div>';
   const ligne=p=>{
     const st=ntStatut(p);
+    const prevu=ntProduitPrevu(p);
     return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
-      +'<small>'+esc(NT_FREQ[p.frequence]||'')+(p.methode?' · '+esc(p.methode):'')+'</small>'
+      +'<small>'+esc(NT_FREQ[p.frequence]||'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
       +ntBadge(p,st)+'</div>'
       +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
   };
@@ -140,6 +146,11 @@ async function ntOuvrirPiece(id){
 }
 function ntFermer(){document.getElementById('ovNett').classList.remove('on');}
 
+/* Produit prévu au plan pour cette ligne (nomenclature commune), '' si aucun */
+function ntProduitPrevu(p){
+  const x=p&&p.produit_id?NT_PRODUITS.find(q=>q.id===p.produit_id):null;
+  return x?x.nom:'';
+}
 async function ntOuvrirFait(id){
   const p=NT_PLAN.find(x=>x.id===id);if(!p)return;
   NT_FAIT_ID=id;
@@ -162,11 +173,23 @@ async function ntOuvrirFait(id){
     const{data}=await sb.from('articles').select('nom').eq('creche',NT_CRECHE).eq('cat','Entretien').order('nom');
     ajouter((data||[]).map(a=>a.nom));
   }catch(e){}
+  const prevu=ntProduitPrevu(p);
+  if(prevu)ajouter([prevu]);
   document.getElementById('ntProduitSel').innerHTML='<option value="">— Aucun / non précisé —</option>'
     +noms.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')
     +'<option value="__autre__">✏️ Autre produit (saisir)…</option>';
-  document.getElementById('ntProduitSel').value='';
+  /* produit prévu : proposé d'office (rien à chercher), « Autre produit » rouvre la liste */
+  const sel=document.getElementById('ntProduitSel'),bloc=document.getElementById('ntProduitPrevu');
+  sel.value=prevu||'';
+  document.getElementById('ntProduit').value=prevu||'';
   document.getElementById('ntProduit').style.display='none';
+  sel.style.display=prevu?'none':'';
+  bloc.style.display=prevu?'flex':'none';
+  document.getElementById('ntProduitPrevuNom').textContent=prevu;
+}
+function ntProduitAutre(){
+  document.getElementById('ntProduitPrevu').style.display='none';
+  document.getElementById('ntProduitSel').style.display='';
 }
 function ntProduitChoisi(){
   const s=document.getElementById('ntProduitSel').value,i=document.getElementById('ntProduit');
