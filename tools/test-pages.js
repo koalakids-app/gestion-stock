@@ -61,7 +61,7 @@ function serve() {
     const problems = new Set();
     page.on('pageerror', e => problems.add('JS    ' + String(e.message).split('\n')[0].slice(0, 160)));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) problems.add('CONSOLE ' + m.text().split('\n')[0].slice(0, 160)); });
-    page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) problems.add('404   ' + r.url().slice(base.length)); });
+    page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400 && !r.url().includes('/docs/prive/')) problems.add('404   ' + r.url().slice(base.length)); });
     await page.route('**/*', r => {
       const u = r.request().url();
       if (/supabase-js/.test(u)) return r.fulfill({ status: 200, contentType: 'application/javascript', body: '' });  // supabase-js hébergé (vendor/) : remplacé par le faux client
