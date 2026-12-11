@@ -81,10 +81,13 @@ async function pmcCharger(){
   ]);
   if(jeton!==PMC.n)return;   /* la crèche ou la période a changé pendant la lecture */
   /* pièces et plan de la crèche (sql/nettoyage_pieces.sql) : facultatifs, sans eux le tableau reste à plat */
+  /* version signée en vigueur du PMS et réponses au questionnaire d'activités (sql/pms_questionnaire.sql) : facultatives */
+  const versions=await pmcEssai(async()=>{const r=await sb.from('pms_versions').select('numero,publiee_le,publiee_par_nom,signataires,reponses,pieces,changements,contenu').eq('creche',cle).order('numero',{ascending:false});if(r.error)throw r.error;return r.data||[];});
+  const activites=await pmcEssai(async()=>{const r=await sb.from('pms_activites').select('reponses').eq('creche',cle).maybeSingle();if(r.error)throw r.error;return r.data?r.data.reponses||{}:null;});
   const pieces=await pmcEssai(async()=>{const r=await sb.from('nettoyage_pieces').select('id,nom,icone,ordre,zone').eq('creche',cle).eq('actif',true).order('ordre').order('nom');if(r.error)throw r.error;return r.data||[];});
   const dd={plan:plan.data||[],journal:journal.data||[],produits:produits.data,pieces:pieces.data||[]};
   const planImg=(plan.data&&journal.data&&pieces.data&&pieces.data.length)?await pmcPlanColore(dd,cle):null;
-  PMC.data={cr,remise,frigo,plan,journal,produits,etab,pms,pieces:pieces.data||[],planImg};
+  PMC.data={cr,remise,frigo,plan,journal,produits,etab,pms,pieces:pieces.data||[],planImg,versions,activites};
   pmcDessiner();
 }
 
@@ -164,6 +167,29 @@ function pmcBloc(titre,pastille,corps,ouvert){
 }
 function pmcPl(n,mot){return n+' '+mot+(n>1?'s':'');}
 
+/* Version du PMS en vigueur : numéro, date, signataires, parties, et écart avec l'état actuel de la crèche */
+const PMC_QUEST={traiteur:'Repas livrés par un traiteur',rmt:'Remise en température sur place',sur_place:'Repas préparés sur place',gouters:'Goûters préparés ou fournis par la crèche',biberons:'Biberons préparés ou réchauffés',chauffe:'Chauffe-biberon',lait:'Lait maternel conservé au froid',pai:'PAI ou allergie connue',medic:'Médicaments conservés au froid',jardin:'Jardin ou terrasse',sable:'Bac à sable',linge:'Linge lavé sur place'};
+function pmcVersionEcarts(d){
+  const v=d.versions&&d.versions.data&&d.versions.data[0];if(!v)return [];
+  const c=[],av=v.reponses||{},a=d.activites&&d.activites.data;
+  if(a)Object.keys(PMC_QUEST).forEach(k=>{if(!!av[k]!==!!a[k])c.push('Réponse modifiée : « '+PMC_QUEST[k]+' » → '+(a[k]?'oui':'non'));});
+  const anc=v.pieces||[],act=(d.pieces||[]).map(p=>p.nom);
+  act.filter(x=>!anc.includes(x)).forEach(x=>c.push('Pièce ajoutée au plan : « '+x+' »'));
+  anc.filter(x=>!act.includes(x)).forEach(x=>c.push('Pièce retirée du plan : « '+x+' »'));
+  return c;
+}
+function pmcVersionHtml(d){
+  if(d.versions.erreur)return '<p class="note">Versions du PMS indisponibles ('+esc(d.versions.erreur)+').</p>';
+  const vs=d.versions.data||[],v=vs[0];
+  if(!v)return '<p class="note">Aucune version signée du PMS n’est publiée pour cette crèche (Documents › Plan de maîtrise sanitaire › « Publier une version »).</p>';
+  const ec=pmcVersionEcarts(d),c=v.contenu||{},mods=c.modules||[];
+  return '<p><b>PMS en vigueur : version '+v.numero+'</b>, publiée le '+esc(pmcDate(v.publiee_le))+(v.signataires?' · signataires : '+esc(v.signataires):'')+'</p>'
+    +(ec.length?'<p class="note"><b>⚠ L’activité ou les locaux ont changé depuis cette version :</b></p><ul>'+ec.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">Une nouvelle version est à publier.</p>'
+      :'<p class="note">✓ Rien n’a changé depuis cette version (réponses au questionnaire d’activités et pièces du plan).</p>')
+    +(mods.length?'<p class="note">Parties de cette version : '+mods.map(esc).join(' · ')+'.</p>':'')
+    +(vs.length>1?'<h4>Historique</h4><ul>'+vs.map(x=>'<li>Version '+x.numero+' — '+esc(pmcDate(x.publiee_le))+(x.signataires?' — '+esc(x.signataires):'')+'</li>').join('')+'</ul>':'');
+}
+
 function pmcIdentiteHtml(d){
   const cr=d.cr,et=d.etab.data||{},saisi=(d.pms.data&&d.pms.data.donnees)||{};
   const pris=(cle,def)=>String(saisi[cle]||'').trim()||def||'';
@@ -242,9 +268,10 @@ function pmcDessiner(){
     (d.remise.erreur?carte('','Remise en température','—','registre indisponible'):carte(rNc?'ko':'ok','Remise en température',pmcPl(remise.length,'plat'),rNc?pmcPl(rNc,'non conforme'):'aucun non conforme'+(remise.length?' · dernier relevé le '+remise[0].date:'')+(rOuv?' · '+rOuv+' sans fin de réchauffe':'')))
    +(d.frigo.erreur?carte('','Réfrigérateur','—','registre indisponible'):carte(fNc?'ko':'ok','Réfrigérateur',fNc?pmcPl(fNc,'jour')+' non conforme'+(fNc>1?'s':''):'Conforme',pmcPl(frigo.length,'jour')+' relevé'+(frigo.length>1?'s':'')+(dernierFrigo?' · dernier : '+pmcTemp(dernierFrigo.temperature)+' le '+pmcDate(dernierFrigo.fait_le):'')))
    +((d.plan.erreur||d.journal.erreur)?carte('','Nettoyages','—','registre indisponible'):carte(nSans?'ko':'ok','Nettoyages',pmcPl(nNett,'nettoyage'),syn.length?(nSans?pmcPl(nSans,'ligne')+' du plan sans passage sur la période':pmcPl(syn.length,'ligne')+' du plan, toutes passées'):'aucun plan défini'))
+   +(d.versions.erreur?'':(()=>{const v=d.versions.data&&d.versions.data[0],ec=pmcVersionEcarts(d);return carte(!v?'':ec.length?'ko':'ok','PMS en vigueur',v?'Version '+v.numero:'—',!v?'aucune version publiée':ec.length?pmcPl(ec.length,'changement')+' depuis la publication':'à jour · publiée le '+pmcDate(v.publiee_le));})())
    +carte('','Produits d’entretien',d.produits.data?pmcPl(d.produits.data.length,'produit'):'—','nomenclature commune du réseau');
   $('blocs').innerHTML=
-     pmcBloc('1. Identité de la crèche et responsables',null,pmcIdentiteHtml(d),true)
+     pmcBloc('1. Identité de la crèche et responsables',null,pmcVersionHtml(d)+pmcIdentiteHtml(d),true)
     +pmcBloc('2. Remise en température des plats',d.remise.erreur?null:{cl:rNc?'ko':'ok',t:pmcPl(remise.length,'relevé')+(rNc?' · '+rNc+' non conforme'+(rNc>1?'s':''):' · 0 non conforme')},pmcRemiseHtml(d,remise),true)
     +pmcBloc('3. Température du réfrigérateur',d.frigo.erreur?null:{cl:fNc?'ko':'ok',t:fNc?pmcPl(fNc,'jour')+' non conforme'+(fNc>1?'s':''):'conforme'},pmcFrigoHtml(d,frigo),true)
     +pmcBloc('4. Nettoyage des jeux et des espaces',(d.plan.erreur||d.journal.erreur)?null:{cl:nSans?'ko':'ok',t:pmcPl(nNett,'nettoyage')},pmcNettHtml(d,syn),true)
