@@ -36,7 +36,7 @@ main { max-width:1180px; margin:0 auto; padding:18px 18px 60px; }
 .filtres button.on { background:var(--o2); border-color:var(--o); color:var(--o); }
 
 /* vue Aujourd'hui */
-.duo { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; align-items:start; }
+.duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:18px; align-items:start; }
 @media (max-width: 900px) { .duo { grid-template-columns:1fr; } }
 .pieces { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
 .piece { background:#fff; border:2px solid var(--l); border-radius:16px; padding:14px; cursor:pointer; text-align:left; display:flex; gap:12px; align-items:center; }
@@ -163,10 +163,10 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
 <body>
 
 <div class="top">
-  <h1>Nettoyage des locaux — pièce par pièce<small>Plan de maîtrise sanitaire · Stock › Nettoyages · Accès terrain · dossier de contrôle</small></h1>
+  <h1>Nettoyage des locaux — pièce par pièce<small>Plan réel de la micro-crèche de Cuers · Stock › Nettoyages · Accès terrain · dossier de contrôle</small></h1>
   <span class="maq">MAQUETTE — données d’exemple</span>
   <label class="choix">Crèche
-    <select><option>Brunet</option><option>Ollioules</option></select>
+    <select><option>Cuers</option><option disabled>Autres crèches : plan à importer</option></select>
   </label>
 </div>
 <nav class="onglets">
@@ -180,7 +180,7 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
 <main>
 <!-- ───────────── 1. SUIVI DU JOUR ───────────── -->
 <section id="v-jour">
-  <p class="intro">Vendredi 11 décembre. Le <b>plan de la crèche</b> se colore selon l’avancement : vert = à jour, orange = reste à faire, rouge = en retard. Cliquez sur une pièce pour ouvrir ses tâches (sols, surfaces, linge…) classées par fréquence, puis cochez dans le panneau de droite pour essayer.</p>
+  <p class="intro">Vendredi 11 décembre. Le <b>vrai plan de la crèche</b> se colore selon l’avancement : vert = à jour, orange = reste à faire, rouge = en retard. Cliquez sur une pièce pour ouvrir ses tâches (sols, surfaces, linge…) classées par fréquence, puis cochez dans le panneau de droite pour essayer.</p>
   <div class="synthese" id="synth"></div>
   <div class="bascule"><button data-a="vue" data-k="plan" id="b-plan">🗺️ Plan</button><button data-a="vue" data-k="liste" id="b-liste">▦ Liste</button></div>
   <div class="filtres" id="filtres" hidden></div>
@@ -216,6 +216,9 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
     <div>
       <div class="liste" id="listeP"></div>
       <div class="modeles" id="modeles"></div>
+      <div class="liste" style="margin-top:12px;padding:12px"><b>🗺️ Plan de la crèche</b><p style="font-size:13px;color:var(--g);margin:4px 0 8px">Plan_crèche.pdf importé. Chaque pièce est une zone rectangulaire posée sur le plan.</p>
+        <img src="docs/prive/plan-cuers.png" alt="" style="width:100%;max-width:150px;border:1px solid var(--l);border-radius:8px;display:block;margin-bottom:8px">
+        <button class="btn btn-sec btn-sm" disabled title="Maquette : glisser et redimensionner les zones sur le plan">Ajuster les zones sur le plan</button> <button class="btn btn-sec btn-sm" disabled>Remplacer le plan</button></div>
     </div>
     <div class="edit" id="editP"></div>
   </div>
@@ -235,7 +238,7 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
     <li>Une table <code>nettoyage_pieces</code> (crèche, nom, icône, ordre, active, position et taille sur le plan) et une colonne <code>piece_id</code> sur <code>nettoyage_plan</code> et <code>nettoyage_journal</code> (le nom de la pièce est aussi recopié dans le registre, comme le libellé aujourd’hui : l’historique reste lisible si on renomme).</li>
     <li>Les lignes actuelles du plan restent valables : elles sont rangées dans « Non classé » puis déplacées d’un clic vers la bonne pièce. Aucun relevé existant n’est perdu.</li>
     <li>Mêmes droits qu’aujourd’hui : l’équipe coche, direction et référent·e·s modifient le plan, le registre n’est jamais modifiable (suppression par l’auteur sous 15 min).</li>
-    <li>Le plan est dessiné une fois dans le paramétrage (rectangles à glisser, aimantés sur une grille) ; une pièce non placée reste accessible par une pastille sous le plan.</li>
+    <li>Le plan de la crèche (PDF ou image) est importé une fois dans un <b>bucket privé</b> ; les zones cliquables (un rectangle par pièce) se placent et se déplacent à la souris dans le paramétrage. Une pièce non placée reste accessible par une pastille sous le plan.</li>
     <li>Les QR ouvrent <code>terrain.html?piece=…</code> : la personne se connecte comme d’habitude, le lien n’ouvre rien en public.</li>
     <li>Le PMS de Documents et le dossier de contrôle lisent le même registre, regroupé par pièce.</li>
   </ul>
@@ -243,7 +246,7 @@ details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
   <ul>
     <li><b>Jouets et jeux</b> : retirés des pièces, à relier plus tard à la Ludothèque.</li>
     <li><b>Linge</b> : suivi dans chaque pièce (draps au dortoir, bavoirs à l’espace repas, gants et linge de toilette au change…).</li>
-    <li><b>Plan</b> : à dessiner dans l’application (comme ici), ou à partir d’une image du vrai plan avec des zones cliquables par-dessus ? Le second est plus fidèle mais plus long à régler.</li>
+    <li><b>Plan</b> : vrai plan importé, zones posées par-dessus (choix confirmé). Il manque les plans des autres crèches.</li>
     <li><b>QR</b> : une affichette par pièce, imprimée depuis l’onglet 5.</li>
   </ul>
 </div>
@@ -258,53 +261,69 @@ const PRODUITS=['Détergent sols','Désinfectant surfaces','Détergent-désinfec
 
 // tâche : [libellé, fréquence, méthode, produit, dernière date, nb aujourd'hui (après usage)]
 const BASE=[
- ['vie','Salle de vie','🧸',[
+ ['accueil','Accueil','🚪',[
+  ['Sols','jour','Balayage humide puis lavage',1,'2026-12-10'],
+  ['Poignées, portillon, portes vitrées','jour','Lingette désinfectante',2,T],
+  ['Vitres de la porte d’entrée','sem','Nettoyant vitres',2,'2026-12-09']]],
+ ['vestiaires','Vestiaires','🧥',[
   ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Tables et chaises d’activité','jour','Détergent-désinfectant, séchage',2,'2026-12-10'],
+  ['Bancs et casiers','sem','Chiffon et détergent',2,'2026-12-09']]],
+ ['vie','Espace de vie','🧸',[
+  ['Tables et chaises (après chaque repas)','apres','Nettoyage, désinfection, rinçage',2,null,2],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
   ['Poignées, interrupteurs, barrières','jour','Lingette désinfectante',2,T],
   ['Tapis et modules de motricité','jour','Surfaces lavables, séchage',2,'2026-12-10'],
-  ['Vitres et miroirs','mois','Nettoyant vitres',2,'2026-11-02']]],
- ['repas','Espace repas','🍽️',[
-  ['Tables et chaises hautes','apres','Nettoyage, désinfection, rinçage',2,null,2],
-  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Bavoirs et serviettes','jour','Lavage à 60 °C',6,'2026-12-10'],
   ['Chaises hautes (démontage et lavage)','sem','Eau chaude et détergent',5,'2026-12-07'],
-  ['Bavoirs et serviettes','jour','Lavage à 60 °C',6,'2026-12-10']]],
- ['dortoir','Dortoir','😴',[
+  ['Baies et cloisons vitrées','mois','Nettoyant vitres',2,'2026-11-02']]],
+ ['cuisine','Cuisine','🍽️',[
+  ['Plan de travail et évier','apres','Détergent-désinfectant, rinçage',5,null,3],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Poubelle','jour','Vidage, lavage du bac',1,T],
+  ['Torchons et lavettes','jour','Lavage à 60 °C',6,T],
+  ['Réfrigérateur (intérieur)','sem','Détergent-désinfectant, séchage',2,'2026-12-07'],
+  ['Four et micro-ondes','sem','Détergent dégraissant',5,'2026-12-04']]],
+ ['reserve','Réserve','📦',[
+  ['Sols','sem','Balayage humide puis lavage',1,'2026-12-09'],
+  ['Étagères','mois','Chiffon et détergent',2,'2026-12-01']]],
+ ['change','Salle de change','🚼',[
+  ['Table à langer','apres','Détergent-désinfectant après chaque change',3,null,5],
+  ['WC et pots','jour','Pots vidés et lavés après usage',3,T],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Poubelle à couches','jour','Vidage, lavage du bac au besoin',3,'2026-12-10'],
+  ['Gants et linge de toilette','jour','Lavage à 60 °C',6,'2026-12-10'],
+  ['Murs et faïence','mois','Détergent-désinfectant',3,'2026-11-20']]],
+ ['dortoir1','Dortoir 1','😴',[
   ['Sols et surfaces','jour','Aspirateur ou balayage humide',1,'2026-12-10'],
   ['Aération de la pièce','jour','10 minutes, fenêtres ouvertes',0,T],
   ['Armatures des lits','sem','Détergent-désinfectant',2,'2026-12-09'],
   ['Draps et couvertures','sem','Lavés à 60 °C',6,'2026-12-02'],
   ['Turbulettes (sacs de couchage)','sem','Lavage selon étiquette',6,'2026-12-08'],
   ['Matelas','mois','Désinfection des housses',2,'2026-12-01']]],
- ['change','Change et sanitaires enfants','🚼',[
-  ['Plan de change et matelas à langer','apres','Détergent-désinfectant après chaque change',3,null,5],
-  ['WC, pots et lavabos','jour','Pots vidés et lavés après usage',3,T],
-  ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Poubelle à couches','jour','Vidage, lavage du bac au besoin',3,'2026-12-10'],
-  ['Gants et linge de toilette','jour','Lavage à 60 °C',6,'2026-12-10'],
-  ['Murs et faïence','mois','Détergent-désinfectant',3,'2026-11-20']]],
- ['biberon','Biberonnerie et office','🍼',[
-  ['Plan de travail et évier','apres','Détergent-désinfectant, rinçage',2,null,3],
-  ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Poubelle','jour','Vidage, lavage du bac',1,T],
-  ['Torchons et lavettes','jour','Lavage à 60 °C',6,T],
-  ['Réfrigérateur (intérieur)','sem','Détergent-désinfectant, séchage',2,'2026-12-07'],
-  ['Four et micro-ondes','sem','Détergent dégraissant',4,'2026-12-04']]],
- ['entree','Entrée et vestiaire','🧥',[
-  ['Sols','jour','Balayage humide puis lavage',1,'2026-12-10'],
-  ['Poignées, interrupteurs, portillon','jour','Lingette désinfectante',2,T],
-  ['Bancs et casiers','sem','Chiffon et détergent',2,'2026-12-09']]],
- ['adultes','Sanitaires adultes et bureau','🚻',[
+ ['dortoir2','Dortoir 2','😴',[
+  ['Sols et surfaces','jour','Aspirateur ou balayage humide',1,T],
+  ['Aération de la pièce','jour','10 minutes, fenêtres ouvertes',0,T],
+  ['Armatures des lits','sem','Détergent-désinfectant',2,'2026-12-09'],
+  ['Draps et couvertures','sem','Lavés à 60 °C',6,'2026-12-08'],
+  ['Matelas','mois','Désinfection des housses',2,'2026-12-01']]],
+ ['buanderie','Buanderie','🧺',[
+  ['Filtre du sèche-linge','jour','Vider le filtre à peluches',0,T],
+  ['Plan de pliage','jour','Lingette désinfectante',2,'2026-12-10'],
+  ['Machine à laver (joint, bac à lessive)','sem','Chiffon et désinfectant',2,'2026-12-07'],
+  ['Sols','sem','Balayage humide puis lavage',1,'2026-12-08'],
+  ['Cycle d’entretien de la machine à vide','mois','60 °C ou plus, sans linge',6,'2026-11-18']]],
+ ['wc','WC PMR','🚻',[
   ['WC et lavabo','jour','Détergent-désinfectant',3,T],
   ['Sols','jour','Balayage humide puis lavage',1,T],
-  ['Bureau (surfaces, téléphone)','sem','Lingette',2,'2026-12-09']]],
- ['ext','Extérieur','🌳',[
-  ['Poubelles extérieures','jour','Vidage',1,'2026-12-10'],
-  ['Terrasse (balayage, état)','sem','Balayage, contrôle, évacuation des déchets',1,'2026-12-08'],
-  ['Bac à sable','sem','Contrôle, couvert après usage',1,'2026-12-07']]]
+  ['Poubelle','jour','Vidage',1,'2026-12-10']]],
+ ['bureau','Bureau','💼',[
+  ['Surfaces et téléphone','sem','Lingette',2,'2026-12-09'],
+  ['Sols','sem','Balayage humide puis lavage',1,'2026-12-09']]]
 ];
-const PLAN={entree:[20,20,190,150],adultes:[210,20,150,150],biberon:[360,20,170,150],repas:[530,20,350,150],vie:[20,170,430,210],change:[450,170,180,210],dortoir:[630,170,250,210],ext:[20,390,860,110]};
-const LUDO=['vie','ext'];
+/* Zones sur le plan (coordonnées du PDF : x, y, largeur, hauteur) */
+const ZONES={wc:[312,132,100,63],buanderie:[315,195,97,97],bureau:[413,130,82,135],accueil:[343,268,152,105],vestiaires:[252,295,90,130],reserve:[252,428,90,100],cuisine:[252,530,90,155],change:[252,688,90,130],vie:[345,375,150,540],dortoir1:[218,830,122,248],dortoir2:[342,915,153,160]};
+const PLAN_ORIGINE=[195,95], PLAN_ECHELLE=1.5, PLAN_IMG='docs/prive/plan-cuers.png', PLAN_W=488, PLAN_H=1508;
+const LUDO=['vie'];
 let k=0;
 const PIECES=BASE.map(([id,nom,ico,ts])=>({id,nom,ico,taches:ts.map(t=>{
   const o={label:t[0],f:t[1],meth:t[2],produit:PRODUITS[t[3]-1]||'',der:t[4]||null,n:t[5]||0,obs:''};
@@ -326,7 +345,7 @@ function prog(p){
 function statut(p){const g=prog(p);return g.r?'retard':(g.ok===g.tot?'fini':'afaire');}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-let SEL='dortoir', FILT='tous', TSEL=null, PSEL='dortoir', VUE='plan', TQR=false;
+let SEL='dortoir1', FILT='tous', TSEL=null, PSEL='dortoir1', VUE='plan', TQR=false;
 
 function anneau(g){const c=g.r?'var(--r)':'var(--v)';return `<div class="anneau" style="background:conic-gradient(${c} ${g.pct}%,#e5e2de 0)" data-t="${g.ok}/${g.tot}"></div>`;}
 
@@ -360,18 +379,19 @@ function enTete(p){
 function coul(p){const s=statut(p);return s==='retard'?['#fdeceb','#c0392b']:s==='fini'?['#e3f6e8','#2f9e5e']:['#fff4e8','#f0b27a'];}
 function lignes(txt,n){const m=[];let c='';txt.split(' ').forEach(w=>{if((c+' '+w).trim().length>n&&c){m.push(c);c=w;}else c=(c+' '+w).trim();});if(c)m.push(c);return m;}
 function planSvg(action,sel){
-  const zones=PIECES.filter(p=>PLAN[p.id]).map(p=>{
-    const [x,y,w,h]=PLAN[p.id],g=prog(p),[f,st]=coul(p),on=p.id===sel,cx=x+w/2,cy=y+h/2,ls=lignes(p.nom,w<200?13:26);
-    const nom=ls.map((l,i)=>`<tspan x="${cx}" dy="${i?25:0}">${esc(l)}</tspan>`).join('');
-    const bh=92+(ls.length-1)*25, y1=cy-bh/2+34, y2=y1+30, y3=y2+(ls.length-1)*25+28;
-    return `<g class="zone" data-a="${action}" data-p="${p.id}"><rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="12" fill="${f}" stroke="${on?'#f57c1f':st}" stroke-width="${on?6:3}"/>
-      <text x="${cx}" y="${y1}" text-anchor="middle" font-size="36">${p.ico}</text>
-      <text x="${cx}" y="${y2}" text-anchor="middle" font-size="21" font-weight="700" fill="#1d1d1f">${nom}</text>
-      <text x="${cx}" y="${y3}" text-anchor="middle" font-size="19" font-weight="800" fill="${st}">${g.ok}/${g.tot}${g.r?' · '+g.r+' ⚠':''}</text></g>`;}).join('');
-  const hors=PIECES.filter(p=>!PLAN[p.id]);
-  return `<svg class="plan" viewBox="0 0 900 520"><rect x="4" y="4" width="892" height="512" rx="18" fill="#fffdf9" stroke="#d9d4cc" stroke-width="3"/>${zones}
-    <text x="200" y="12" font-size="11" fill="#999" text-anchor="middle">▲ entrée principale</text></svg>
-    <div class="legende"><span><i style="background:#e3f6e8;border-color:#2f9e5e"></i>À jour</span><span><i style="background:#fff4e8;border-color:#f0b27a"></i>Reste à faire</span><span><i style="background:#fdeceb;border-color:#c0392b"></i>En retard</span></div>`
+  const [ox,oy]=PLAN_ORIGINE,E=PLAN_ECHELLE;
+  const zones=PIECES.filter(p=>ZONES[p.id]).map(p=>{
+    const z=ZONES[p.id],x=(z[0]-ox)*E,y=(z[1]-oy)*E,w=z[2]*E,h=z[3]*E,g=prog(p),s=statut(p),on=p.id===sel;
+    const st=s==='retard'?'#c0392b':s==='fini'?'#2f9e5e':'#f08a2e', f=s==='retard'?'#e74c3c':s==='fini'?'#2f9e5e':'#f5a35c';
+    const cx=x+w/2,cy=y+h/2, petit=h<110;
+    return `<g class="zone" data-a="${action}" data-p="${p.id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${f}" fill-opacity=".38" stroke="${on?'#f57c1f':st}" stroke-width="${on?6:3}"/>
+      <g paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round" text-anchor="middle" font-weight="800">
+      <text x="${cx}" y="${cy-(petit?4:8)}" font-size="${petit?22:30}" stroke="none">${p.ico}</text>
+      <text x="${cx}" y="${cy+(petit?14:18)}" font-size="${petit?14:17}" fill="#1d1d1f">${esc(p.nom)}</text>
+      <text x="${cx}" y="${cy+(petit?30:38)}" font-size="${petit?13:16}" fill="${st}">${g.ok}/${g.tot}${g.r?' · '+g.r+' ⚠':''}</text></g></g>`;}).join('');
+  const hors=PIECES.filter(p=>!ZONES[p.id]);
+  return `<svg class="plan" viewBox="0 0 ${PLAN_W} ${PLAN_H}" style="max-width:430px;margin:0 auto"><image href="${PLAN_IMG}" width="${PLAN_W}" height="${PLAN_H}"/>${zones}</svg>
+    <div class="legende"><span><i style="background:#f5a35c;border-color:#f08a2e"></i>Reste à faire</span><span><i style="background:#2f9e5e;border-color:#2f9e5e"></i>À jour</span><span><i style="background:#e74c3c;border-color:#c0392b"></i>En retard</span></div>`
     +(hors.length?`<div class="nonplace">Pièces pas encore placées sur le plan : ${hors.map(p=>`<button data-a="${action}" data-p="${p.id}">${p.ico} ${esc(p.nom)}</button>`).join('')}</div>`:'');
 }
 function qrSvg(seed){
@@ -414,7 +434,7 @@ function renderJour(){
 function renderTablette(){
   const el=document.getElementById('tablette');
   if(!TSEL){
-    el.innerHTML=`<div class="bandeau">🧽 Nettoyages — Brunet<small>Vendredi 11 décembre · connecté·e : Vous</small></div>
+    el.innerHTML=`<div class="bandeau">🧽 Nettoyages — Cuers<small>Vendredi 11 décembre · connecté·e : Vous</small></div>
     <div class="corps"><p style="margin:0 0 10px;color:var(--g)">Touchez la pièce que vous nettoyez :</p>${planSvg('tsel',null)}
     <div class="scan">📷 <b>Ou scannez l’affichette de la pièce.</b> Simuler un scan :
       <select data-a="scan"><option value="">Choisir une affichette…</option>${PIECES.map(p=>`<option value="${p.id}">${p.ico} ${esc(p.nom)}</option>`).join('')}</select></div></div>`;
@@ -429,7 +449,7 @@ function matriceEtat(p,d,j){
   const wd=d.getDay(); if(wd===0||wd===6) return 'we';
   const s=iso(d);
   if(s===T){const l=p.taches.filter(t=>t.f==='jour');const ok=l.filter(t=>etat(t)==='ok').length;return ok===l.length?'ok':ok?'part':'ko';}
-  if(p.id==='dortoir'&&s==='2026-12-04') return 'ko';
+  if(p.id==='dortoir1'&&s==='2026-12-04') return 'ko';
   const h=(p.id.length*7+j*13+p.nom.length)%19; return h%9===0?'part':'ok';
 }
 function renderControle(){

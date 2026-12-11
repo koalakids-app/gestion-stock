@@ -96,7 +96,7 @@ mark { background:#ffe58a; padding:0 3px; border-radius:3px; }
   <h1>Plan de maîtrise sanitaire — assemblé selon les besoins<small>Documents › PMS · questionnaire d’activités, modules, aperçu, versions</small></h1>
   <span class="maq">MAQUETTE — données d’exemple</span>
   <span class="etatpms ok" id="etat"></span>
-  <select id="creche"><option>Brunet</option><option>Ollioules</option></select>
+  <select id="creche"><option>Cuers</option><option>Ollioules</option></select>
 </div>
 <nav class="onglets">
   <button class="on" data-v="q">1 · Questionnaire d’activités</button>
@@ -167,10 +167,10 @@ const Q=[
   {id:'linge',q:'Le linge (draps, bavoirs…) est lavé sur place'}]}
 ];
 const PRESET={
- Brunet:{traiteur:1,rmt:1,sur_place:0,gouters:1,biberons:1,chauffe:1,lait:1,pai:1,medic:1,jardin:1,sable:1,linge:1,v:2,hist:[['03/09/2026','Version 2 — signée par la direction et le·la référent·e hygiène'],['12/03/2026','Version 1 — première rédaction']],chg:['Pièce ajoutée au plan : « Salle d’éveil » (nettoyage par pièce)','Produit ajouté à la nomenclature : « Détergent vitres »']},
+ Cuers:{traiteur:1,rmt:1,sur_place:0,gouters:1,biberons:1,chauffe:1,lait:1,pai:1,medic:1,jardin:1,sable:1,linge:1,v:2,hist:[['03/09/2026','Version 2 — signée par la direction et le·la référent·e hygiène'],['12/03/2026','Version 1 — première rédaction']],chg:['Pièce ajoutée au plan : « Salle d’éveil » (nettoyage par pièce)','Produit ajouté à la nomenclature : « Détergent vitres »']},
  Ollioules:{traiteur:1,rmt:1,sur_place:0,gouters:0,biberons:0,chauffe:0,lait:0,pai:1,medic:0,jardin:0,sable:0,linge:0,v:1,hist:[['20/10/2026','Version 1 — signée par la direction']],chg:[]}
 };
-let CR='Brunet', A={}, BASE={}, FORCE=new Set(), VER=2, HIST=[];
+let CR='Cuers', A={}, BASE={}, FORCE=new Set(), VER=2, HIST=[];
 function charger(){const p=PRESET[CR];A={};Q.forEach(g=>g.items.forEach(i=>A[i.id]=!!p[i.id]));BASE={...A};FORCE=new Set();VER=p.v;HIST=p.hist.slice();CHG=p.chg.slice();}
 let CHG=[];
 const on=id=>!!A[id], dispo=i=>!i.dep||on(i.dep);
@@ -199,19 +199,12 @@ const ed=t=>`<p class="ed" contenteditable="true">${esc(t).replace(/\[[^\]]+\]/g
 const viv=t=>`<div class="vivant">🔄 ${t}</div>`;
 const tab=(h,r)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-const PIECES=[['entree','Entrée et vestiaire',20,20,190,150],['adultes','Sanitaires adultes et bureau',210,20,150,150],['biberon','Biberonnerie et office',360,20,170,150],['repas','Espace repas',530,20,350,150],['vie','Salle de vie',20,170,430,210],['change','Change et sanitaires enfants',450,170,180,210],['dortoir','Dortoir',630,170,250,210],['ext','Extérieur',20,390,860,110]];
-function lignes(txt,n){const m=[];let c='';txt.split(' ').forEach(w=>{if((c+' '+w).trim().length>n&&c){m.push(c);c=w;}else c=(c+' '+w).trim();});if(c)m.push(c);return m;}
-function planMini(){
-  const hasBib=on('biberons'), hasExt=on('jardin');
-  return `<svg class="planmini" viewBox="0 0 900 520"><rect x="4" y="4" width="892" height="512" rx="14" fill="#fffdf9" stroke="#bbb" stroke-width="3"/>`+
-   PIECES.filter(p=>(p[0]!=='biberon'||hasBib||on('traiteur'))&&(p[0]!=='ext'||hasExt)).map(p=>`<rect x="${p[2]+3}" y="${p[3]+3}" width="${p[4]-6}" height="${p[5]-6}" rx="10" fill="#fff" stroke="#999" stroke-width="3"/>${lignes(p[1],p[4]<200?11:30).map((l,i,t)=>`<text x="${p[2]+p[4]/2}" y="${p[3]+p[5]/2+6+(i-(t.length-1)/2)*24}" text-anchor="middle" font-size="21" font-weight="700">${esc(l)}</text>`).join('')}`).join('')+`</svg>`;
-}
+const CUERS=[['Accueil','Sols, poignées, portillon, vitres','Jour · semaine','10/12'],['Vestiaires','Sols, bancs et casiers','Jour · semaine','11/12'],['Espace de vie','Sols, tables après les repas, tapis, bavoirs, baies vitrées','Après usage · jour · semaine · mois','11/12'],['Cuisine','Plan de travail, évier, frigo, four, sols','Après usage · jour · semaine','11/12'],['Réserve','Sols, étagères','Semaine · mois','09/12'],['Salle de change','Table à langer, WC et pots, sols, murs','Après usage · jour · mois','11/12'],['Dortoir 1','Sols, lits, draps, matelas','Jour · semaine · mois','⚠ draps le 02/12'],['Dortoir 2','Sols, lits, draps, matelas','Jour · semaine · mois','11/12'],['Buanderie','Sèche-linge, plan de pliage, machine à laver, sols','Jour · semaine · mois','11/12'],['WC PMR','WC, lavabo, sols','Jour','11/12'],['Bureau','Surfaces, téléphone, sols','Semaine','09/12']];
+function planMini(){return CR==='Cuers'?`<img src="docs/prive/plan-cuers.png" alt="Plan de la crèche" style="max-width:300px;width:100%;display:block;margin:8px 0;border:1px solid #d6d2cc;border-radius:6px">`:'<p class="ed"><mark>[Plan de la crèche à importer]</mark></p>';}
 const BODY={
  pres:()=>tab(['Rubrique','Information'],[['Établissement','Micro-crèche '+CR],['Gestionnaire / représentant','Koala Kids — [nom du représentant]'],['Agrément PMI','[numéro d’agrément]'],['Capacité d’accueil','12 places'],['Horaires','7h30 – 18h30, du lundi au vendredi'],['Responsable du PMS','Direction'],['Référent·e hygiène du site','[nom du ou de la référent·e]']])+viv('Identité, capacité et horaires repris de la fiche crèche.'),
  bp:()=>ed('Chaque professionnel·le respecte les règles d’hygiène suivantes : tenue propre, cheveux attachés, ongles courts, sans bijoux ni vernis pendant la manipulation des repas. Lavage des mains avant toute manipulation des plats, après les changes et les toilettes.')+ed('Toute diarrhée, vomissement ou lésion cutanée infectée est signalée à la direction ; l’éviction de la manipulation des repas suit l’avis médical.'),
- locaux:()=>planMini()+tab(['Pièce','Ce qu’on y nettoie','Fréquences','Dernier nettoyage'],PIECES.filter(p=>(p[0]!=='biberon'||on('biberons')||on('traiteur'))&&(p[0]!=='ext'||on('jardin'))).map(p=>{
-   const d={entree:['Sols, poignées, bancs','Jour · semaine','11/12'],adultes:['WC, lavabo, sols, bureau','Jour · semaine','11/12'],biberon:['Plan de travail, évier, frigo, four','Après usage · jour · semaine','11/12'],repas:['Tables, chaises hautes, sols, bavoirs','Après usage · jour · semaine','11/12'],vie:['Sols, tables, tapis, vitres','Jour · mois','11/12'],change:['Plan de change, WC, pots, sols, murs','Après usage · jour · mois','11/12'],dortoir:['Sols, lits, draps, matelas','Jour · semaine · mois','⚠ draps le 02/12'],ext:['Terrasse, bac à sable, poubelles','Jour · semaine','10/12']}[p[0]];
-   return [`<b>${esc(p[1])}</b>`,d[0],d[1],d[2]];}))+viv('Plan, tâches, fréquences et dates lus dans le suivi du nettoyage par pièce. Produits : nomenclature des produits d’entretien.'),
+ locaux:()=>planMini()+(CR==='Cuers'?tab(['Pièce','Ce qu’on y nettoie','Fréquences','Dernier nettoyage'],CUERS.map(r=>[`<b>${esc(r[0])}</b>`,r[1],r[2],r[3]])):'')+viv('Plan, tâches, fréquences et dates lus dans le suivi du nettoyage par pièce. Produits : nomenclature des produits d’entretien.'),
  recep:()=>ed('À chaque livraison, la personne qui réceptionne contrôle la température des plats livrés, l’état des emballages et les dates limites de consommation, puis note le résultat sur la fiche de réception.')+viv('5 réceptions notées sur les 14 derniers jours, toutes conformes.'),
  rmt:()=>ed('Les plats livrés sont remis en température jusqu’à 63 °C minimum à cœur, mesurés à la sonde au moment du service. Sous 63 °C, le plat est réchauffé de nouveau et l’observation est notée.')+viv('Remise en température : 18 relevés sur 14 jours, 100 % à 63 °C ou plus. Détail dans le dossier de contrôle.'),
  frigo:()=>ed('La température du réfrigérateur est relevée matin, avant le four et soir. Elle doit rester à 4 °C ou moins ; au-delà, une observation et une action corrective sont obligatoires.')+viv('42 relevés sur 14 jours, 1 écart (4,6 °C le 03/12, porte mal fermée — corrigé).'),
