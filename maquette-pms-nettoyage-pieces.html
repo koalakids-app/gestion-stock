@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maquette — Nettoyage des locaux, pièce par pièce</title>
+<style>
+* { box-sizing: border-box; }
+:root { --o:#f57c1f; --o2:#fff1e4; --t:#1d1d1f; --g:#6b6b72; --l:#e8e6e3; --bg:#faf8f5; --v:#2f9e5e; --vb:#e3f6e8; --r:#c0392b; --rb:#fdeceb; --a:#b7791f; --ab:#fff4d6; }
+body { margin:0; font-family:'Instrument Sans','Inter','Segoe UI',system-ui,sans-serif; color:var(--t); background:var(--bg); min-height:100vh; }
+button, select, input { font-family:inherit; font-size:inherit; }
+[hidden] { display:none !important; }
+.top { display:flex; align-items:center; gap:12px; padding:12px 22px; background:#fff; border-bottom:1px solid var(--l); flex-wrap:wrap; }
+.top h1 { font-size:20px; margin:0; flex:1; min-width:240px; }
+.top h1 small { display:block; font-size:12px; font-weight:500; color:var(--g); }
+.maq { background:var(--ab); color:var(--a); font-size:12px; font-weight:700; padding:4px 10px; border-radius:12px; }
+.choix select { border:1px solid var(--l); border-radius:10px; padding:8px 10px; background:#fff; }
+.onglets { display:flex; gap:6px; padding:10px 22px 0; background:#fff; border-bottom:1px solid var(--l); overflow-x:auto; }
+.onglets button { border:0; background:none; padding:10px 14px; font-weight:600; color:var(--g); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+.onglets button.on { color:var(--o); border-color:var(--o); }
+main { max-width:1180px; margin:0 auto; padding:18px 18px 60px; }
+.intro { font-size:14px; color:var(--g); margin:0 0 14px; max-width:820px; }
+.btn { border:0; background:var(--o); color:#fff; font-weight:600; padding:9px 16px; border-radius:22px; cursor:pointer; }
+.btn-sec { background:#fff; color:var(--t); border:1px solid var(--l); }
+
+/* synthèse */
+.synthese { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:14px; }
+.carte { background:#fff; border:1px solid var(--l); border-radius:14px; padding:12px 16px; }
+.carte h3 { margin:0 0 4px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--g); }
+.carte .gros { font-size:24px; font-weight:800; }
+.carte .sous { font-size:13px; color:var(--g); }
+.carte.ko { background:var(--rb); border-color:#f1c2bd; } .carte.ko .gros { color:var(--r); }
+.carte.ok { background:var(--vb); border-color:#bfe5cb; }
+.filtres { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+.filtres button { border:1px solid var(--l); background:#fff; padding:6px 14px; border-radius:18px; cursor:pointer; font-weight:600; font-size:13px; color:var(--g); }
+.filtres button.on { background:var(--o2); border-color:var(--o); color:var(--o); }
+
+/* vue Aujourd'hui */
+.duo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px; align-items:start; }
+@media (max-width: 900px) { .duo { grid-template-columns:1fr; } }
+.pieces { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+.piece { background:#fff; border:2px solid var(--l); border-radius:16px; padding:14px; cursor:pointer; text-align:left; display:flex; gap:12px; align-items:center; }
+.piece:hover { border-color:#f3c9a2; }
+.piece.sel { border-color:var(--o); box-shadow:0 0 0 3px var(--o2); }
+.piece .ico { font-size:28px; }
+.piece b { display:block; font-size:15px; }
+.piece small { color:var(--g); font-size:12.5px; }
+.anneau { width:46px; height:46px; border-radius:50%; flex:none; margin-left:auto; display:grid; place-items:center; font-size:12px; font-weight:800; position:relative; }
+.anneau::after { content:attr(data-t); position:absolute; inset:5px; background:#fff; border-radius:50%; display:grid; place-items:center; }
+.piece.retard { background:var(--rb); } .piece.fini { background:var(--vb); }
+.pastille { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:10px; display:inline-block; margin-top:3px; }
+.pastille.r { background:var(--r); color:#fff; } .pastille.v { background:var(--v); color:#fff; } .pastille.o { background:var(--o2); color:var(--o); }
+
+.panneau { background:#fff; border:1px solid var(--l); border-radius:16px; padding:16px 18px; position:sticky; top:10px; }
+.panneau h2 { margin:0; font-size:20px; display:flex; align-items:center; gap:10px; }
+.panneau .sub { color:var(--g); font-size:13px; margin:2px 0 10px; }
+.barre { height:8px; background:#eee; border-radius:6px; overflow:hidden; margin:6px 0 4px; }
+.barre i { display:block; height:100%; background:var(--v); }
+.groupe { margin-top:16px; }
+.groupe h4 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--g); display:flex; justify-content:space-between; }
+.tache { border:1px solid var(--l); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:grid; grid-template-columns:1fr auto; gap:4px 12px; align-items:center; }
+.tache.ok { background:var(--vb); border-color:#bfe5cb; }
+.tache.retard { background:var(--rb); border-color:#f1c2bd; }
+.tache .nom { font-weight:700; font-size:14.5px; }
+.tache .meth { grid-column:1 / -1; font-size:12.5px; color:var(--g); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.tache select { border:1px solid var(--l); border-radius:8px; padding:3px 6px; font-size:12.5px; background:#fff; max-width:200px; }
+.tag { font-size:12px; font-weight:700; color:var(--g); }
+.tag.ok { color:var(--v); } .tag.r { color:var(--r); } .tag.a { color:var(--a); }
+.fait { border:0; background:var(--o); color:#fff; font-weight:700; padding:9px 16px; border-radius:20px; cursor:pointer; white-space:nowrap; }
+.fait.vert { background:var(--v); }
+.lien { border:0; background:none; color:var(--g); text-decoration:underline; cursor:pointer; font-size:12.5px; padding:2px 4px; }
+.obs { grid-column:1 / -1; }
+.obs input { width:100%; border:1px solid var(--l); border-radius:8px; padding:6px 9px; }
+.tout { margin-top:12px; }
+
+/* tablette */
+.cadre { max-width:860px; margin:0 auto; background:#1c1c1e; border-radius:34px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.18); }
+.ecran { background:var(--bg); border-radius:20px; min-height:560px; overflow:hidden; }
+.ecran .bandeau { background:#fff; padding:12px 18px; border-bottom:1px solid var(--l); display:flex; align-items:center; gap:10px; font-weight:700; }
+.ecran .bandeau small { color:var(--g); font-weight:500; margin-left:auto; }
+.ecran .corps { padding:16px; }
+.grosses { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+@media (max-width:640px){ .grosses { grid-template-columns:repeat(2,1fr);} }
+.grosses .piece { flex-direction:column; text-align:center; padding:18px 10px; }
+.grosses .piece .anneau { margin:4px auto 0; }
+.ecran .tache { padding:14px; } .ecran .tache .nom { font-size:16px; } .ecran .fait { padding:13px 20px; font-size:15px; }
+.qr { display:flex; gap:12px; align-items:center; background:#fff; border:1px dashed #cfc9c2; border-radius:14px; padding:12px 14px; margin-top:16px; font-size:13px; color:var(--g); max-width:860px; margin-inline:auto; }
+.qr .q { width:54px; height:54px; background:repeating-conic-gradient(#222 0 25%,#fff 0 50%) 0 0/14px 14px; border:3px solid #fff; outline:1px solid #ccc; flex:none; }
+
+/* contrôle */
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th, td { border:1px solid var(--l); padding:6px 9px; text-align:left; vertical-align:top; background:#fff; }
+th { background:var(--bg); font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--g); }
+tr.nc td { background:var(--rb); }
+.mat { overflow-x:auto; margin-bottom:16px; }
+.mat td, .mat th { text-align:center; padding:5px 4px; min-width:34px; font-size:12px; }
+.mat td:first-child, .mat th:first-child { text-align:left; min-width:170px; position:sticky; left:0; }
+.c-ok { background:var(--vb) !important; color:var(--v); font-weight:800; }
+.c-ko { background:var(--rb) !important; color:var(--r); font-weight:800; }
+.c-part { background:var(--ab) !important; color:var(--a); font-weight:800; }
+.c-we { background:#f1efec !important; color:#aaa; }
+details.bloc { background:#fff; border:1px solid var(--l); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+details.bloc > summary { cursor:pointer; padding:12px 16px; font-weight:700; font-size:15px; list-style:none; display:flex; align-items:center; gap:10px; }
+details.bloc > summary::-webkit-details-marker { display:none; }
+details.bloc > summary::before { content:'▸'; color:var(--o); }
+details.bloc[open] > summary::before { content:'▾'; }
+details.bloc > summary .pastille { margin-left:auto; margin-top:0; }
+details.bloc .corps2 { padding:0 16px 14px; overflow-x:auto; }
+.signature { margin-top:18px; display:flex; gap:20px; }
+.signature .case { border:1px solid #bbb; border-radius:8px; width:300px; height:70px; padding:6px 10px; font-size:13px; }
+
+/* paramétrage */
+.param { display:grid; grid-template-columns:300px minmax(0,1fr); gap:18px; align-items:start; }
+@media (max-width: 900px) { .param { grid-template-columns:1fr; } }
+.liste { background:#fff; border:1px solid var(--l); border-radius:14px; padding:8px; }
+.li { display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:10px; cursor:pointer; border:2px solid transparent; }
+.li.sel { background:var(--o2); border-color:var(--o); }
+.li span.n { flex:1; font-weight:600; }
+.li small { color:var(--g); }
+.mini { border:1px solid var(--l); background:#fff; border-radius:6px; width:26px; height:26px; cursor:pointer; padding:0; }
+.modeles { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.modeles button { border:1px dashed var(--o); background:#fff; color:var(--o); font-weight:600; font-size:12.5px; padding:5px 10px; border-radius:16px; cursor:pointer; }
+.edit { background:#fff; border:1px solid var(--l); border-radius:14px; padding:14px 16px; }
+.edit table input, .edit table select { width:100%; border:1px solid var(--l); border-radius:8px; padding:6px 8px; background:#fff; }
+.notes { margin-top:30px; background:#fff; border:1px solid var(--l); border-radius:14px; padding:6px 18px 14px; font-size:14px; }
+.notes h3 { font-size:15px; margin:14px 0 4px; }
+.notes ul { margin:4px 0; padding-left:20px; color:#333; } .notes li { margin:3px 0; }
+.notes code { background:var(--bg); padding:1px 5px; border-radius:5px; font-size:12.5px; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .top, .onglets, .no-print, .notes { display:none !important; }
+  section:not(#v-controle) { display:none !important; }
+  body { background:#fff; font-size:11px; }
+  details.bloc { break-inside:avoid-page; }
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Nettoyage des locaux — pièce par pièce<small>Plan de maîtrise sanitaire · Stock › Nettoyages · Accès terrain · dossier de contrôle</small></h1>
+  <span class="maq">MAQUETTE — données d’exemple</span>
+  <label class="choix">Crèche
+    <select><option>Brunet</option><option>Ollioules</option></select>
+  </label>
+</div>
+<nav class="onglets">
+  <button class="on" data-v="jour">1 · Suivi du jour (direction / référent·e)</button>
+  <button data-v="tablette">2 · Saisie sur tablette (équipe)</button>
+  <button data-v="controle">3 · Dossier de contrôle (PMI, DDPP)</button>
+  <button data-v="param">4 · Paramétrer les pièces</button>
+</nav>
+
+<main>
+<!-- ───────────── 1. SUIVI DU JOUR ───────────── -->
+<section id="v-jour">
+  <p class="intro">Vendredi 11 décembre. Chaque <b>pièce</b> est une carte : un coup d’œil montre où en est le nettoyage. Un clic ouvre la pièce avec ses tâches (sols, surfaces, jouets, linge…) classées par fréquence. Cochez dans le panneau de droite pour essayer.</p>
+  <div class="synthese" id="synth"></div>
+  <div class="filtres" id="filtres"></div>
+  <div class="duo">
+    <div class="pieces" id="grille"></div>
+    <div class="panneau" id="panneau"></div>
+  </div>
+</section>
+
+<!-- ───────────── 2. TABLETTE ───────────── -->
+<section id="v-tablette" hidden>
+  <p class="intro">Ce que voit l’équipe dans l’Accès terrain : on choisit d’abord la pièce, puis on touche « Fait » sur chaque tâche. Gros boutons, une seule pièce à l’écran. Les coches sont les mêmes que dans la vue 1.</p>
+  <div class="cadre"><div class="ecran" id="tablette"></div></div>
+  <div class="qr"><div class="q"></div><div><b>Option : une affichette QR par pièce.</b> Scannée à la porte du dortoir, elle ouvre directement la pièce « Dortoir » sur la tablette ou le téléphone — pas de liste à parcourir.</div></div>
+</section>
+
+<!-- ───────────── 3. CONTRÔLE ───────────── -->
+<section id="v-controle" hidden>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+    <p class="intro" style="margin:0;flex:1;min-width:260px">Lecture seule, pièce par pièce, pour un contrôle. Le tableau donne la vue d’ensemble des 14 derniers jours ; chaque pièce se déplie pour le détail des tâches.</p>
+    <select class="no-print" style="border:1px solid var(--l);border-radius:10px;padding:8px 10px;background:#fff"><option>14 jours</option><option>30 jours</option><option>3 mois</option></select>
+    <button class="btn no-print" onclick="window.print()">Imprimer / PDF</button>
+  </div>
+  <div class="synthese" id="synthC"></div>
+  <div class="mat" id="matrice"></div>
+  <div id="detailsC"></div>
+  <div class="signature"><div class="case">Vu par la direction le : …………<br>Signature :</div></div>
+</section>
+
+<!-- ───────────── 4. PARAMÉTRAGE ───────────── -->
+<section id="v-param" hidden>
+  <p class="intro">La direction ou le·la référent·e décrit une fois les pièces de la crèche et ce qu’il faut y nettoyer. Les modifications se voient tout de suite dans les autres onglets.</p>
+  <div class="param">
+    <div>
+      <div class="liste" id="listeP"></div>
+      <div class="modeles" id="modeles"></div>
+    </div>
+    <div class="edit" id="editP"></div>
+  </div>
+</section>
+
+<div class="notes">
+  <h3>Ce que cela changerait côté données (si la maquette vous convient)</h3>
+  <ul>
+    <li>Une table <code>nettoyage_pieces</code> (crèche, nom, icône, ordre, active) et une colonne <code>piece_id</code> sur <code>nettoyage_plan</code> et <code>nettoyage_journal</code> (le nom de la pièce est aussi recopié dans le registre, comme le libellé aujourd’hui : l’historique reste lisible si on renomme).</li>
+    <li>Les lignes actuelles du plan restent valables : elles sont rangées dans « Non classé » puis déplacées d’un clic vers la bonne pièce. Aucun relevé existant n’est perdu.</li>
+    <li>Mêmes droits qu’aujourd’hui : l’équipe coche, direction et référent·e·s modifient le plan, le registre n’est jamais modifiable (suppression par l’auteur sous 15 min).</li>
+    <li>Le PMS de Documents et le dossier de contrôle lisent le même registre, regroupé par pièce.</li>
+  </ul>
+  <h3>Questions à trancher</h3>
+  <ul>
+    <li><b>Les jouets</b> : rangés dans la pièce où ils vivent (comme ici) ou dans une pièce « Jouets » transversale ?</li>
+    <li><b>Linge</b> (draps, bavoirs) : une pièce « Buanderie / linge » ou dans le dortoir ?</li>
+    <li>Faut-il une photo ou un plan de la crèche cliquable à la place des cartes ?</li>
+    <li>Les affichettes QR par pièce vous intéressent-elles ?</li>
+  </ul>
+</div>
+</main>
+
+<script>
+const T='2026-12-11', LUN='2026-12-07', MOIS='2026-12-01';
+const FREQ={apres:'Après chaque usage',jour:'Chaque jour',sem:'Chaque semaine',mois:'Chaque mois'};
+const ATT={jour:22,sem:4,mois:1};
+const NOMS=['Camille','Yanis','Inès','Sam'], HEURES=['07:45','08:10','09:30','11:20'];
+const PRODUITS=['Détergent sols','Désinfectant surfaces','Détergent-désinfectant sanitaires','Détergent doux (bois, jouets)','Détergent vaisselle','Lessive 60 °C'];
+
+// tâche : [libellé, fréquence, méthode, produit, dernière date, nb aujourd'hui (après usage)]
+const BASE=[
+ ['vie','Salle de vie','🧸',[
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Tables et chaises d’activité','jour','Détergent-désinfectant, séchage',2,'2026-12-10'],
+  ['Poignées, interrupteurs, barrières','jour','Lingette désinfectante',2,T],
+  ['Tapis et modules de motricité','jour','Surfaces lavables, séchage',2,'2026-12-10'],
+  ['Jouets en plastique et caoutchouc','sem','Eau chaude, rinçage, séchage',4,'2026-12-08'],
+  ['Jouets en bois','sem','Chiffon humide, sans tremper',4,'2026-12-08'],
+  ['Peluches et jouets en tissu','mois','Machine selon étiquette',6,'2026-12-03'],
+  ['Vitres et miroirs','mois','Nettoyant vitres',2,'2026-11-02']]],
+ ['repas','Espace repas','🍽️',[
+  ['Tables et chaises hautes','apres','Nettoyage, désinfection, rinçage',2,null,2],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Chaises hautes (démontage et lavage)','sem','Eau chaude et détergent',5,'2026-12-07']]],
+ ['dortoir','Dortoir','😴',[
+  ['Sols et surfaces','jour','Aspirateur ou balayage humide',1,'2026-12-10'],
+  ['Aération de la pièce','jour','10 minutes, fenêtres ouvertes',0,T],
+  ['Armatures des lits','sem','Détergent-désinfectant',2,'2026-12-09'],
+  ['Draps et couvertures','sem','Lavés à 60 °C',6,'2026-12-02'],
+  ['Matelas','mois','Désinfection des housses',2,'2026-12-01']]],
+ ['change','Change et sanitaires enfants','🚼',[
+  ['Plan de change et matelas à langer','apres','Détergent-désinfectant après chaque change',3,null,5],
+  ['WC, pots et lavabos','jour','Pots vidés et lavés après usage',3,T],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Poubelle à couches','jour','Vidage, lavage du bac au besoin',3,'2026-12-10'],
+  ['Murs et faïence','mois','Détergent-désinfectant',3,'2026-11-20']]],
+ ['biberon','Biberonnerie et office','🍼',[
+  ['Plan de travail et évier','apres','Détergent-désinfectant, rinçage',2,null,3],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Poubelle','jour','Vidage, lavage du bac',1,T],
+  ['Réfrigérateur (intérieur)','sem','Détergent-désinfectant, séchage',2,'2026-12-07'],
+  ['Four et micro-ondes','sem','Détergent dégraissant',4,'2026-12-04']]],
+ ['entree','Entrée et vestiaire','🧥',[
+  ['Sols','jour','Balayage humide puis lavage',1,'2026-12-10'],
+  ['Poignées, interrupteurs, portillon','jour','Lingette désinfectante',2,T],
+  ['Bancs et casiers','sem','Chiffon et détergent',2,'2026-12-09']]],
+ ['adultes','Sanitaires adultes et bureau','🚻',[
+  ['WC et lavabo','jour','Détergent-désinfectant',3,T],
+  ['Sols','jour','Balayage humide puis lavage',1,T],
+  ['Bureau (surfaces, téléphone)','sem','Lingette',2,'2026-12-09']]],
+ ['ext','Extérieur','🌳',[
+  ['Poubelles extérieures','jour','Vidage',1,'2026-12-10'],
+  ['Terrasse (balayage, état)','sem','Balayage, contrôle, évacuation des déchets',1,'2026-12-08'],
+  ['Jouets d’extérieur','sem','Eau et détergent, séchage',4,'2026-12-08'],
+  ['Bac à sable','sem','Contrôle, couvert après usage',1,'2026-12-07']]]
+];
+let k=0;
+const PIECES=BASE.map(([id,nom,ico,ts])=>({id,nom,ico,taches:ts.map(t=>{
+  const o={label:t[0],f:t[1],meth:t[2],produit:PRODUITS[t[3]-1]||'',der:t[4]||null,n:t[5]||0,obs:''};
+  if(o.der){ o.par=NOMS[k%4]; o.h=o.der===T?HEURES[k%4]:''; } k++; return o; })}));
+
+const iso=d=>d.toISOString().slice(0,10);
+const fr=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+function etat(t){
+  if(t.f==='apres') return 'libre';
+  if(!t.der) return 'afaire';
+  if(t.f==='jour') return t.der===T?'ok':'afaire';
+  if(t.f==='sem') return t.der>=LUN?'ok':(t.der<'2026-12-04'?'retard':'afaire');
+  return t.der>=MOIS?'ok':(t.der<'2026-11-11'?'retard':'afaire');
+}
+function prog(p){
+  const l=p.taches.filter(t=>t.f!=='apres'); const ok=l.filter(t=>etat(t)==='ok').length, r=l.filter(t=>etat(t)==='retard').length;
+  return {ok,tot:l.length,r,pct:l.length?Math.round(ok*100/l.length):100};
+}
+function statut(p){const g=prog(p);return g.r?'retard':(g.ok===g.tot?'fini':'afaire');}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let SEL='dortoir', FILT='tous', TSEL=null, PSEL='dortoir';
+
+function anneau(g){const c=g.r?'var(--r)':'var(--v)';return `<div class="anneau" style="background:conic-gradient(${c} ${g.pct}%,#e5e2de 0)" data-t="${g.ok}/${g.tot}"></div>`;}
+
+function ligneTache(p,i,gros){
+  const t=p.taches[i], e=etat(t), a=`data-p="${p.id}" data-i="${i}"`;
+  let st='', btn='';
+  if(t.f==='apres'){ st=`<span class="tag">${t.n} fois aujourd’hui</span>`; btn=`<button class="fait" data-a="fait" ${a}>＋ Fait</button>`; }
+  else if(e==='ok'){ st=`<span class="tag ok">✓ ${t.der===T?'Aujourd’hui '+(t.h||''):'Le '+fr(t.der)} · ${esc(t.par||'')}</span>`;
+    btn=t.recent?`<button class="lien" data-a="annule" ${a}>Annuler (15 min)</button>`:''; }
+  else{ st=e==='retard'?`<span class="tag r">⚠ En retard · dernier ${t.der?fr(t.der):'jamais'}</span>`:`<span class="tag a">À faire${t.der?' · dernier '+fr(t.der):''}</span>`;
+    btn=`<button class="fait" ${a} data-a="fait">Fait</button>`; }
+  const sel=`<select data-a="prod" ${a}><option value="">Produit…</option>${PRODUITS.map(x=>`<option${x===t.produit?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  const ob=t.obsOuvert?`<div class="obs"><input data-a="obs" ${a} placeholder="Observation (ex. produit à racheter, dégât…)" value="${esc(t.obs)}"></div>`
+    :(t.obs?`<div class="obs tag">💬 ${esc(t.obs)}</div>`:'');
+  return `<div class="tache ${e}"><div><div class="nom">${esc(t.label)}</div>${st}</div><div>${btn}</div>
+    <div class="meth">${esc(t.meth)} ${sel} <button class="lien" data-a="obsb" ${a}>💬</button></div>${ob}</div>`;
+}
+function groupes(p,gros){
+  return ['apres','jour','sem','mois'].map(f=>{
+    const idx=p.taches.map((t,i)=>t.f===f?i:-1).filter(i=>i>=0); if(!idx.length) return '';
+    const ok=idx.filter(i=>etat(p.taches[i])==='ok').length;
+    return `<div class="groupe"><h4><span>${FREQ[f]}</span><span>${f==='apres'?'':ok+'/'+idx.length}</span></h4>${idx.map(i=>ligneTache(p,i,gros)).join('')}</div>`;
+  }).join('');
+}
+function enTete(p){
+  const g=prog(p);
+  return `<div class="barre"><i style="width:${g.pct}%"></i></div><div class="sub">${g.ok} tâche${g.ok>1?'s':''} sur ${g.tot} à jour${g.r?` · <b style="color:var(--r)">${g.r} en retard</b>`:''}</div>`;
+}
+
+function renderJour(){
+  const tous=PIECES.flatMap(p=>p.taches), q=f=>tous.filter(t=>t.f===f);
+  const okj=q('jour').filter(t=>etat(t)==='ok').length, oks=q('sem').filter(t=>etat(t)==='ok').length;
+  const ret=tous.filter(t=>etat(t)==='retard').length;
+  document.getElementById('synth').innerHTML=
+   `<div class="carte"><h3>Aujourd’hui</h3><div class="gros">${okj}/${q('jour').length}</div><div class="sous">nettoyages quotidiens faits</div></div>
+    <div class="carte"><h3>Cette semaine</h3><div class="gros">${oks}/${q('sem').length}</div><div class="sous">nettoyages hebdomadaires faits</div></div>
+    <div class="carte ${ret?'ko':'ok'}"><h3>En retard</h3><div class="gros">${ret}</div><div class="sous">${ret?'à reprendre en priorité':'rien en retard'}</div></div>`;
+  const F=[['tous','Toutes les pièces'],['afaire','À faire'],['retard','En retard'],['fini','Terminées']];
+  document.getElementById('filtres').innerHTML=F.map(([k,l])=>{
+    const n=k==='tous'?PIECES.length:PIECES.filter(p=>statut(p)===k).length;
+    return `<button class="${FILT===k?'on':''}" data-a="filt" data-k="${k}">${l} (${n})</button>`;}).join('');
+  document.getElementById('grille').innerHTML=PIECES.filter(p=>FILT==='tous'||statut(p)===FILT).map(p=>{
+    const g=prog(p), s=statut(p);
+    const pa=s==='retard'?`<span class="pastille r">${g.r} en retard</span>`:s==='fini'?`<span class="pastille v">Terminée</span>`:`<span class="pastille o">${g.tot-g.ok} à faire</span>`;
+    return `<button class="piece ${s} ${p.id===SEL?'sel':''}" data-a="sel" data-p="${p.id}"><span class="ico">${p.ico}</span><span><b>${esc(p.nom)}</b>${pa}</span>${anneau(g)}</button>`;}).join('')
+    ||'<p style="color:var(--g)">Aucune pièce dans ce filtre.</p>';
+  const p=PIECES.find(x=>x.id===SEL)||PIECES[0];
+  document.getElementById('panneau').innerHTML=`<h2><span>${p.ico}</span>${esc(p.nom)}</h2>${enTete(p)}
+    ${groupes(p)}<div class="tout"><button class="btn btn-sec" data-a="tout" data-p="${p.id}">✓ Cocher tout le quotidien de cette pièce</button></div>`;
+}
+
+function renderTablette(){
+  const el=document.getElementById('tablette');
+  if(!TSEL){
+    el.innerHTML=`<div class="bandeau">🧽 Nettoyages — Brunet<small>Vendredi 11 décembre · connecté·e : Vous</small></div>
+    <div class="corps"><p style="margin:0 0 12px;color:var(--g)">Quelle pièce nettoyez-vous ?</p><div class="grosses">${PIECES.map(p=>{
+      const g=prog(p),s=statut(p);return `<button class="piece ${s}" data-a="tsel" data-p="${p.id}"><span class="ico" style="font-size:38px">${p.ico}</span><b>${esc(p.nom)}</b>${anneau(g)}</button>`;}).join('')}</div></div>`;
+  } else {
+    const p=PIECES.find(x=>x.id===TSEL);
+    el.innerHTML=`<div class="bandeau"><button class="btn btn-sec" data-a="tsel" data-p="">← Pièces</button>${p.ico} ${esc(p.nom)}</div>
+    <div class="corps">${enTete(p)}${groupes(p,true)}</div>`;
+  }
+}
+
+function matriceEtat(p,d,j){
+  const wd=d.getDay(); if(wd===0||wd===6) return 'we';
+  const s=iso(d);
+  if(s===T){const l=p.taches.filter(t=>t.f==='jour');const ok=l.filter(t=>etat(t)==='ok').length;return ok===l.length?'ok':ok?'part':'ko';}
+  if(p.id==='dortoir'&&s==='2026-12-04') return 'ko';
+  const h=(p.id.length*7+j*13+p.nom.length)%19; return h%9===0?'part':'ok';
+}
+function renderControle(){
+  const jours=[];for(let n=13;n>=0;n--){const d=new Date('2026-12-11T12:00:00');d.setDate(d.getDate()-n);jours.push(d);}
+  const tous=PIECES.flatMap(p=>p.taches), ret=tous.filter(t=>etat(t)==='retard').length;
+  const conf=PIECES.filter(p=>prog(p).r===0).length;
+  document.getElementById('synthC').innerHTML=
+   `<div class="carte ${conf===PIECES.length?'ok':''}"><h3>Pièces sans retard</h3><div class="gros">${conf}/${PIECES.length}</div><div class="sous">à la date du 11/12/2026</div></div>
+    <div class="carte"><h3>Nettoyages notés (30 j)</h3><div class="gros">${tous.filter(t=>t.f==='jour').length*21+tous.filter(t=>t.f==='sem').length*4+tous.filter(t=>t.f==='apres').length*40}</div><div class="sous">horodatés, non modifiables</div></div>
+    <div class="carte ${ret?'ko':'ok'}"><h3>Tâches en retard</h3><div class="gros">${ret}</div><div class="sous">${ret?'voir les lignes en rouge':'aucune'}</div></div>
+    <div class="carte"><h3>Produits utilisés</h3><div class="gros">${new Set(tous.map(t=>t.produit).filter(Boolean)).size}</div><div class="sous">issus de la nomenclature</div></div>`;
+  const cls={ok:'c-ok',ko:'c-ko',part:'c-part',we:'c-we'}, sym={ok:'✓',ko:'✗',part:'½',we:'·'};
+  document.getElementById('matrice').innerHTML=`<table><thead><tr><th>Pièce — quotidiens</th>${jours.map(d=>`<th>${d.toLocaleDateString('fr-FR',{weekday:'narrow'})}<br>${String(d.getDate()).padStart(2,'0')}</th>`).join('')}</tr></thead><tbody>${
+    PIECES.map(p=>`<tr><td><b>${p.ico} ${esc(p.nom)}</b></td>${jours.map((d,j)=>{const e=matriceEtat(p,d,j);return `<td class="${cls[e]}">${sym[e]}</td>`;}).join('')}</tr>`).join('')}</tbody></table>
+    <p style="font-size:12px;color:var(--g);margin:6px 0 0">✓ tout fait · ½ en partie · ✗ rien noté · · week-end (crèche fermée)</p>`;
+  document.getElementById('detailsC').innerHTML=PIECES.map(p=>{
+    const g=prog(p), lignes=p.taches.filter(t=>t.f!=='apres').map(t=>{
+      const e=etat(t), att=ATT[t.f], fait=e==='ok'?att:Math.max(0,e==='retard'?att-2:att-1), nc=e!=='ok';
+      return `<tr class="${nc?'nc':''}"><td>${esc(t.label)}</td><td>${FREQ[t.f]}</td><td>${fait}/${att}</td><td>${t.der?fr(t.der)+'/2026':'—'}</td><td>${esc(t.par||'—')}</td><td>${esc(t.produit||'—')}</td><td>${nc?(e==='retard'?'⚠ En retard':'À faire'):'✓'}</td></tr>`;}).join('');
+    const apres=p.taches.filter(t=>t.f==='apres').map(t=>`<tr><td>${esc(t.label)}</td><td>${FREQ.apres}</td><td colspan="2">${t.n} aujourd’hui</td><td>${esc(t.par||'—')}</td><td>${esc(t.produit||'—')}</td><td>✓</td></tr>`).join('');
+    return `<details class="bloc"${g.r?' open':''}><summary>${p.ico} ${esc(p.nom)}<span class="pastille ${g.r?'r':'v'}">${g.r?g.r+' en retard':'Conforme'}</span></summary>
+      <div class="corps2"><table><thead><tr><th>Tâche</th><th>Fréquence</th><th>Fait (30 j)</th><th>Dernier</th><th>Par</th><th>Produit</th><th>État</th></tr></thead><tbody>${lignes}${apres}</tbody></table></div></details>`;}).join('');
+}
+
+function renderParam(){
+  const p=PIECES.find(x=>x.id===PSEL)||PIECES[0];
+  document.getElementById('listeP').innerHTML=PIECES.map((x,i)=>`<div class="li ${x.id===p.id?'sel':''}" data-a="psel" data-p="${x.id}"><span>${x.ico}</span><span class="n">${esc(x.nom)}</span><small>${x.taches.length}</small>
+    <button class="mini" data-a="haut" data-p="${x.id}"${i?'':' disabled'}>↑</button><button class="mini" data-a="bas" data-p="${x.id}"${i<PIECES.length-1?'':' disabled'}>↓</button></div>`).join('');
+  document.getElementById('modeles').innerHTML='<small style="width:100%;color:var(--g)">Ajouter une pièce :</small>'+
+    [['🧸','Salle de vie'],['😴','Dortoir'],['🍽️','Espace repas'],['🚼','Sanitaires'],['🧺','Buanderie / linge'],['➕','Autre pièce']].map(([i,n])=>`<button data-a="add" data-i="${i}" data-n="${n}">${i} ${n}</button>`).join('');
+  document.getElementById('editP').innerHTML=`<h2 style="margin:0 0 4px">${p.ico} <input data-a="pnom" data-p="${p.id}" value="${esc(p.nom)}" style="font:inherit;font-weight:800;border:1px solid var(--l);border-radius:8px;padding:2px 8px;width:70%"></h2>
+    <p class="sub" style="color:var(--g);font-size:13px;margin:4px 0 10px">Tâches à nettoyer dans cette pièce, fréquence et produit prévu.</p>
+    <table><thead><tr><th>Tâche</th><th style="width:170px">Fréquence</th><th style="width:210px">Produit prévu</th><th style="width:40px"></th></tr></thead><tbody>${
+    p.taches.map((t,i)=>`<tr><td><input data-a="plabel" data-p="${p.id}" data-i="${i}" value="${esc(t.label)}"></td>
+      <td><select data-a="pfreq" data-p="${p.id}" data-i="${i}">${Object.entries(FREQ).map(([k,l])=>`<option value="${k}"${k===t.f?' selected':''}>${l}</option>`).join('')}</select></td>
+      <td><select data-a="pprod" data-p="${p.id}" data-i="${i}"><option value="">—</option>${PRODUITS.map(x=>`<option${x===t.produit?' selected':''}>${esc(x)}</option>`).join('')}</select></td>
+      <td><button class="mini" data-a="pdel" data-p="${p.id}" data-i="${i}" title="Retirer">✕</button></td></tr>`).join('')}</tbody></table>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="ptache" data-p="${p.id}">＋ Ajouter une tâche</button><button class="btn btn-sec" disabled title="Maquette">Copier vers une autre pièce…</button></div>`;
+}
+
+function tout(){renderJour();renderTablette();renderControle();renderParam();}
+const P_=id=>PIECES.find(x=>x.id===id);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b||b.tagName==='SELECT'||b.tagName==='INPUT') return;
+  const a=b.dataset.a, p=P_(b.dataset.p), i=+b.dataset.i;
+  if(a==='fait'){const t=p.taches[i]; if(t.f==='apres')t.n++; else{t.avant=t.der;t.der=T;t.recent=true;} t.par='Vous';t.h=new Date().toTimeString().slice(0,5);}
+  else if(a==='annule'){const t=p.taches[i];t.der=t.avant||'2026-12-10';t.recent=false;}
+  else if(a==='obsb'){p.taches[i].obsOuvert=!p.taches[i].obsOuvert;}
+  else if(a==='tout'){p.taches.forEach(t=>{if(t.f==='jour'&&etat(t)!=='ok'){t.der=T;t.par='Vous';t.h=new Date().toTimeString().slice(0,5);}});}
+  else if(a==='sel') SEL=b.dataset.p;
+  else if(a==='filt') FILT=b.dataset.k;
+  else if(a==='tsel') TSEL=b.dataset.p||null;
+  else if(a==='psel') PSEL=b.dataset.p;
+  else if(a==='haut'||a==='bas'){const x=PIECES.indexOf(p),y=a==='haut'?x-1:x+1;[PIECES[x],PIECES[y]]=[PIECES[y],PIECES[x]];}
+  else if(a==='pdel') p.taches.splice(i,1);
+  else if(a==='ptache') p.taches.push({label:'Nouvelle tâche',f:'jour',meth:'',produit:'',der:null,n:0,obs:''});
+  else if(a==='add'){const id='n'+Date.now();PIECES.push({id,nom:b.dataset.n,ico:b.dataset.i,taches:[
+     {label:'Sols',f:'jour',meth:'Balayage humide puis lavage',produit:'Détergent sols',der:null,n:0,obs:''},
+     {label:'Surfaces et poignées',f:'jour',meth:'Lingette désinfectante',produit:'Désinfectant surfaces',der:null,n:0,obs:''}]});PSEL=id;SEL=id;}
+  else return;
+  tout();
+});
+document.addEventListener('change',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a,p=P_(b.dataset.p),i=+b.dataset.i;
+  if(a==='prod'||a==='pprod') p.taches[i].produit=b.value;
+  else if(a==='pfreq') p.taches[i].f=b.value;
+  else if(a==='obs') {p.taches[i].obs=b.value;p.taches[i].obsOuvert=false;}
+  else return; tout();
+});
+document.addEventListener('input',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a;
+  if(a==='plabel') P_(b.dataset.p).taches[+b.dataset.i].label=b.value;
+  else if(a==='pnom') P_(b.dataset.p).nom=b.value;
+});
+document.querySelectorAll('.onglets button').forEach(bt=>bt.addEventListener('click',()=>{
+  document.querySelectorAll('.onglets button').forEach(x=>x.classList.toggle('on',x===bt));
+  ['jour','tablette','controle','param'].forEach(v=>document.getElementById('v-'+v).hidden=(v!==bt.dataset.v));
+  tout();
+}));
+tout();
+</script>
+</body>
+</html>
