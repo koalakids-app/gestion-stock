@@ -304,6 +304,15 @@ nettoyages: `
   <li>Chaque ligne peut avoir un <strong>produit prévu</strong>, choisi dans la nomenclature commune : il s'affiche sous la ligne et sert de produit par défaut quand on clique sur ✓ Fait</li>
 </ul>
 
+<div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--ink)">🗺️ Nettoyage pièce par pièce (plan de la crèche)</div>
+<ul style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
+  <li>L'onglet <strong>Par pièce</strong> affiche le <strong>plan de votre crèche</strong> : chaque pièce se colore selon l'avancement (<strong>vert</strong> = à jour, <strong>orange</strong> = reste à faire, gris = rien à suivre). Cliquez sur une pièce (ou sur sa pastille) pour voir ses lignes de nettoyage, classées par fréquence, et cochez <strong>✓ Fait</strong> comme d'habitude</li>
+  <li>« <strong>Par fréquence</strong> » reste disponible : c'est la liste complète du plan. Les lignes sans pièce sont sous « <strong>Non classé</strong> »</li>
+  <li><strong>Direction</strong> : <strong>📎 Importer le plan</strong> (image ou PDF, première page) ; le plan est stocké dans un espace privé, jamais publié</li>
+  <li><strong>Direction et référent·e·s</strong> : <strong>⚙️ Paramétrer les pièces</strong> pour ajouter une pièce à partir d'un modèle (avec ses lignes de nettoyage proposées), la <strong>dessiner</strong> sur le plan (clic sur chaque angle, puis ✓ Valider), la renommer, la monter / descendre ou la retirer (ses lignes passent en « Non classé », le registre est conservé)</li>
+  <li>Une ligne se rattache à une pièce dans sa fiche (✏️, champ « Pièce »)</li>
+</ul>
+
 <div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--ink)">📋 Registre et export</div>
 <ul style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
   <li>Le registre liste les nettoyages des 7 à 62 derniers jours ; <strong>⬇ Exporter (12 mois)</strong> produit un fichier CSV</li>
