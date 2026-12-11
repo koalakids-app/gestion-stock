@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maquette — PMS assemblé selon les besoins</title>
+<style>
+* { box-sizing: border-box; }
+:root { --o:#f57c1f; --o2:#fff1e4; --t:#1d1d1f; --g:#6b6b72; --l:#e8e6e3; --bg:#faf8f5; --v:#2f9e5e; --vb:#e3f6e8; --r:#c0392b; --rb:#fdeceb; --a:#b7791f; --ab:#fff4d6; }
+body { margin:0; font-family:'Instrument Sans','Inter','Segoe UI',system-ui,sans-serif; color:var(--t); background:var(--bg); min-height:100vh; }
+button, select, input { font-family:inherit; font-size:inherit; }
+[hidden] { display:none !important; }
+.top { display:flex; align-items:center; gap:12px; padding:12px 22px; background:#fff; border-bottom:1px solid var(--l); flex-wrap:wrap; }
+.top h1 { font-size:20px; margin:0; flex:1; min-width:240px; }
+.top h1 small { display:block; font-size:12px; font-weight:500; color:var(--g); }
+.maq { background:var(--ab); color:var(--a); font-size:12px; font-weight:700; padding:4px 10px; border-radius:12px; }
+.etatpms { font-size:13px; font-weight:700; padding:5px 12px; border-radius:14px; }
+.etatpms.ok { background:var(--vb); color:var(--v); } .etatpms.maj { background:var(--ab); color:var(--a); }
+.top select { border:1px solid var(--l); border-radius:10px; padding:8px 10px; background:#fff; }
+.onglets { display:flex; gap:6px; padding:10px 22px 0; background:#fff; border-bottom:1px solid var(--l); overflow-x:auto; }
+.onglets button { border:0; background:none; padding:10px 14px; font-weight:600; color:var(--g); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+.onglets button.on { color:var(--o); border-color:var(--o); }
+main { max-width:1180px; margin:0 auto; padding:18px 18px 60px; }
+.intro { font-size:14px; color:var(--g); margin:0 0 14px; max-width:820px; }
+.btn { border:0; background:var(--o); color:#fff; font-weight:600; padding:9px 16px; border-radius:22px; cursor:pointer; }
+.btn-sec { background:#fff; color:var(--t); border:1px solid var(--l); }
+.btn-sm { padding:5px 12px; font-size:13px; }
+
+/* questionnaire */
+.duo { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:18px; align-items:start; }
+@media (max-width: 900px) { .duo { grid-template-columns:1fr; } }
+.groupe { background:#fff; border:1px solid var(--l); border-radius:14px; padding:6px 16px 10px; margin-bottom:12px; }
+.groupe h3 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--g); margin:10px 0 4px; }
+.q { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--l); }
+.q:first-of-type { border-top:0; }
+.q .txt { flex:1; font-weight:600; font-size:14.5px; }
+.q .txt small { display:block; font-weight:400; color:var(--g); font-size:12.5px; }
+.q.sous { margin-left:22px; } .q.sous .txt { font-weight:500; }
+.q.off { opacity:.4; pointer-events:none; }
+.seg { display:flex; border:1px solid var(--l); border-radius:20px; overflow:hidden; flex:none; }
+.seg button { border:0; background:#fff; padding:6px 16px; cursor:pointer; font-weight:700; color:var(--g); }
+.seg button.on-oui { background:var(--v); color:#fff; } .seg button.on-non { background:#6b6b72; color:#fff; }
+.resume { background:#fff; border:1px solid var(--l); border-radius:14px; padding:14px 16px; position:sticky; top:10px; }
+.resume h2 { margin:0 0 4px; font-size:17px; } .resume .sub { color:var(--g); font-size:13px; margin-bottom:8px; }
+.resume ol { margin:0; padding-left:22px; font-size:14px; } .resume li { padding:3px 0; }
+.resume li.cond { font-weight:700; } .resume li small { color:var(--g); font-weight:400; }
+.nonapp { margin-top:12px; font-size:12.5px; color:var(--g); border-top:1px dashed var(--l); padding-top:8px; }
+
+/* modules */
+.mod { background:#fff; border:1px solid var(--l); border-radius:14px; padding:12px 16px; margin-bottom:10px; display:grid; grid-template-columns:34px 1fr auto; gap:4px 12px; align-items:center; }
+.mod .n { width:30px; height:30px; border-radius:50%; background:var(--o2); color:var(--o); font-weight:800; display:grid; place-items:center; }
+.mod b { font-size:15px; } .mod .meta { font-size:12.5px; color:var(--g); display:flex; gap:8px; flex-wrap:wrap; margin-top:2px; }
+.chip { font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:10px; background:var(--bg); color:var(--g); }
+.chip.live { background:#e6f0ff; color:#2c5fb3; } .chip.txt { background:#f3ecff; color:#6b3fb0; } .chip.cond { background:var(--o2); color:var(--o); }
+.mod.manque { border-color:#ecd49a; } .etat-ok { color:var(--v); font-weight:700; font-size:13px; } .etat-m { color:var(--a); font-weight:700; font-size:13px; }
+.grise { background:var(--bg); border:1px dashed #cfc9c2; border-radius:12px; padding:10px 14px; margin:8px 0; font-size:13.5px; color:var(--g); display:flex; gap:10px; align-items:center; }
+.grise span { flex:1; }
+
+/* document */
+.papier { background:#fff; border:1px solid var(--l); border-radius:6px; box-shadow:0 6px 24px rgba(0,0,0,.07); max-width:900px; margin:0 auto; padding:34px 44px; font-size:14px; line-height:1.5; }
+.papier h2 { margin:0 0 2px; font-size:26px; } .papier .ver { color:var(--g); margin-bottom:18px; }
+.papier h3 { margin:26px 0 4px; font-size:18px; border-bottom:2px solid var(--o); padding-bottom:3px; }
+.papier h4 { margin:14px 0 4px; font-size:14px; }
+.orig { margin:0 0 8px; display:flex; gap:6px; flex-wrap:wrap; }
+.sommaire { background:var(--bg); border-radius:10px; padding:10px 16px; margin:0 0 6px; columns:2; font-size:13.5px; } .sommaire a { color:var(--t); text-decoration:none; display:block; padding:1px 0; } .sommaire a:hover { color:var(--o); }
+.ed { margin:6px 0; padding:2px 6px; border-radius:6px; outline:1px dashed transparent; } .ed:hover, .ed:focus { outline-color:#cfc9c2; background:#fffdf9; }
+mark { background:#ffe58a; padding:0 3px; border-radius:3px; }
+.papier table { border-collapse:collapse; width:100%; font-size:12.5px; margin:6px 0; }
+.papier th, .papier td { border:1px solid #d6d2cc; padding:5px 7px; text-align:left; vertical-align:top; }
+.papier th { background:var(--bg); font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--g); }
+.vivant { background:#eef4ff; border-left:4px solid #2c5fb3; border-radius:0 8px 8px 0; padding:8px 12px; margin:8px 0; font-size:13px; }
+.signs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px; } .signs div { border:1px solid #bbb; border-radius:8px; height:84px; padding:8px 10px; font-size:13px; }
+.planmini { width:100%; max-width:560px; display:block; margin:8px 0; }
+.planmini text { font-family:inherit; }
+
+/* versions */
+.hist { background:#fff; border:1px solid var(--l); border-radius:14px; padding:6px 18px 12px; margin-bottom:14px; }
+.hist h3 { font-size:15px; margin:12px 0 6px; }
+.ligne { display:flex; gap:12px; padding:8px 0; border-top:1px solid var(--l); align-items:center; font-size:14px; } .ligne:first-of-type { border-top:0; }
+.ligne .d { color:var(--g); font-size:12.5px; min-width:84px; } .ligne .x { flex:1; }
+.chg { background:var(--ab); border-radius:10px; padding:8px 12px; margin:6px 0; font-size:14px; display:flex; gap:10px; align-items:flex-start; }
+.vide { background:var(--vb); color:var(--v); font-weight:700; padding:10px 14px; border-radius:10px; }
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  .top, .onglets, .no-print, .notes, .intro { display:none !important; }
+  section[hidden] { display:none !important; }
+  body { background:#fff; } .papier { box-shadow:none; border:0; padding:0; max-width:none; }
+  .papier h3 { break-after:avoid; } .papier table, .vivant { break-inside:avoid; }
+}
+.notes { margin-top:30px; background:#fff; border:1px solid var(--l); border-radius:14px; padding:6px 18px 14px; font-size:14px; }
+.notes h3 { font-size:15px; margin:14px 0 4px; } .notes ul { margin:4px 0; padding-left:20px; } .notes li { margin:3px 0; } .notes code { background:var(--bg); padding:1px 5px; border-radius:5px; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Plan de maîtrise sanitaire — assemblé selon les besoins<small>Documents › PMS · questionnaire d’activités, modules, aperçu, versions</small></h1>
+  <span class="maq">MAQUETTE — données d’exemple</span>
+  <span class="etatpms ok" id="etat"></span>
+  <select id="creche"><option>Brunet</option><option>Ollioules</option></select>
+</div>
+<nav class="onglets">
+  <button class="on" data-v="q">1 · Questionnaire d’activités</button>
+  <button data-v="mod">2 · Modules du PMS</button>
+  <button data-v="doc">3 · Aperçu du PMS</button>
+  <button data-v="ver">4 · Versions et mises à jour</button>
+</nav>
+<main>
+
+<section id="v-q">
+  <p class="intro">Rempli une fois par crèche (et revu quand l’activité change). Chaque réponse décide des parties qui entrent dans le PMS : vous ne gardez que ce qui s’applique, plus de texte à supprimer à la main. Essayez de changer une réponse et regardez la liste à droite.</p>
+  <div class="duo"><div id="questions"></div><div class="resume" id="resume"></div></div>
+</section>
+
+<section id="v-mod" hidden>
+  <p class="intro">Le sommaire du PMS de cette crèche. Chaque module vient soit des <b>données en direct</b> de l’application (registres, plan, produits), soit d’un <b>texte type</b> à relire et adapter. Un module qui ne s’applique pas peut quand même être ajouté.</p>
+  <div id="modules"></div>
+</section>
+
+<section id="v-doc" hidden>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+    <p class="intro" style="margin:0;flex:1;min-width:260px">Le document tel qu’il sera généré. Les textes se modifient directement (cliquez dedans) ; les passages <mark>jaunes</mark> sont à compléter ; les encadrés bleus se mettent à jour tout seuls depuis les registres.</p>
+    <button class="btn no-print" onclick="window.print()">Imprimer / PDF</button>
+  </div>
+  <div class="papier" id="papier"></div>
+</section>
+
+<section id="v-ver" hidden>
+  <p class="intro">Le PMS garde l’historique de ses versions. Quand l’activité ou les locaux changent, l’application signale ce qui n’est plus à jour ; on publie alors une nouvelle version signée.</p>
+  <div id="versions"></div>
+</section>
+
+<div class="notes">
+  <h3>Ce que cela changerait côté application</h3>
+  <ul>
+    <li>Une table <code>pms_activites</code> (crèche, réponses du questionnaire) et une table <code>pms_versions</code> (crèche, numéro, date, contenu figé, signataires). Le PMS actuel de Documents (<code>pms_sanitaire</code>) est repris : ses textes et tableaux deviennent les modules « texte type ».</li>
+    <li>Les modules en direct lisent ce qui existe déjà : fiche crèche, plan et nettoyage par pièce, remise en température, réfrigérateur, nomenclature des produits, PAI. Rien n’est ressaisi.</li>
+    <li>La version publiée est figée (pas modifiée par les registres qui continuent de vivre) ; le brouillon suivant repart de la dernière version.</li>
+    <li>Le dossier de contrôle (<code>pms.html</code>) afficherait la version signée en vigueur et les registres de la période.</li>
+  </ul>
+  <h3>À valider ensemble</h3>
+  <ul>
+    <li>La liste des questions : manque-t-il une activité propre à vos crèches ?</li>
+    <li>Les textes types de chaque module : à relire avec le référent hygiène avant mise en service.</li>
+    <li>Qui publie et signe une version (direction seule, ou direction + référent·e hygiène comme aujourd’hui) ?</li>
+  </ul>
+</div>
+</main>
+
+<script>
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const Q=[
+ {g:'Repas',items:[
+  {id:'traiteur',q:'Les repas sont livrés par un traiteur',h:'Par exemple MCM'},
+  {id:'rmt',q:'Les plats sont remis en température sur place',dep:'traiteur'},
+  {id:'sur_place',q:'Des repas sont préparés sur place (cuisine)'},
+  {id:'gouters',q:'La crèche prépare ou fournit elle-même des goûters'}]},
+ {g:'Bébés',items:[
+  {id:'biberons',q:'Des biberons sont préparés ou réchauffés',h:'Lait infantile, lait maternel'},
+  {id:'chauffe',q:'Un chauffe-biberon est utilisé',dep:'biberons'},
+  {id:'lait',q:'Du lait maternel est conservé au froid',dep:'biberons'}]},
+ {g:'Santé',items:[
+  {id:'pai',q:'Des enfants ont un PAI ou une allergie connue'},
+  {id:'medic',q:'Des médicaments sont conservés au froid'}]},
+ {g:'Locaux et extérieur',items:[
+  {id:'jardin',q:'Les enfants utilisent un jardin ou une terrasse'},
+  {id:'sable',q:'Il y a un bac à sable',dep:'jardin'},
+  {id:'linge',q:'Le linge (draps, bavoirs…) est lavé sur place'}]}
+];
+const PRESET={
+ Brunet:{traiteur:1,rmt:1,sur_place:0,gouters:1,biberons:1,chauffe:1,lait:1,pai:1,medic:1,jardin:1,sable:1,linge:1,v:2,hist:[['03/09/2026','Version 2 — signée par la direction et le·la référent·e hygiène'],['12/03/2026','Version 1 — première rédaction']],chg:['Pièce ajoutée au plan : « Salle d’éveil » (nettoyage par pièce)','Produit ajouté à la nomenclature : « Détergent vitres »']},
+ Ollioules:{traiteur:1,rmt:1,sur_place:0,gouters:0,biberons:0,chauffe:0,lait:0,pai:1,medic:0,jardin:0,sable:0,linge:0,v:1,hist:[['20/10/2026','Version 1 — signée par la direction']],chg:[]}
+};
+let CR='Brunet', A={}, BASE={}, FORCE=new Set(), VER=2, HIST=[];
+function charger(){const p=PRESET[CR];A={};Q.forEach(g=>g.items.forEach(i=>A[i.id]=!!p[i.id]));BASE={...A};FORCE=new Set();VER=p.v;HIST=p.hist.slice();CHG=p.chg.slice();}
+let CHG=[];
+const on=id=>!!A[id], dispo=i=>!i.dep||on(i.dep);
+const LIB={}; Q.forEach(g=>g.items.forEach(i=>LIB[i.id]=i.q));
+
+/* Modules : si = condition, src = live | txt, pourquoi = raison affichée */
+const MOD=[
+ {id:'pres',t:'Présentation de l’établissement',si:()=>true,src:'live',p:'Toujours'},
+ {id:'bp',t:'Bonnes pratiques d’hygiène',si:()=>true,src:'txt',p:'Toujours'},
+ {id:'locaux',t:'Locaux et nettoyage, pièce par pièce',si:()=>true,src:'live',p:'Toujours'},
+ {id:'recep',t:'Repas livrés : réception et traçabilité',si:a=>a.traiteur,src:'live',p:'Repas livrés par un traiteur'},
+ {id:'rmt',t:'Remise en température',si:a=>a.traiteur&&a.rmt,src:'live',p:'Plats remis en température'},
+ {id:'frigo',t:'Température du réfrigérateur',si:a=>a.traiteur||a.biberons||a.medic,src:'live',p:'Repas livrés, biberons ou médicaments au froid'},
+ {id:'cuisine',t:'Cuisine sur place (HACCP complet)',si:a=>a.sur_place,src:'txt',p:'Repas préparés sur place'},
+ {id:'gouters',t:'Goûters de la crèche',si:a=>a.gouters,src:'live',p:'Goûters préparés ou fournis par la crèche'},
+ {id:'biberon',t:'Biberonnerie et lait',si:a=>a.biberons,src:'txt',p:'Biberons préparés ou réchauffés'},
+ {id:'allergies',t:'Allergies et PAI',si:a=>a.pai,src:'live',p:'Enfants avec PAI ou allergie'},
+ {id:'linge',t:'Linge',si:a=>a.linge,src:'txt',p:'Linge lavé sur place'},
+ {id:'ext',t:'Extérieur et bac à sable',si:a=>a.jardin,src:'txt',p:'Jardin ou terrasse'},
+ {id:'nuis',t:'Déchets et nuisibles',si:()=>true,src:'txt',p:'Toujours'},
+ {id:'nc',t:'Non-conformités, retrait et rappel',si:()=>true,src:'txt',p:'Toujours'},
+ {id:'val',t:'Validation et signatures',si:()=>true,src:'live',p:'Toujours'}
+];
+const actifs=()=>MOD.filter(m=>m.si(A)||FORCE.has(m.id));
+const ed=t=>`<p class="ed" contenteditable="true">${esc(t).replace(/\[[^\]]+\]/g,x=>`<mark>${x}</mark>`)}</p>`;
+const viv=t=>`<div class="vivant">🔄 ${t}</div>`;
+const tab=(h,r)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+const PIECES=[['entree','Entrée et vestiaire',20,20,190,150],['adultes','Sanitaires adultes et bureau',210,20,150,150],['biberon','Biberonnerie et office',360,20,170,150],['repas','Espace repas',530,20,350,150],['vie','Salle de vie',20,170,430,210],['change','Change et sanitaires enfants',450,170,180,210],['dortoir','Dortoir',630,170,250,210],['ext','Extérieur',20,390,860,110]];
+function lignes(txt,n){const m=[];let c='';txt.split(' ').forEach(w=>{if((c+' '+w).trim().length>n&&c){m.push(c);c=w;}else c=(c+' '+w).trim();});if(c)m.push(c);return m;}
+function planMini(){
+  const hasBib=on('biberons'), hasExt=on('jardin');
+  return `<svg class="planmini" viewBox="0 0 900 520"><rect x="4" y="4" width="892" height="512" rx="14" fill="#fffdf9" stroke="#bbb" stroke-width="3"/>`+
+   PIECES.filter(p=>(p[0]!=='biberon'||hasBib||on('traiteur'))&&(p[0]!=='ext'||hasExt)).map(p=>`<rect x="${p[2]+3}" y="${p[3]+3}" width="${p[4]-6}" height="${p[5]-6}" rx="10" fill="#fff" stroke="#999" stroke-width="3"/>${lignes(p[1],p[4]<200?11:30).map((l,i,t)=>`<text x="${p[2]+p[4]/2}" y="${p[3]+p[5]/2+6+(i-(t.length-1)/2)*24}" text-anchor="middle" font-size="21" font-weight="700">${esc(l)}</text>`).join('')}`).join('')+`</svg>`;
+}
+const BODY={
+ pres:()=>tab(['Rubrique','Information'],[['Établissement','Micro-crèche '+CR],['Gestionnaire / représentant','Koala Kids — [nom du représentant]'],['Agrément PMI','[numéro d’agrément]'],['Capacité d’accueil','12 places'],['Horaires','7h30 – 18h30, du lundi au vendredi'],['Responsable du PMS','Direction'],['Référent·e hygiène du site','[nom du ou de la référent·e]']])+viv('Identité, capacité et horaires repris de la fiche crèche.'),
+ bp:()=>ed('Chaque professionnel·le respecte les règles d’hygiène suivantes : tenue propre, cheveux attachés, ongles courts, sans bijoux ni vernis pendant la manipulation des repas. Lavage des mains avant toute manipulation des plats, après les changes et les toilettes.')+ed('Toute diarrhée, vomissement ou lésion cutanée infectée est signalée à la direction ; l’éviction de la manipulation des repas suit l’avis médical.'),
+ locaux:()=>planMini()+tab(['Pièce','Ce qu’on y nettoie','Fréquences','Dernier nettoyage'],PIECES.filter(p=>(p[0]!=='biberon'||on('biberons')||on('traiteur'))&&(p[0]!=='ext'||on('jardin'))).map(p=>{
+   const d={entree:['Sols, poignées, bancs','Jour · semaine','11/12'],adultes:['WC, lavabo, sols, bureau','Jour · semaine','11/12'],biberon:['Plan de travail, évier, frigo, four','Après usage · jour · semaine','11/12'],repas:['Tables, chaises hautes, sols, bavoirs','Après usage · jour · semaine','11/12'],vie:['Sols, tables, tapis, vitres','Jour · mois','11/12'],change:['Plan de change, WC, pots, sols, murs','Après usage · jour · mois','11/12'],dortoir:['Sols, lits, draps, matelas','Jour · semaine · mois','⚠ draps le 02/12'],ext:['Terrasse, bac à sable, poubelles','Jour · semaine','10/12']}[p[0]];
+   return [`<b>${esc(p[1])}</b>`,d[0],d[1],d[2]];}))+viv('Plan, tâches, fréquences et dates lus dans le suivi du nettoyage par pièce. Produits : nomenclature des produits d’entretien.'),
+ recep:()=>ed('À chaque livraison, la personne qui réceptionne contrôle la température des plats livrés, l’état des emballages et les dates limites de consommation, puis note le résultat sur la fiche de réception.')+viv('5 réceptions notées sur les 14 derniers jours, toutes conformes.'),
+ rmt:()=>ed('Les plats livrés sont remis en température jusqu’à 63 °C minimum à cœur, mesurés à la sonde au moment du service. Sous 63 °C, le plat est réchauffé de nouveau et l’observation est notée.')+viv('Remise en température : 18 relevés sur 14 jours, 100 % à 63 °C ou plus. Détail dans le dossier de contrôle.'),
+ frigo:()=>ed('La température du réfrigérateur est relevée matin, avant le four et soir. Elle doit rester à 4 °C ou moins ; au-delà, une observation et une action corrective sont obligatoires.')+viv('42 relevés sur 14 jours, 1 écart (4,6 °C le 03/12, porte mal fermée — corrigé).'),
+ cuisine:()=>ed('[Décrire le flux de la cuisine : réception, stockage, préparation, cuisson, refroidissement, service.]')+ed('Analyse des dangers par étape : [à compléter avec le référent hygiène].')+ed('Températures critiques : cuisson à cœur [°C], refroidissement [durée], maintien au chaud [°C].'),
+ gouters:()=>ed('Les goûters préparés par la crèche suivent les recettes de la bibliothèque, avec les allergènes de chaque ingrédient. Aucun goûter avant 6 mois.')+viv('Recettes et allergènes lus dans la bibliothèque de recettes ; menu de la semaine publié sur le menu du jour.'),
+ biberon:()=>tab(['Étape','Règle','Preuve'],[['Lavage des mains','Avant toute préparation de biberon','Affichage au point d’eau'],['Préparation','Eau et lait infantile selon la notice ; [température de l’eau]','Fiche de préparation'],['Conservation','Biberon préparé consommé sous [durée] ; reste jeté','Contrôle visuel'],['Lait maternel','Étiqueté au nom de l’enfant, conservé au froid, [durée maximale]','Étiquette datée'],['Chauffe-biberon'+(on('chauffe')?'':' (non utilisé)'),on('chauffe')?'Chaque jour : débrancher, laisser refroidir, vider l’eau, nettoyer l’extérieur':'Module sans objet si aucun chauffe-biberon','Registre de nettoyage'],['Lavage des biberons','Lavage au goupillon, rinçage, séchage ; [stérilisation si prévue]','Contrôle visuel']]),
+ allergies:()=>ed('Chaque enfant ayant un PAI ou une allergie connue est signalé aux équipes. Le repas ou le panier repas est adapté ; la liste est consultée avant chaque service.')+viv('3 PAI actifs, dont 1 avec panier repas. Le détail reste dans le registre de soins (non reproduit dans le PMS).'),
+ linge:()=>ed('Draps, bavoirs, serviettes et gants sont lavés à 60 °C. Les draps sont changés chaque semaine, et plus tôt s’ils sont souillés. Le linge propre est rangé à l’écart du linge sale.')+viv('Suivi du linge repris du nettoyage par pièce (dortoir, espace repas, change).'),
+ ext:()=>ed('La terrasse est balayée et contrôlée chaque semaine (propreté, état, déchets).')+(on('sable')?ed('Le bac à sable est couvert après usage et contrôlé chaque semaine ; le sable est renouvelé [fréquence].'):''),
+ nuis:()=>ed('Les locaux restent fermés et sont contrôlés visuellement. En cas de nuisibles, une intervention d’un prestataire est demandée : [nom du prestataire].')+ed('Les poubelles à pédale sont vidées chaque jour et ne sont jamais en contact avec les repas.'),
+ nc:()=>ed('Toute non-conformité (température, DLC dépassée, produit défectueux) est notée avec l’action corrective. En cas de rappel de produit, la direction informe les équipes et les familles concernées, et retire le produit.'),
+ val:()=>`<div class="signs"><div>Direction<br><small style="color:#888">Nom, date, signature</small></div><div>Référent·e hygiène<br><small style="color:#888">Nom, date, signature</small></div></div>`
+};
+const manque=m=>((BODY[m.id]().match(/<mark>/g)||[]).length);
+const SRC={live:'<span class="chip live">🔄 Données en direct</span>',txt:'<span class="chip txt">✏️ Texte à relire</span>'};
+
+function etatGlobal(){
+  const n=changes().length, e=document.getElementById('etat');
+  e.className='etatpms '+(n?'maj':'ok'); e.textContent=n?`⚠ PMS à mettre à jour (${n})`:`✓ PMS à jour — version ${VER}`;
+}
+function changes(){
+  const c=CHG.map(x=>x);
+  Object.keys(A).forEach(k=>{if(A[k]!==BASE[k])c.push(`Réponse modifiée : « ${LIB[k]} » → ${A[k]?'oui':'non'}`);});
+  return c;
+}
+function renderQ(){
+  document.getElementById('questions').innerHTML=Q.map(g=>`<div class="groupe"><h3>${g.g}</h3>${g.items.map(i=>`<div class="q ${i.dep?'sous':''} ${dispo(i)?'':'off'}"><div class="txt">${esc(i.q)}${i.h?`<small>${esc(i.h)}</small>`:''}</div>
+    <div class="seg"><button class="${on(i.id)?'on-oui':''}" data-a="rep" data-id="${i.id}" data-v="1">Oui</button><button class="${!on(i.id)?'on-non':''}" data-a="rep" data-id="${i.id}" data-v="0">Non</button></div></div>`).join('')}</div>`).join('');
+  const ac=actifs(), nb=MOD.filter(m=>!ac.includes(m));
+  document.getElementById('resume').innerHTML=`<h2>Votre PMS comportera ${ac.length} parties</h2><div class="sub">Se met à jour à chaque réponse.</div>
+   <ol>${ac.map(m=>`<li class="${m.p==='Toujours'?'':'cond'}">${esc(m.t)} ${m.p==='Toujours'?'':`<small>· ${esc(m.p)}</small>`}</li>`).join('')}</ol>
+   ${nb.length?`<div class="nonapp"><b>Ne s’applique pas à cette crèche :</b> ${nb.map(m=>esc(m.t)).join(' · ')}</div>`:''}`;
+}
+function renderMod(){
+  const ac=actifs(), nb=MOD.filter(m=>!ac.includes(m));
+  document.getElementById('modules').innerHTML=ac.map((m,i)=>{const mq=manque(m);
+   return `<div class="mod ${mq?'manque':''}"><div class="n">${i+1}</div><div><b>${esc(m.t)}</b><div class="meta">${SRC[m.src]}<span class="chip ${m.p==='Toujours'?'':'cond'}">${m.p==='Toujours'?'Toujours présent':'Parce que : '+esc(m.p.toLowerCase())}</span>${FORCE.has(m.id)?'<span class="chip cond">Ajouté à la main</span>':''}</div></div>
+   <div style="text-align:right">${mq?`<div class="etat-m">⚠ ${mq} passage${mq>1?'s':''} à compléter</div>`:'<div class="etat-ok">✓ Prêt</div>'}<button class="btn btn-sec btn-sm" data-a="voir" data-id="${m.id}" style="margin-top:4px">Voir dans le PMS</button></div></div>`;}).join('')
+   +(nb.length?`<h3 style="font-size:14px;color:var(--g);margin:18px 0 6px">Modules non applicables à cette crèche</h3>`+nb.map(m=>`<div class="grise"><span><b>${esc(m.t)}</b> — nécessite : ${esc(m.p.toLowerCase())}</span><button class="btn btn-sec btn-sm" data-a="force" data-id="${m.id}">Ajouter quand même</button></div>`).join(''):'');
+}
+function renderDoc(){
+  const ac=actifs(), nv=VER+(changes().length?1:0), brouillon=changes().length>0;
+  document.getElementById('papier').innerHTML=`<h2>Plan de maîtrise sanitaire</h2><div class="ver">Micro-crèche ${CR} · version ${nv}${brouillon?' (brouillon)':''} · ${new Date('2026-12-11').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div>
+   <div class="sommaire">${ac.map((m,i)=>`<a href="#sec-${m.id}" data-a="ancre" data-id="${m.id}">${i+1}. ${esc(m.t)}</a>`).join('')}</div>
+   ${ac.map((m,i)=>`<section id="sec-${m.id}"><h3>${i+1}. ${esc(m.t)}</h3><div class="orig">${SRC[m.src]}</div>${BODY[m.id]()}</section>`).join('')}`;
+}
+function renderVer(){
+  const ch=changes(), nv=VER+1;
+  document.getElementById('versions').innerHTML=`<div class="hist"><h3>Version en vigueur : ${VER}</h3>${HIST.map(h=>`<div class="ligne"><span class="d">${h[0]}</span><span class="x">${esc(h[1])}</span></div>`).join('')}</div>
+   <div class="hist"><h3>Ce qui a changé depuis la version ${VER}</h3>${ch.length?ch.map(c=>`<div class="chg">⚠ <span>${esc(c)}</span></div>`).join('')+`<p style="font-size:13px;color:var(--g)">Relisez l’aperçu, complétez les passages jaunes, puis publiez : la version ${nv} est figée et signée.</p>
+   <button class="btn" data-a="publier">Publier la version ${nv} (signature)</button>`:'<div class="vide">✓ Rien n’a changé : la version en vigueur est à jour.</div>'}</div>`;
+}
+function tout(){renderQ();renderMod();renderDoc();renderVer();etatGlobal();}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return; const a=b.dataset.a,id=b.dataset.id;
+  if(a==='rep'){A[id]=b.dataset.v==='1';Q.forEach(g=>g.items.forEach(i=>{if(i.dep&&!on(i.dep))A[i.id]=false;}));}
+  else if(a==='force') FORCE.add(id);
+  else if(a==='voir'||a==='ancre'){e.preventDefault();aller('doc');setTimeout(()=>document.getElementById('sec-'+id).scrollIntoView({behavior:'smooth'}),30);return;}
+  else if(a==='publier'){const d='11/12/2026';HIST.unshift([d,`Version ${VER+1} — signée par la direction et le·la référent·e hygiène`]);VER++;BASE={...A};CHG=[];}
+  else return; tout();
+});
+function aller(v){document.querySelectorAll('.onglets button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));['q','mod','doc','ver'].forEach(k=>document.getElementById('v-'+k).hidden=(k!==v));}
+document.querySelectorAll('.onglets button').forEach(bt=>bt.addEventListener('click',()=>{aller(bt.dataset.v);tout();}));
+document.getElementById('creche').addEventListener('change',e=>{CR=e.target.value;charger();tout();});
+charger();tout();
+</script>
+</body>
+</html>
