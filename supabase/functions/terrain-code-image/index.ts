@@ -6,6 +6,8 @@
 // renvoie un jeton à usage unique que la page échange contre la session DE LA
 // PERSONNE (supabase.auth.verifyOtp). Rien n'est envoyé par e-mail.
 //
+// Depuis l'affichette QR d'une pièce : { piece, code } (crèche retrouvée par la pièce,
+// kk_terrain_identifier_piece, sql/terrain_code_image_piece.sql).
 // POST JSON : { token, code: ["ours", ...4 images] }
 //   -> { ok: true, token_hash, label }   ou   { ok: false, error }
 //
@@ -45,8 +47,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "Méthode non autorisée." }, 405);
 
   try {
-    const { token, code } = await req.json().catch(() => ({}));
-    if (typeof token !== "string" || !/^[0-9a-f-]{36}$/i.test(token) || !Array.isArray(code)) {
+    const { token, piece, code } = await req.json().catch(() => ({}));
+    const uuid = /^[0-9a-f-]{36}$/i;
+    const parPiece = typeof piece === "string" && uuid.test(piece) && token === undefined;
+    if (!Array.isArray(code) || !(parPiece || (typeof token === "string" && uuid.test(token)))) {
       return json({ ok: false, error: MESSAGES.code_invalide }, 400);
     }
 
@@ -54,7 +58,9 @@ Deno.serve(async (req) => {
     const cle = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const admin = createClient(url, cle, { auth: { autoRefreshToken: false, persistSession: false } });
 
-    const { data, error } = await admin.rpc("kk_terrain_identifier", { p_token: token, p_code: code });
+    const { data, error } = await parPiece
+      ? await admin.rpc("kk_terrain_identifier_piece", { p_piece: piece, p_code: code })
+      : await admin.rpc("kk_terrain_identifier", { p_token: token, p_code: code });
     if (error) return json({ ok: false, error: "Vérification impossible : " + error.message }, 500);
     const ligne = Array.isArray(data) ? data[0] : data;
     if (!ligne || !ligne.ok) {

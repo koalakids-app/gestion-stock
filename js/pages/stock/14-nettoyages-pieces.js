@@ -398,7 +398,7 @@ async function npEnvoyerPlan(f) {
 
 // ── Affichettes QR (une par pièce, à imprimer et afficher dans la pièce) ──────
 // Le QR ouvre l'Accès terrain sur la fiche de nettoyage de la pièce (terrain.html?piece=<id>) :
-// la personne se connecte avec son compte habituel, rien de public n'est exposé.
+// depuis n'importe quel téléphone : si la crèche a activé le code image, la personne tape ses 4 images (js/terrain-code-image.js, kk_terrain_mode_piece), sinon son compte habituel ; rien de public n'est exposé.
 function npLienPiece(id) {
   const base = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
   return base + 'terrain.html?piece=' + encodeURIComponent(id);

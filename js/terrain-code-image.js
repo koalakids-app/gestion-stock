@@ -22,6 +22,20 @@ const KK_TCI_BASE='https://juyrceadazrovlitxceb.supabase.co/storage/v1/object/pu
 
 /* Le jeton vient du lien ; gardé sur la tablette pour l'application installée (qui s'ouvre sans ?k=).
    À défaut, on reprend le jeton du pointage (même tablette, même navigateur : même jeton kiosk_devices). */
+/* Affichette QR d'une pièce (terrain.html?piece=<id>) : la crèche est retrouvée par la pièce, sur n'importe quel téléphone. */
+function kkTciPiece(){
+  const p=new URLSearchParams(location.search).get('piece')||'';
+  return /^[0-9a-f-]{36}$/i.test(p)?p:'';
+}
+function kkTciPieceQuery(){const p=kkTciPiece();return p?'?piece='+encodeURIComponent(p):'';}
+/* Mode de la crèche pour cette page : par le jeton de la tablette, sinon par la pièce du QR. */
+async function kkTciMode(sb){
+  const k=kkTciToken();
+  if(k){const{data,error}=await sb.rpc('kk_terrain_mode',{p_token:k});if(!error&&data===true)return true;}
+  const pc=kkTciPiece();
+  if(pc){const{data,error}=await sb.rpc('kk_terrain_mode_piece',{p_piece:pc});return !error&&data===true;}
+  return false;
+}
 function kkTciToken(){
   let k=new URLSearchParams(location.search).get('k')||'';
   try{
@@ -36,11 +50,9 @@ function kkTciToken(){
 let _kkTciTablette=null;
 function kkTciTabletteActive(sb){
   if(_kkTciTablette)return _kkTciTablette;
-  const k=kkTciToken();
-  if(!k)return(_kkTciTablette=Promise.resolve(false));
+  if(!kkTciToken()&&!kkTciPiece())return(_kkTciTablette=Promise.resolve(false));
   return(_kkTciTablette=(async()=>{
-    try{const{data,error}=await sb.rpc('kk_terrain_mode',{p_token:k});return !error&&data===true;}
-    catch(e){return false;}
+    try{return await kkTciMode(sb);}catch(e){return false;}
   })());
 }
 function kkTciMailOk(){try{return sessionStorage.getItem(KK_TCI_MAIL)==='1';}catch(e){return false;}}
@@ -63,7 +75,7 @@ async function kkTciVerrouiller(sb){
   try{localStorage.removeItem(KK_TCI_FLAG);}catch(e){}
   kkTciMailEffacer();
   try{await sb.auth.signOut({scope:'local'});}catch(e){}
-  location.href='terrain.html';
+  location.href='terrain.html'+kkTciPieceQuery();
 }
 let _kkTciIdle=null;
 function kkTciVerrouillageAuto(sb){
@@ -79,7 +91,7 @@ async function kkTciDeconnecter(sb){
   try{localStorage.removeItem(KK_TCI_FLAG);}catch(e){}
   kkTciMailEffacer();
   await sb.auth.signOut(parCode?{scope:'local'}:undefined);
-  if(parCode)location.href='terrain.html'; else location.reload();
+  if(parCode)location.href='terrain.html'+kkTciPieceQuery(); else location.reload();
 }
 
 /* ---------- Écran des 4 images (terrain.html) ---------- */
@@ -107,7 +119,7 @@ async function tciEnvoyer(sb,url,cle){
     const r=await fetch(url+'/functions/v1/terrain-code-image',{
       method:'POST',
       headers:{'Content-Type':'application/json',apikey:cle,Authorization:'Bearer '+cle},
-      body:JSON.stringify({token:kkTciToken(),code:_tciCode})
+      body:JSON.stringify(kkTciToken()?{token:kkTciToken(),code:_tciCode}:{piece:kkTciPiece(),code:_tciCode})
     });
     const d=await r.json().catch(()=>({}));
     if(!d.ok){
@@ -129,12 +141,8 @@ async function tciEnvoyer(sb,url,cle){
 /* Affiche l'écran des images si la tablette est reliée à une crèche qui a activé l'option.
    Renvoie true si c'est le cas ; sinon l'appelant garde le formulaire e-mail. */
 async function kkTciAfficher(sb,url,cle){
-  const k=kkTciToken();
-  if(!k)return false;
-  try{
-    const{data,error}=await sb.rpc('kk_terrain_mode',{p_token:k});
-    if(error||data!==true)return false;
-  }catch(e){return false;}
+  if(!kkTciToken()&&!kkTciPiece())return false;
+  try{if(!(await kkTciMode(sb)))return false;}catch(e){return false;}
   const box=document.getElementById('tciBox');
   if(!box)return false;
   box.style.display='block';
