@@ -11,7 +11,7 @@ let NP_PIECES = [], NP_IMAGE = null;
 let NP_URL = null, NP_URL_CHEMIN = null, NP_URL_EXPIRE = 0;
 let NP_SEL = null;            // pièce affichée (id), 'none' = non classé
 let NP_EDITION = false;       // mode « Paramétrer »
-let NP_DESSIN = null;         // { id, pts:[[x,y]…] } pendant le tracé d'une zone
+let NP_DESSIN = null;         // { id, pts:[[x,y]…], cercle?, c? } pendant le tracé d'une zone (cercle : centre c puis point du bord)
 let NP_VUE = 'pieces';        // 'pieces' | 'liste'
 
 // Pièces proposées à l'ajout, avec leurs lignes de plan : [type, libellé, fréquence, méthode]
@@ -198,19 +198,20 @@ async function npRenduPieces(box) {
     try { url = await npUrlPlan(); } catch (e) { plan = `<div class="nett-vide" style="margin:0">Plan indisponible : ${npEsc(e.message)}</div>`; }
     if (url) {
       const trace = NP_DESSIN ? `<polyline points="${NP_DESSIN.pts.map(q => q.join(',')).join(' ')}" fill="rgba(14,116,224,.18)" stroke="#0e74e0" stroke-width="3" vector-effect="non-scaling-stroke"></polyline>`
-        + NP_DESSIN.pts.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="0.006" fill="#0e74e0"></circle>`).join('') : '';
+        + (NP_DESSIN.cercle ? '' : NP_DESSIN.pts.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="0.006" fill="#0e74e0"></circle>`).join(''))
+        + (NP_DESSIN.c ? `<circle cx="${NP_DESSIN.c[0]}" cy="${NP_DESSIN.c[1]}" r="0.006" fill="#0e74e0"></circle><polygon id="np-prev" points="${NP_DESSIN.pts.map(q => q.join(',')).join(' ')}" fill="none"></polygon>` : '') : '';
       plan = `<div class="np-plan ${NP_DESSIN ? 'np-trace' : ''}" id="np-plan">
         <img id="np-img" src="${url}" alt="Plan de la crèche" draggable="false">
-        <svg viewBox="0 0 1 1" preserveAspectRatio="none" ${NP_DESSIN ? 'onclick="npClicPlan(event)"' : ''}>${NP_DESSIN ? '' : npPlanSvg()}${trace}</svg>
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" ${NP_DESSIN ? 'onclick="npClicPlan(event)"' + (NP_DESSIN.cercle ? ' onmousemove="npSurvolCercle(event)"' : '') : ''}>${NP_DESSIN ? '' : npPlanSvg()}${trace}</svg>
         ${NP_DESSIN ? '' : npEtiquettes()}</div>
         <div class="np-legende"><span><i style="background:#f08a24"></i>Reste à faire</span><span><i style="background:#1f9d5c"></i>À jour</span><span><i style="background:#8a8f98"></i>Aucune ligne à suivre</span></div>`;
     }
   }
   const bandeau = NP_DESSIN
-    ? `<div class="nett-resume nett-resume-alerte" style="margin:0 0 10px">✏️ Tracé de « ${npEsc((NP_PIECES.find(p => p.id === NP_DESSIN.id) || {}).nom)} » : cliquez sur les angles de la pièce (${NP_DESSIN.pts.length} point${NP_DESSIN.pts.length > 1 ? 's' : ''}).
+    ? `<div class="nett-resume nett-resume-alerte" style="margin:0 0 10px">✏️ Tracé de « ${npEsc((NP_PIECES.find(p => p.id === NP_DESSIN.id) || {}).nom)} » : ${NP_DESSIN.cercle ? (NP_DESSIN.pts.length ? 'cercle tracé : validez, ou cliquez un autre centre pour recommencer.' : NP_DESSIN.c ? 'cliquez maintenant un point du bord du cercle.' : 'cliquez le centre du cercle.') : `cliquez sur les angles de la pièce (${NP_DESSIN.pts.length} point${NP_DESSIN.pts.length > 1 ? 's' : ''}).`}
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" onclick="npValiderTrace()" ${NP_DESSIN.pts.length < 3 ? 'disabled' : ''}>✓ Valider</button>
-          <button class="btn btn-secondary btn-sm" onclick="npAnnulerPoint()" ${NP_DESSIN.pts.length ? '' : 'disabled'}>↶ Retirer le dernier point</button>
+          <button class="btn btn-secondary btn-sm" onclick="npAnnulerPoint()" ${NP_DESSIN.pts.length || NP_DESSIN.c ? '' : 'disabled'}>${NP_DESSIN.cercle ? '↶ Recommencer' : '↶ Retirer le dernier point'}</button>
           <button class="btn btn-secondary btn-sm" onclick="npAnnulerTrace()">Annuler</button></div></div>` : '';
   return `<div class="np-grille"><div>${bandeau}${plan}</div><div id="np-panneau">${npPanneau()}</div></div>`;
 }
@@ -244,6 +245,7 @@ function npPanneauEdition() {
         <button class="btn btn-secondary btn-sm" title="Monter" onclick="npDeplacer('${p.id}',-1)" ${i ? '' : 'disabled'}>↑</button>
         <button class="btn btn-secondary btn-sm" title="Descendre" onclick="npDeplacer('${p.id}',1)" ${i < NP_PIECES.length - 1 ? '' : 'disabled'}>↓</button>
         <button class="btn btn-secondary btn-sm" onclick="npDemarrerTrace('${p.id}')" ${NP_IMAGE ? '' : 'disabled'}>✏️ ${p.zone ? 'Redessiner' : 'Dessiner'}</button>
+        <button class="btn btn-secondary btn-sm" title="Tracer la zone en cercle : centre, puis un point du bord" onclick="npDemarrerTrace('${p.id}',true)" ${NP_IMAGE ? '' : 'disabled'}>⭕ Cercle</button>
         ${p.zone && p.zone.l ? `<button class="btn btn-secondary btn-sm" title="Remettre le nom au centre de la pièce" onclick="npRecentrerEtiquette('${p.id}')">⌖</button>` : ''}
         <button class="btn btn-secondary btn-sm" title="Imprimer l’affichette QR de cette pièce" onclick="npAffichettes('${p.id}')">🖨️ QR</button>
         <button class="btn btn-secondary btn-sm" title="Renommer" onclick="npRenommer('${p.id}')">Aa</button>
@@ -310,15 +312,39 @@ async function npRetirer(id) {
 }
 
 // Tracé d'une zone : angles cliqués sur le plan, coordonnées relatives (0-1) de l'image.
-function npDemarrerTrace(id) { NP_DESSIN = { id, pts: [] }; NP_EDITION = true; renderNettoyages(); }
+function npDemarrerTrace(id, cercle) { NP_DESSIN = { id, pts: [], cercle: !!cercle, c: null }; NP_EDITION = true; renderNettoyages(); }
 function npClicPlan(ev) {
   if (!NP_DESSIN) return;
   const r = document.getElementById('np-img').getBoundingClientRect();
   const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+  if (NP_DESSIN.cercle) {
+    // 1er clic = centre, 2e = point du bord ; un clic de plus repart d'un nouveau centre
+    if (!NP_DESSIN.c || NP_DESSIN.pts.length) { NP_DESSIN.c = [x, y]; NP_DESSIN.pts = []; }
+    else NP_DESSIN.pts = npPolyCercle(NP_DESSIN.c, [x, y], r.width, r.height);
+    renderNettoyages(); return;
+  }
   NP_DESSIN.pts.push([Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000]);
   renderNettoyages();
 }
-function npAnnulerPoint() { if (NP_DESSIN) { NP_DESSIN.pts.pop(); renderNettoyages(); } }
+// Cercle réel (rond à l'écran même si l'image n'est pas carrée) approché par 48 côtés, en coordonnées 0-1
+function npPolyCercle(c, b, w, h) {
+  const R = Math.hypot((b[0] - c[0]) * w, (b[1] - c[1]) * h), pts = [];
+  if (R < 4) return pts;
+  for (let i = 0; i < 48; i++) {
+    const a = i * Math.PI * 2 / 48;
+    pts.push([Math.round(Math.min(1, Math.max(0, c[0] + R * Math.cos(a) / w)) * 10000) / 10000, Math.round(Math.min(1, Math.max(0, c[1] + R * Math.sin(a) / h)) * 10000) / 10000]);
+  }
+  return pts;
+}
+function npSurvolCercle(ev) {
+  const d = NP_DESSIN, prev = document.getElementById('np-prev');
+  if (!d || !d.cercle || !d.c || d.pts.length || !prev) return;
+  const r = document.getElementById('np-img').getBoundingClientRect();
+  const b = [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height];
+  prev.setAttribute('points', npPolyCercle(d.c, b, r.width, r.height).map(q => q.join(',')).join(' '));
+  prev.setAttribute('fill', 'rgba(14,116,224,.18)'); prev.setAttribute('stroke', '#0e74e0'); prev.setAttribute('stroke-width', '3'); prev.setAttribute('vector-effect', 'non-scaling-stroke');
+}
+function npAnnulerPoint() { if (!NP_DESSIN) return; if (NP_DESSIN.cercle) { NP_DESSIN.pts = []; NP_DESSIN.c = null; } else NP_DESSIN.pts.pop(); renderNettoyages(); }
 function npAnnulerTrace() { NP_DESSIN = null; renderNettoyages(); }
 async function npValiderTrace() {
   if (!NP_DESSIN || NP_DESSIN.pts.length < 3) return;
