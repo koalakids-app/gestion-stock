@@ -14,6 +14,20 @@ const NETT_FREQ = {
   hebdomadaire: 'Chaque semaine',
   mensuel: 'Chaque mois'
 };
+const NETT_JOURS = { lundi: 'lundi', mardi: 'mardi', mercredi: 'mercredi', jeudi: 'jeudi', vendredi: 'vendredi' };
+// Jour prévu (nettoyage_plan.jour : 'lundi' ou '1:lundi', 5 = dernier) — texte seulement, sans effet sur le statut.
+function nettJourLib(p) {
+  const m = String(p.jour || '').split(':'), nom = NETT_JOURS[m[m.length - 1]];
+  if (!nom) return '';
+  if (p.frequence === 'hebdomadaire' && m.length === 1) return 'le ' + nom;
+  if (p.frequence === 'mensuel' && m.length === 2) { const n = +m[0]; return 'le ' + (n === 5 ? 'dernier' : n === 1 ? '1er' : n + 'e') + ' ' + nom; }
+  return '';
+}
+function nettJourChange() {
+  const f = document.getElementById('np-freq').value;
+  document.getElementById('np-jour-groupe').style.display = (f === 'hebdomadaire' || f === 'mensuel') ? '' : 'none';
+  document.getElementById('np-semaine').style.display = f === 'mensuel' ? '' : 'none';
+}
 const NETT_TYPES = { jeux: 'Jeux et jouets', espace: 'Espaces et mobilier' };
 const NETT_JOURS_CHARGES = 62;   // fenêtre lue en base (couvre le mois en cours et les relevés du PMS)
 const NETT_ANNULATION_MIN = 15;  // minutes pendant lesquelles l'auteur peut retirer sa ligne
@@ -148,7 +162,7 @@ function nettLigneHtml(p) {
     : '';
   return `<div class="nett-ligne">
     <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}${nettProduitPrevu(p) ? `<div class="nett-methode">🧴 Produit : <b>${nettEsc(nettProduitPrevu(p))}</b></div>` : ''}</div>
-    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}</span>
+    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}</span>
     ${nettBadgeStatut(p, s)}
     <div class="nett-actions">
       <button class="btn btn-primary btn-sm" onclick="nettFait('${p.id}')">✓ Fait</button>
@@ -353,6 +367,10 @@ function nettOuvrirPlan(id, pieceId) {
   document.getElementById('np-libelle').value = p ? p.libelle : '';
   document.getElementById('np-freq').value = p ? p.frequence : 'hebdomadaire';
   document.getElementById('np-methode').value = p ? (p.methode || '') : '';
+  const jm = String((p && p.jour) || '').split(':');
+  document.getElementById('np-jour').value = jm[jm.length - 1] in NETT_JOURS ? jm[jm.length - 1] : '';
+  document.getElementById('np-semaine').value = jm.length === 2 ? jm[0] : '1';
+  nettJourChange();
   const sel = document.getElementById('np-produit');
   const liste = typeof PDT_LISTE !== 'undefined' ? PDT_LISTE : [];
   sel.innerHTML = '<option value="">— Aucun —</option>' + liste.map(x => `<option value="${x.id}">${nettEsc(x.nom)}</option>`).join('');
@@ -379,6 +397,11 @@ async function nettEnregistrerPlan() {
     frequence: document.getElementById('np-freq').value,
     methode: document.getElementById('np-methode').value.trim() || null
   };
+  // Colonne jour seulement si elle existe (sql/nettoyage_jour.sql) : détectée sur les lignes déjà lues
+  const f = ligne.frequence, jr = document.getElementById('np-jour').value;
+  if (NETT_PLAN.length && 'jour' in NETT_PLAN[0]) {
+    ligne.jour = jr && f === 'hebdomadaire' ? jr : (jr && f === 'mensuel' ? document.getElementById('np-semaine').value + ':' + jr : null);
+  }
   // Colonne produit_id seulement si la nomenclature existe (script sql/produits_entretien.sql appliqué)
   if (typeof PDT_LISTE !== 'undefined' && PDT_LISTE.length) ligne.produit_id = document.getElementById('np-produit').value || null;
   if (typeof NP_OK !== 'undefined' && NP_OK) ligne.piece_id = document.getElementById('np-piece').value || null;

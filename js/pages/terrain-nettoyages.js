@@ -28,6 +28,14 @@ function ntDebut(freq){
   else if(freq==='mensuel')d.setDate(1);
   return ntJour(d);
 }
+/* jour prévu (nettoyage_plan.jour : 'lundi' ou '1:lundi', 5 = dernier) : texte seulement */
+function ntJourLib(p){
+  const m=String(p.jour||'').split(':'),nom=['lundi','mardi','mercredi','jeudi','vendredi'].includes(m[m.length-1])?m[m.length-1]:'';
+  if(!nom)return '';
+  if(p.frequence==='hebdomadaire'&&m.length===1)return ' (le '+nom+')';
+  if(p.frequence==='mensuel'&&m.length===2){const n=+m[0];return ' (le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom+')';}
+  return '';
+}
 function ntStatut(p){
   const faits=NT_JOURNAL.filter(j=>j.plan_id===p.id&&j.fait_le>=ntDebut(p.frequence));
   const dernier=faits[0]||null;
@@ -58,13 +66,14 @@ async function ntCharger(){
     const depuis=ntJour(new Date(Date.now()-35*864e5));
     const reqPlan=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',NT_CRECHE).eq('actif',true).order('type').order('ordre').order('libelle');
     const[p00,j,pc,pr]=await Promise.all([
-      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id'),
+      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id,jour'),
       sb.from('nettoyage_journal').select('id,plan_id,fait_le,fait_par,produit,observation,created_at,libelle').eq('creche',NT_CRECHE).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(500),
       sb.from('nettoyage_pieces').select('id,nom,icone,ordre').eq('creche',NT_CRECHE).eq('actif',true).order('ordre').order('nom'),
       sb.from('produits_entretien').select('id,nom').eq('actif',true)
     ]);
     /* produit prévu au plan (sql/produits_entretien.sql) : sans la colonne, on relit comme avant */
-    const p0=p00.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id'):p00;
+    const p01=p00.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id'):p00;
+    const p0=p01.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id'):p01;
     NT_PRODUITS=pr.error?[]:(pr.data||[]);
     /* sans sql/nettoyage_pieces.sql la colonne piece_id n'existe pas : on relit sans, la liste reste à plat */
     const p=p0.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre'):p0;
@@ -95,7 +104,7 @@ function ntRender(){
     const st=ntStatut(p);
     const prevu=ntProduitPrevu(p);
     return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
-      +'<small>'+esc(NT_FREQ[p.frequence]||'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
+      +'<small>'+esc(NT_FREQ[p.frequence]||'')+ntJourLib(p)+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
       +ntBadge(p,st)+'</div>'
       +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
   };
