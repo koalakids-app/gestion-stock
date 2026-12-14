@@ -921,12 +921,19 @@ if (location.protocol === 'https:') {
         </div>
         <div class="form-group">
           <label>Fréquence</label>
-          <select id="np-freq">
+          <select id="np-freq" onchange="nettJourChange()">
             <option value="apres_usage">Après chaque usage</option>
             <option value="quotidien">Chaque jour</option>
             <option value="hebdomadaire">Chaque semaine</option>
             <option value="mensuel">Chaque mois</option>
           </select>
+        </div>
+        <div class="form-group" id="np-jour-groupe" style="display:none">
+          <label>Jour prévu</label>
+          <div style="display:flex;gap:6px">
+            <select id="np-semaine" style="display:none"><option value="1">1er</option><option value="2">2e</option><option value="3">3e</option><option value="4">4e</option><option value="5">dernier</option></select>
+            <select id="np-jour"><option value="">— Au choix —</option><option value="lundi">Lundi</option><option value="mardi">Mardi</option><option value="mercredi">Mercredi</option><option value="jeudi">Jeudi</option><option value="vendredi">Vendredi</option></select>
+          </div>
         </div>
         <div class="form-group full">
           <label>Jeu ou espace à nettoyer *</label>

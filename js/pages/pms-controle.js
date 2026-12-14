@@ -10,6 +10,16 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
 const PMC_PRESTA='Les mamans cuisinières du monde (MCM)';
 const PMC_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
+/* jour prévu (colonne nettoyage_plan.jour : 'lundi' ou '1:lundi', 5 = dernier) ajouté à la fréquence */
+const PMC_JOURS={lundi:'lundi',mardi:'mardi',mercredi:'mercredi',jeudi:'jeudi',vendredi:'vendredi'};
+function pmcJourLib(l){
+  const j=String(l.jour||'');if(!j)return '';
+  const m=j.split(':'),nom=PMC_JOURS[m[m.length-1]];if(!nom)return '';
+  if(l.frequence==='hebdomadaire'&&m.length===1)return 'le '+nom;
+  if(l.frequence==='mensuel'&&m.length===2){const n=+m[0];return 'le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom;}
+  return '';
+}
+const pmcFreqJour=l=>{const f=PMC_FREQ[l.frequence]||l.frequence,j=pmcJourLib(l);return j?f+' ('+j+')':f;};
 const PMC_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 const PMC_CAT={detergent:'Détergent',detergent_desinfectant:'Détergent-désinfectant',desinfectant_alimentaire:'Désinfectant alimentaire',vaisselle:'Vaisselle et biberonnerie',lessive:'Linge et lessive',sols:'Sols',vitres:'Vitres et surfaces',sanitaires:'Sanitaires et détartrage',mains:'Hygiène des mains',autre:'Autre'};
 /* tableaux du plan écrit (clés de pms_json, à garder en phase avec PMS_TABLES de js/pages/documents/07-pms-sanitaire.js) */
@@ -64,7 +74,8 @@ async function pmcCharger(){
     pmcEssai(()=>pmcLire('frigo_temperature_journal','fait_le,moment,temperature,heure,conforme,observation,fait_par,created_at',cle,depuis)),
     pmcEssai(async()=>{
       const q=c=>sb.from('nettoyage_plan').select(c).eq('creche',cle).eq('actif',true).order('type').order('ordre');
-      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id');
+      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour');
+      if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre');
       if(r.error)throw r.error;return r.data||[];}),
@@ -149,7 +160,7 @@ function pmcNettSynthese(d,jours){
     const pc=pcs.find(x=>x.id===l.piece_id);
     const fait=d.journal.filter(x=>x.plan_id===l.id),rec=fait.filter(x=>x.fait_le>=lim),der=fait[0];
     const prods=[...new Set(rec.map(x=>String(x.produit||'').trim()).filter(Boolean))];
-    return {type:pcs.length?(pc?pc.nom:'Non classé'):(PMC_TYPE[l.type]||l.type),pieceId:l.piece_id||null,libelle:l.libelle,freq:PMC_FREQ[l.frequence]||l.frequence,n:rec.length,
+    return {type:pcs.length?(pc?pc.nom:'Non classé'):(PMC_TYPE[l.type]||l.type),pieceId:l.piece_id||null,libelle:l.libelle,freq:pmcFreqJour(l),n:rec.length,
       der:der?pmcDate(der.fait_le):'aucun',par:der?(der.fait_par||'non renseigné'):'—',
       prod:prods.join(', ')||(prodNom(l.produit_id)?'Prévu : '+prodNom(l.produit_id):'—')};
   });

@@ -196,6 +196,16 @@ async function pmsChargerCap(id){
 /* Registre des nettoyages (application Stock › Nettoyages), lu à la demande */
 const PMS_NETT={};  /* nom court de la crèche → {plan, journal, erreur} */
 const PMS_NETT_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
+/* jour prévu (colonne nettoyage_plan.jour : 'lundi' ou '1:lundi', 5 = dernier) ajouté à la fréquence */
+const PMS_JOURS={lundi:'lundi',mardi:'mardi',mercredi:'mercredi',jeudi:'jeudi',vendredi:'vendredi'};
+function pmsJourLib(l){
+  const j=String(l.jour||'');if(!j)return '';
+  const m=j.split(':'),nom=PMS_JOURS[m[m.length-1]];if(!nom)return '';
+  if(l.frequence==='hebdomadaire'&&m.length===1)return 'le '+nom;
+  if(l.frequence==='mensuel'&&m.length===2){const n=+m[0];return 'le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom;}
+  return '';
+}
+const pmsFreqJour=l=>{const f=PMS_NETT_FREQ[l.frequence]||l.frequence,j=pmsJourLib(l);return j?f+' ('+j+')':f;};
 const PMS_NETT_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 function pmsNettCle(cr){return cr?shortCrecheName(cr.name):'';}
 /* Nomenclature commune des produits d'entretien (Stock › Produits d'entretien) : null = indisponible */
@@ -216,12 +226,15 @@ async function pmsChargerNett(cr){
   const planReq=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',cle).eq('actif',true).order('type').order('ordre');
   try{
     const base='id,type,libelle,frequence,methode,ordre';
-    const [p0,j,pc,im]=await Promise.all([
-      planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id'),
+    const [p00,j,pc,im]=await Promise.all([
+      planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id,jour'),
       sb.from('nettoyage_journal').select('plan_id,type,libelle,fait_le,fait_par,produit,observation,created_at').eq('creche',cle).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
       sb.from('nettoyage_pieces').select('id,nom,icone,ordre,zone').eq('creche',cle).eq('actif',true).order('ordre').order('nom'),
       sb.from('nettoyage_plans_images').select('image_path').eq('creche',cle).limit(1)
     ]);
+    /* colonne jour (sql/nettoyage_jour.sql) absente : on relit sans */
+    let p0=p00;
+    if(p0.error)p0=await planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id');
     let p=p0;
     /* colonnes produit_id / piece_id pas encore ajoutées (sql/produits_entretien.sql, sql/nettoyage_pieces.sql) : on relit sans */
     if(p.error)p=await planReq(base+(PMS_PRODUITS?',produit_id':''));
@@ -274,7 +287,7 @@ function pmsNettSynthese(d,parPlan){
     const fait=d.journal.filter(x=>x.plan_id===l.id);
     const rec=fait.filter(x=>x.fait_le>=lim);
     const der=fait[0];
-    return {type:l.type,piece:pc?pc.nom:'Non classé',pieceId:l.piece_id||null,libelle:l.libelle,freq:PMS_NETT_FREQ[l.frequence]||l.frequence,methode:l.methode||'',
+    return {type:l.type,piece:pc?pc.nom:'Non classé',pieceId:l.piece_id||null,libelle:l.libelle,freq:pmsFreqJour(l),methode:l.methode||'',
       n:rec.length,der:der?new Date(der.fait_le+'T12:00:00').toLocaleDateString('fr-FR'):'aucun',par:der?(der.fait_par||'non renseigné'):'—',
       prod:pmsNettProduits(rec).map(p=>p.nom).join(', ')||(pmsProduitNom(l.produit_id)?'Prévu : '+pmsProduitNom(l.produit_id):'—')};
   });
