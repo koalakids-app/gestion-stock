@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maquette — Nettoyage du matériel lié aux propositions ludiques</title>
+<style>
+* { box-sizing: border-box; }
+:root { --o:#f57c1f; --o2:#fff1e4; --t:#1d1d1f; --g:#6b6b72; --l:#e8e6e3; --bg:#faf8f5; --v:#2f9e5e; --vb:#e3f6e8; --r:#c0392b; --rb:#fdeceb; --a:#b7791f; --ab:#fff4d6; --b:#2563eb; --bb:#e8f0fe; }
+body { margin:0; font-family:'Instrument Sans','Inter','Segoe UI',system-ui,sans-serif; color:var(--t); background:var(--bg); }
+button, select, input { font-family:inherit; }
+.top { padding:14px 22px; background:#fff; border-bottom:1px solid var(--l); }
+.top h1 { font-size:20px; margin:0; }
+.top p { margin:4px 0 0; font-size:13px; color:var(--g); }
+.onglets { display:flex; gap:6px; padding:12px 22px 0; flex-wrap:wrap; max-width:1100px; margin:0 auto; }
+.onglets button { border:1px solid var(--l); background:#fff; padding:9px 14px; border-radius:12px 12px 0 0; font-size:14px; font-weight:600; cursor:pointer; color:var(--g); }
+.onglets button.on { background:var(--o); color:#fff; border-color:var(--o); }
+main { max-width:1100px; margin:0 auto; padding:0 22px 60px; }
+.vue { display:none; background:#fff; border:1px solid var(--l); border-radius:0 14px 14px 14px; padding:18px; }
+.vue.on { display:block; }
+.page-titre { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--g); margin:0 0 12px; }
+h2 { font-size:17px; margin:18px 0 8px; }
+h2:first-of-type { margin-top:0; }
+.hint { font-size:13px; color:var(--g); margin:6px 0 12px; }
+.bandeau { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; margin-bottom:14px; font-size:14px; }
+.bandeau.calme { background:var(--vb); border:1px solid #bfe5cb; }
+.bandeau.epid { background:var(--rb); border:1px solid #f1c2bd; }
+.bandeau b { font-size:15px; }
+.sw { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+.sw input { width:18px; height:18px; accent-color:var(--r); }
+.resume { padding:10px 14px; border-radius:10px; font-weight:600; font-size:14px; margin-bottom:12px; }
+.resume.alerte { background:var(--ab); color:var(--a); }
+.resume.ok { background:var(--vb); color:var(--v); }
+.ligne { display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--l); flex-wrap:wrap; }
+.ligne:last-child { border-bottom:0; }
+.ligne .ico { font-size:22px; width:34px; text-align:center; }
+.ligne .nom { flex:1; min-width:210px; }
+.ligne .nom small { display:block; color:var(--g); font-size:12px; margin-top:2px; }
+.badge { display:inline-block; font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px; white-space:nowrap; }
+.b-ok { background:var(--vb); color:var(--v); }
+.b-do { background:var(--ab); color:var(--a); }
+.b-ur { background:var(--rb); color:var(--r); }
+.b-bl { background:var(--bb); color:var(--b); }
+.b-gr { background:#f0eeeb; color:var(--g); }
+.jauge { width:130px; }
+.jauge .piste { height:8px; background:#eeece8; border-radius:6px; overflow:hidden; }
+.jauge .piste i { display:block; height:100%; border-radius:6px; background:var(--v); }
+.jauge .piste i.do { background:var(--a); }
+.jauge .piste i.ur { background:var(--r); }
+.jauge small { font-size:11px; color:var(--g); }
+.btn { border:0; background:var(--o); color:#fff; font:600 13px inherit; padding:8px 14px; border-radius:20px; cursor:pointer; }
+.btn-s { background:#fff; color:var(--t); border:1px solid var(--l); }
+.btn:disabled { opacity:.4; cursor:default; }
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th { text-align:left; font-size:11.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--g); padding:8px 10px; border-bottom:2px solid var(--l); }
+td { padding:9px 10px; border-bottom:1px solid var(--l); vertical-align:middle; }
+td input[type=number] { width:62px; padding:6px 8px; border:1px solid var(--l); border-radius:8px; font-size:14px; }
+td.epid, th.epid { background:#fff7f6; }
+.grille { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.jour { border:1px solid var(--l); border-radius:12px; padding:10px; background:#fcfbfa; min-height:160px; }
+.jour h4 { margin:0 0 8px; font-size:13px; }
+.jour h4 small { color:var(--g); font-weight:500; }
+.prop { border-radius:10px; padding:8px 9px; margin-bottom:7px; font-size:12.5px; background:#fff; border:1px solid var(--l); border-left:4px solid var(--c); }
+.prop b { display:block; }
+.prop .m { margin-top:5px; }
+.note { background:var(--o2); border:1px solid #f6d3b0; border-radius:12px; padding:12px 16px; font-size:13.5px; margin-top:16px; }
+.note ul { margin:6px 0 0 18px; padding:0; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.carte { border:1px solid var(--l); border-radius:12px; padding:14px; }
+.carte h3 { margin:0 0 8px; font-size:14px; }
+.carte label { display:block; font-size:12px; color:var(--g); margin:8px 0 3px; }
+.carte select, .carte input[type=text], .carte input[type=date] { width:100%; padding:8px 10px; border:1px solid var(--l); border-radius:8px; font-size:14px; }
+.pdf { border:1px solid #bbb; background:#fff; padding:18px 22px; font-size:12.5px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+.pdf h3 { margin:0 0 6px; font-size:14px; }
+.pdf table { font-size:11.5px; }
+.pdf th { background:#f3f1ee; color:#444; }
+.pdf .fin { font-size:10px; color:#777; margin-top:10px; border-top:1px solid #ddd; padding-top:6px; }
+.tel { max-width:360px; margin:0 auto; border:8px solid #222; border-radius:26px; padding:14px; background:#fff; }
+.tel .t { font-size:12px; font-weight:700; text-transform:uppercase; color:var(--g); margin:10px 0 4px; }
+.tel .ligne { padding:9px 2px; }
+@media (max-width:800px){ .grille{grid-template-columns:1fr 1fr;} .cols{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Nettoyage du matériel lié aux propositions ludiques</h1>
+  <p>Maquette interactive — données d'exemple (crèche « Brunet »). Cochez « Épidémie en cours » ou changez les seuils : tout se recalcule.</p>
+</div>
+
+<div class="onglets" id="onglets">
+  <button class="on" data-v="stock">1 · Stock › Nettoyages</button>
+  <button data-v="regles">2 · Règles par catégorie</button>
+  <button data-v="epid">3 · Périodes d'épidémie</button>
+  <button data-v="plan">4 · Planning ludique</button>
+  <button data-v="terrain">5 · Accès terrain</button>
+  <button data-v="pms">6 · PMS (PDF)</button>
+</div>
+
+<main>
+
+<!-- 1 · STOCK -->
+<section class="vue on" id="v-stock">
+  <p class="page-titre">Stock › Nettoyages › nouvelle vue « Matériel des propositions »</p>
+  <div id="bandeau"></div>
+  <div id="resume"></div>
+  <h2>🧸 Matériel des propositions placées au planning</h2>
+  <p class="hint">Chaque proposition utilisée compte pour 1 usage (jour passé au planning de la crèche). Le compteur repart à zéro quand le nettoyage est noté. Le nettoyage est dû dès que le nombre d'usages atteint le seuil <b>ou</b> que le délai maximum est dépassé.</p>
+  <div id="liste"></div>
+  <h2>Plan à fréquence fixe (existant)</h2>
+  <p class="hint">Les lignes « Jouets en bois — chaque semaine » restent comme aujourd'hui. En épidémie, leur fréquence est renforcée d'un cran (mensuel → hebdomadaire → quotidien).</p>
+  <div id="fixe"></div>
+</section>
+
+<!-- 2 · RÈGLES -->
+<section class="vue" id="v-regles">
+  <p class="page-titre">Stock › Nettoyages › « Règles d'usage » (direction et référent·e·s)</p>
+  <h2>Seuil de nettoyage par catégorie de proposition</h2>
+  <p class="hint">Une règle par catégorie de la Ludothèque, propre à chaque crèche. Les valeurs de départ sont des repères à ajuster.</p>
+  <table id="t-regles"></table>
+  <p class="hint" style="margin-top:12px">« Usages » = nombre de fois où la proposition est passée au planning avant d'être nettoyée. « Délai max » = nombre de jours après lesquels le matériel utilisé est nettoyé quoi qu'il arrive. En épidémie, les colonnes rouges s'appliquent automatiquement.</p>
+  <div class="note"><b>Dérogation possible par proposition</b> : le bac à semoule peut avoir un seuil plus strict que le reste du « Sensoriel ». Pour les bébés qui mettent tout à la bouche, une case « Matériel porté à la bouche » force « après chaque usage ».</div>
+</section>
+
+<!-- 3 · ÉPIDÉMIE -->
+<section class="vue" id="v-epid">
+  <p class="page-titre">Stock › Nettoyages › « Épidémies »</p>
+  <div class="cols">
+    <div class="carte">
+      <h3>Déclarer une période d'épidémie</h3>
+      <label>Motif</label>
+      <select><option>Gastro-entérite</option><option>Bronchiolite</option><option>Grippe</option><option>Covid-19</option><option>Syndrome pieds-mains-bouche</option><option>Autre (saisir)</option></select>
+      <label>Du</label><input type="date" value="2026-12-08">
+      <label>Au (laisser vide = en cours)</label><input type="date">
+      <label>Mesures renforcées</label>
+      <div style="font-size:13.5px;line-height:1.7">
+        <label style="margin:0;color:inherit"><input type="checkbox" checked> Matériel nettoyé après chaque usage (seuils de la colonne rouge)</label>
+        <label style="margin:0;color:inherit"><input type="checkbox" checked> Lignes à fréquence fixe renforcées d'un cran</label>
+        <label style="margin:0;color:inherit"><input type="checkbox"> Peluches et jouets en tissu retirés pendant la période</label>
+      </div>
+      <p style="margin:12px 0 0"><button class="btn">Déclarer</button></p>
+    </div>
+    <div class="carte">
+      <h3>Historique de la crèche</h3>
+      <div class="ligne"><span class="badge b-ur">En cours</span><div class="nom">Gastro-entérite<small>depuis le 08/12/2026 · déclarée par la direction</small></div><button class="btn btn-s">Clôturer</button></div>
+      <div class="ligne"><span class="badge b-gr">Terminée</span><div class="nom">Bronchiolite<small>du 14/11 au 29/11/2026 · 16 jours</small></div></div>
+      <div class="ligne"><span class="badge b-gr">Terminée</span><div class="nom">Grippe<small>du 02/02 au 16/02/2026 · 15 jours</small></div></div>
+      <p class="hint">Direction et référent·e·s déclarent et clôturent. Une notification est envoyée à l'équipe (« Épidémie déclarée : nettoyage renforcé »), sauf pendant le silence réseau.</p>
+    </div>
+  </div>
+  <div class="note"><b>Ce que cela déclenche</b> : bandeau rouge dans Stock et l'Accès terrain, seuils épidémie appliqués, ligne dans le PMS (« période de nettoyage renforcé du … au … ») avec le registre des nettoyages de la période.</div>
+</section>
+
+<!-- 4 · PLANNING -->
+<section class="vue" id="v-plan">
+  <p class="page-titre">Ludothèque › Planning (semaine du 7 au 11 décembre)</p>
+  <div id="bandeau2"></div>
+  <div class="grille" id="grille"></div>
+  <p class="hint" style="margin-top:12px">Sur chaque proposition placée, une pastille indique l'état du matériel : <span class="badge b-ok">🧼 propre</span> <span class="badge b-do">🧼 à nettoyer</span> <span class="badge b-ur">🧼 à nettoyer après chaque usage</span>. Au moment de placer une proposition, on voit tout de suite si son matériel est prêt.</p>
+</section>
+
+<!-- 5 · TERRAIN -->
+<section class="vue" id="v-terrain">
+  <p class="page-titre">Accès terrain › Nettoyages (tablette ou téléphone)</p>
+  <div class="tel" id="tel"></div>
+</section>
+
+<!-- 6 · PMS -->
+<section class="vue" id="v-pms">
+  <p class="page-titre">Documents › PMS (extrait ajouté à la section « Nettoyage des jeux et des espaces »)</p>
+  <div class="pdf" id="pdf"></div>
+</section>
+
+</main>
+
+<script>
+const CAT = {
+  'Sensoriel':{i:'👂',c:'#7C3AED'}, 'Manipulation':{i:'🤲',c:'#D97706'}, 'Construction':{i:'🧱',c:'#2563EB'},
+  'Motricité':{i:'🏃',c:'#16A34A'}, 'Imitation':{i:'🎭',c:'#DB2777'}, 'Expression artistique':{i:'🎨',c:'#F47920'}
+};
+// Règles : usages avant nettoyage / délai max (jours) — normal puis épidémie
+const REG = {
+  'Sensoriel':{u:1,j:3,ue:1,je:1}, 'Manipulation':{u:3,j:7,ue:1,je:2}, 'Construction':{u:5,j:14,ue:2,je:3},
+  'Motricité':{u:4,j:7,ue:2,je:2}, 'Imitation':{u:3,j:7,ue:1,je:2}, 'Expression artistique':{u:1,j:3,ue:1,je:1}
+};
+// Données d'exemple : usages depuis le dernier nettoyage, jours depuis ce nettoyage
+const PROPS = [
+  {n:'Bac à semoule',cat:'Sensoriel',u:1,j:2,m:'Bacs, cuillères, entonnoirs'},
+  {n:'Panier des trésors',cat:'Sensoriel',u:2,j:5,m:'Objets du quotidien (bébés)',bouche:true},
+  {n:'Parcours de motricité',cat:'Motricité',u:2,j:6,m:'Modules en mousse, tunnel, tapis'},
+  {n:'Dînette et marché',cat:'Imitation',u:3,j:4,m:'Fruits, légumes, vaisselle'},
+  {n:'Peinture aux doigts',cat:'Expression artistique',u:0,j:1,m:'Plateaux, rouleaux, éponges'},
+  {n:'Tour de cubes',cat:'Construction',u:3,j:9,m:'Cubes en bois, briques souples'},
+  {n:'Pâte à modeler maison',cat:'Manipulation',u:2,j:3,m:'Emporte-pièces, rouleaux'}
+];
+let epidemie = true;
+
+function etat(p){
+  const r = REG[p.cat], U = epidemie ? r.ue : r.u, J = epidemie ? r.je : r.j;
+  const seuil = p.bouche ? 1 : U;
+  const du = p.u >= seuil || (p.u > 0 && p.j >= J);
+  const ur = du && (seuil === 1);
+  return {seuil, J, du, ur, pct: Math.min(100, Math.round(p.u / seuil * 100))};
+}
+function badge(e){ return e.du ? (e.ur ? '<span class="badge b-ur">À nettoyer après usage</span>' : '<span class="badge b-do">À nettoyer</span>') : '<span class="badge b-ok">✓ Propre</span>'; }
+function bandeau(){
+  return epidemie
+    ? '<div class="bandeau epid">🦠 <div><b>Épidémie en cours : gastro-entérite</b><br>depuis le 08/12/2026 · matériel nettoyé après chaque usage ou presque, fréquences renforcées</div><label class="sw"><input type="checkbox" checked onchange="basculer(this.checked)"> Épidémie en cours</label></div>'
+    : '<div class="bandeau calme">✅ <div><b>Pas d\'épidémie déclarée</b><br>seuils habituels</div><label class="sw"><input type="checkbox" onchange="basculer(this.checked)"> Épidémie en cours</label></div>';
+}
+function basculer(v){ epidemie = v; rendre(); }
+
+function rendre(){
+  const els = PROPS.map(p => ({p, e: etat(p)}));
+  const n = els.filter(x => x.e.du).length;
+  document.getElementById('bandeau').innerHTML = bandeau();
+  document.getElementById('bandeau2').innerHTML = bandeau();
+  document.getElementById('resume').innerHTML = '<div class="resume ' + (n ? 'alerte' : 'ok') + '">' + (n ? '⚠ ' + n + ' matériel' + (n > 1 ? 's' : '') + ' à nettoyer avant la prochaine utilisation' : '✓ Tout le matériel utilisé est nettoyé') + '</div>';
+  document.getElementById('liste').innerHTML = els.map(({p, e}) => {
+    const c = CAT[p.cat], cls = e.ur ? 'ur' : e.du ? 'do' : '';
+    return '<div class="ligne"><div class="ico">' + c.i + '</div>' +
+      '<div class="nom"><b>' + p.n + '</b><small>' + p.cat + ' · ' + p.m + (p.bouche ? ' · 👄 porté à la bouche' : '') + '</small></div>' +
+      '<div class="jauge"><div class="piste"><i class="' + cls + '" style="width:' + e.pct + '%"></i></div><small>' + p.u + ' / ' + e.seuil + ' usage' + (e.seuil > 1 ? 's' : '') + ' · dernier nettoyage il y a ' + p.j + ' j (max ' + e.J + ')</small></div>' +
+      badge(e) +
+      '<button class="btn" ' + (p.u === 0 ? 'disabled' : '') + ' onclick="nettoyer(\'' + p.n + '\')">✓ Fait</button></div>';
+  }).join('');
+
+  // plan à fréquence fixe
+  const lib = {mensuel:'Chaque mois', hebdomadaire:'Chaque semaine', quotidien:'Chaque jour'};
+  const renf = {mensuel:'hebdomadaire', hebdomadaire:'quotidien', quotidien:'quotidien'};
+  const fixe = [['Jouets en bois','hebdomadaire'],['Peluches et jouets en tissu','mensuel'],['Livres cartonnés','mensuel'],['Tapis, matelas et modules','quotidien']];
+  document.getElementById('fixe').innerHTML = fixe.map(([nom, f]) => {
+    const ef = epidemie ? renf[f] : f, ch = ef !== f;
+    return '<div class="ligne"><div class="nom"><b>' + nom + '</b></div><span class="badge b-bl">' + lib[ef] + '</span>' + (ch ? '<span class="badge b-ur">renforcé (était : ' + lib[f].toLowerCase() + ')</span>' : '') + '</div>';
+  }).join('');
+
+  // règles
+  document.getElementById('t-regles').innerHTML = '<tr><th>Catégorie</th><th>Usages avant nettoyage</th><th>Délai max (jours)</th><th class="epid">Usages (épidémie)</th><th class="epid">Délai max (épidémie)</th></tr>' +
+    Object.keys(REG).map(k => { const r = REG[k]; return '<tr><td>' + CAT[k].i + ' <b>' + k + '</b></td>' +
+      '<td><input type="number" min="1" value="' + r.u + '" onchange="maj(\'' + k + '\',\'u\',this.value)"></td>' +
+      '<td><input type="number" min="1" value="' + r.j + '" onchange="maj(\'' + k + '\',\'j\',this.value)"></td>' +
+      '<td class="epid"><input type="number" min="1" value="' + r.ue + '" onchange="maj(\'' + k + '\',\'ue\',this.value)"></td>' +
+      '<td class="epid"><input type="number" min="1" value="' + r.je + '" onchange="maj(\'' + k + '\',\'je\',this.value)"></td></tr>'; }).join('');
+
+  // planning
+  const sem = [['Lundi 7',['Bac à semoule','Parcours de motricité']],['Mardi 8',['Dînette et marché','Panier des trésors']],['Mercredi 9',['Tour de cubes','Pâte à modeler maison','Peinture aux doigts']],['Jeudi 10',['Parcours de motricité','Bac à semoule']],['Vendredi 11',['Dînette et marché']]];
+  document.getElementById('grille').innerHTML = sem.map(([j, l]) => '<div class="jour"><h4>' + j + ' <small>déc.</small></h4>' + l.map(nom => {
+    const p = PROPS.find(x => x.n === nom), e = etat(p);
+    return '<div class="prop" style="--c:' + CAT[p.cat].c + '"><b>' + CAT[p.cat].i + ' ' + nom + '</b><div class="m">' + (e.du ? (e.ur ? '<span class="badge b-ur">🧼 à nettoyer après chaque usage</span>' : '<span class="badge b-do">🧼 à nettoyer</span>') : '<span class="badge b-ok">🧼 propre</span>') + '</div></div>';
+  }).join('') + '</div>').join('');
+
+  // terrain
+  const dus = els.filter(x => x.e.du), ok = els.filter(x => !x.e.du);
+  const lt = ({p, e}) => '<div class="ligne"><div class="nom"><b>' + CAT[p.cat].i + ' ' + p.n + '</b><small>' + p.u + ' usage' + (p.u > 1 ? 's' : '') + ' depuis le dernier nettoyage</small></div>' + (e.du ? '<button class="btn" onclick="nettoyer(\'' + p.n + '\')">Noter</button>' : '<span class="badge b-ok">✓</span>') + '</div>';
+  document.getElementById('tel').innerHTML = (epidemie ? '<div class="bandeau epid" style="font-size:12.5px;padding:8px 10px">🦠 Épidémie en cours : nettoyage renforcé</div>' : '') +
+    '<div class="t">🧼 Matériel des propositions à nettoyer (' + dus.length + ')</div>' + (dus.map(lt).join('') || '<div class="hint">Rien à nettoyer ✅</div>') +
+    '<div class="t">Déjà propre</div>' + ok.map(lt).join('') +
+    '<div class="t">Plan à fréquence fixe</div><div class="hint">Les lignes habituelles (jouets en bois, tapis…) restent en dessous.</div>';
+
+  // PMS
+  document.getElementById('pdf').innerHTML =
+    '<h3>Nettoyage du matériel des propositions ludiques — crèche Brunet</h3>' +
+    '<p>Le matériel utilisé pour les propositions ludiques est nettoyé selon le nombre d\'utilisations (relevé dans le planning des propositions) et un délai maximum. En période d\'épidémie, les seuils sont resserrés.</p>' +
+    '<table><tr><th>Catégorie</th><th>Usages avant nettoyage</th><th>Délai max</th><th>En épidémie</th></tr>' +
+    Object.keys(REG).map(k => { const r = REG[k]; return '<tr><td>' + k + '</td><td>' + r.u + '</td><td>' + r.j + ' j</td><td>' + r.ue + ' usage(s) · ' + r.je + ' j</td></tr>'; }).join('') + '</table>' +
+    '<p style="margin-top:10px"><b>Périodes d\'épidémie (12 derniers mois)</b></p><table><tr><th>Motif</th><th>Début</th><th>Fin</th><th>Nettoyages notés</th></tr>' +
+    '<tr><td>Gastro-entérite</td><td>08/12/2026</td><td>en cours</td><td>14</td></tr><tr><td>Bronchiolite</td><td>14/11/2026</td><td>29/11/2026</td><td>31</td></tr><tr><td>Grippe</td><td>02/02/2026</td><td>16/02/2026</td><td>28</td></tr></table>' +
+    '<p style="margin-top:10px"><b>Bilan des 30 derniers jours</b> : 38 utilisations de propositions · 29 nettoyages du matériel notés · 0 matériel utilisé sans nettoyage au-delà du délai maximum.</p>' +
+    '<div class="fin">Application créée par David Bucari</div>';
+}
+function maj(k, champ, v){ REG[k][champ] = Math.max(1, parseInt(v) || 1); rendre(); }
+function nettoyer(nom){ const p = PROPS.find(x => x.n === nom); p.u = 0; p.j = 0; rendre(); }
+
+document.querySelectorAll('#onglets button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#onglets button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.vue').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
+});
+rendre();
+</script>
+</body>
+</html>

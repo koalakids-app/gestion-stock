@@ -101,13 +101,14 @@ const NETT_PERIODE_LIBELLE = { apres_usage: 'aujourd’hui', quotidien: 'aujourd
 
 // État d'une ligne du plan sur la période en cours.
 function nettStatut(p) {
-  const debut = nettDebutPeriode(p.frequence);
+  const f = typeof nettFreq === 'function' ? nettFreq(p) : p.frequence;   // renforcée d'un cran en épidémie (15-nettoyages-propositions.js)
+  const debut = nettDebutPeriode(f);
   const faits = NETT_JOURNAL.filter(j => j.plan_id === p.id && j.fait_le >= debut);
   const dernier = faits[0] || null;   // le journal est trié du plus récent au plus ancien
-  if (p.frequence === 'apres_usage') return { code: 'libre', n: faits.length, dernier };
+  if (f === 'apres_usage') return { code: 'libre', n: faits.length, dernier };
   if (faits.length) return { code: 'ok', n: faits.length, dernier };
   const jourSemaine = new Date().getDay();
-  if (p.frequence === 'quotidien' && (jourSemaine === 0 || jourSemaine === 6)) return { code: 'repos', n: 0, dernier: null };
+  if (f === 'quotidien' && (jourSemaine === 0 || jourSemaine === 6)) return { code: 'repos', n: 0, dernier: null };
   return { code: 'afaire', n: 0, dernier: null };
 }
 
@@ -126,6 +127,7 @@ async function nettCharger(creche) {
       sbGet('nettoyage_journal', `select=*&creche=eq.${c}&fait_le=gte.${depuis}&order=fait_le.desc,created_at.desc`)
     ]);
     if (typeof npCharger === 'function') await npCharger(creche);
+    if (typeof nlpCharger === 'function') await nlpCharger(creche);
     if (req !== NETT_REQ) return;   // une autre crèche a été choisie entre-temps
     NETT_PLAN = plan; NETT_JOURNAL = jour;
   } catch (e) {
@@ -140,7 +142,7 @@ function nettRecharger() { NETT_CRECHE = null; renderNettoyages(); }
 
 // ── Affichage ─────────────────────────────────────────────────────────────
 function nettBadgeStatut(p, s) {
-  const per = NETT_PERIODE_LIBELLE[p.frequence];
+  const per = NETT_PERIODE_LIBELLE[typeof nettFreq === 'function' ? nettFreq(p) : p.frequence];
   if (s.code === 'ok') {
     const qui = s.dernier && s.dernier.fait_par ? ' · ' + nettEsc(s.dernier.fait_par) : '';
     return `<span class="badge badge-green">✓ Fait le ${nettDateFr(s.dernier.fait_le)}${qui}</span>`;
@@ -163,6 +165,7 @@ function nettLigneHtml(p) {
   return `<div class="nett-ligne">
     <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}${nettProduitPrevu(p) ? `<div class="nett-methode">🧴 Produit : <b>${nettEsc(nettProduitPrevu(p))}</b></div>` : ''}</div>
     <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}</span>
+    ${typeof nlpRenforce === 'function' && nlpRenforce(p) ? `<span class="badge badge-red" title="Épidémie en cours : fréquence renforcée d’un cran">🦠 renforcé : ${NETT_FREQ[nettFreq(p)]}</span>` : ''}
     ${nettBadgeStatut(p, s)}
     <div class="nett-actions">
       <button class="btn btn-primary btn-sm" onclick="nettFait('${p.id}')">✓ Fait</button>
@@ -224,6 +227,13 @@ function renderNettoyages() {
   }
 
   const avecPieces = typeof NP_OK !== 'undefined' && NP_OK && (NP_PIECES.length || nettPeutGerer());
+  const avecProp = typeof nlpOk === 'function' && nlpOk();
+  const avecOnglets = avecPieces || avecProp;
+  if (avecProp && NP_VUE === 'prop') {
+    box.innerHTML = npOnglets() + nlpVueHtml();
+    return;
+  }
+  if (NP_VUE === 'prop') NP_VUE = avecPieces ? 'pieces' : 'liste';
   if (avecPieces && NP_VUE === 'pieces') {
     const n = ++NETT_REND;
     box.innerHTML = npOnglets() + '<div id="np-zone" style="padding:0 20px"><div class="nett-vide" style="margin:0">Chargement du plan…</div></div>';
@@ -238,7 +248,7 @@ function renderNettoyages() {
         ? `⚠ ${afaire} nettoyage${afaire > 1 ? 's' : ''} à faire sur la période en cours`
         : '✓ Tous les nettoyages à fréquence fixe sont notés sur la période en cours'}</div>`;
 
-  let html = (avecPieces ? npOnglets() : '') + resume;
+  let html = (avecOnglets ? npOnglets() : '') + resume;
   if (!NETT_PLAN.length) {
     html += `<div class="nett-vide">Aucun plan de nettoyage pour ${nettEsc(creche)}.
       ${nettPeutGerer() ? `<br><button class="btn btn-primary" style="margin-top:12px" onclick="nettChargerPlanType()">Charger le plan type (${NETT_PLAN_TYPE.length} lignes)</button>
@@ -304,13 +314,14 @@ async function nettFait(planId) {
   const p = NETT_PLAN.find(x => x.id === planId);
   if (!p) return;
   const s = nettStatut(p);
-  if (s.code === 'ok' && !confirm('Déjà noté ' + NETT_PERIODE_LIBELLE[p.frequence] + '. Ajouter un nouveau nettoyage ?')) return;
+  if (s.code === 'ok' && !confirm('Déjà noté ' + NETT_PERIODE_LIBELLE[nettFreq(p)] + '. Ajouter un nouveau nettoyage ?')) return;
   if (await nettEnregistrer(p)) renderNettoyages();
 }
 function nettOuvrirFait(planId) {
   const p = NETT_PLAN.find(x => x.id === planId);
   if (!p) return;
   NETT_FAIT_ID = planId;
+  if (typeof NLP_FAIT_ID !== 'undefined') NLP_FAIT_ID = null;
   document.getElementById('nf-titre').textContent = p.libelle;
   const d = document.getElementById('nf-date');
   d.max = nettJour();
@@ -327,6 +338,7 @@ function nettOuvrirFait(planId) {
   openModal('nett-fait');
 }
 async function nettValiderFait() {
+  if (typeof NLP_FAIT_ID !== 'undefined' && NLP_FAIT_ID) return nlpValiderFait();   // nettoyage du matériel d'une proposition
   const p = NETT_PLAN.find(x => x.id === NETT_FAIT_ID);
   if (!p) return;
   const date = document.getElementById('nf-date').value;

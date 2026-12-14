@@ -96,9 +96,11 @@ async function pmcCharger(){
   const versions=await pmcEssai(async()=>{const r=await sb.from('pms_versions').select('numero,publiee_le,publiee_par_nom,signataires,reponses,pieces,changements,contenu').eq('creche',cle).order('numero',{ascending:false});if(r.error)throw r.error;return r.data||[];});
   const activites=await pmcEssai(async()=>{const r=await sb.from('pms_activites').select('reponses').eq('creche',cle).maybeSingle();if(r.error)throw r.error;return r.data?r.data.reponses||{}:null;});
   const pieces=await pmcEssai(async()=>{const r=await sb.from('nettoyage_pieces').select('id,nom,icone,ordre,zone').eq('creche',cle).eq('actif',true).order('ordre').order('nom');if(r.error)throw r.error;return r.data||[];});
+  /* matériel des propositions ludiques et épidémies (sql/nettoyage_propositions_ludiques.sql) : facultatif */
+  let nl=null;try{const D=await nlCharger(nlLecteurSb(sb),cle);nl=D.ok?D:null;}catch(e){nl=null;}
   const dd={plan:plan.data||[],journal:journal.data||[],produits:produits.data,pieces:pieces.data||[]};
   const planImg=(plan.data&&journal.data&&pieces.data&&pieces.data.length)?await pmcPlanColore(dd,cle):null;
-  PMC.data={cr,remise,frigo,plan,journal,produits,etab,pms,pieces:pieces.data||[],planImg,versions,activites};
+  PMC.data={cr,remise,frigo,plan,journal,produits,etab,pms,pieces:pieces.data||[],planImg,versions,activites,nl};
   pmcDessiner();
 }
 
@@ -239,9 +241,25 @@ function pmcFrigoHtml(d,l){
     +pmcTable(['Date','Matin','Avant le four','Fin de journée','Conforme','Observation','Visa'],
       l.map(x=>'<tr'+(x.nc?' class="nc"':'')+'><td>'+esc(x.date)+'</td>'+x.cel.map(c=>'<td>'+esc(c)+'</td>').join('')+pmcOuiNon(!x.nc,false)+'<td>'+esc(x.obs)+'</td><td>'+esc(x.visa)+'</td></tr>'));
 }
+/* Matériel des propositions ludiques : règles d'usage, état du matériel, périodes d'épidémie (lecture seule) */
+function pmcLudiqueHtml(d){
+  const D=d.nl;if(!D)return '';
+  const liste=nlListe(D),ep=nlEpidemie(D),dus=liste.filter(e=>e.du).length;
+  const regles=NL_CATS.map(c=>{const r=nlRegleCat(D,c)||{},df=NL_DEFAUT[c]||NL_DEFAUT_AUTRE;return '<tr><td>'+esc(c)+'</td><td>'+(r.usages!=null?r.usages:df.u)+'</td><td>'+(r.jours_max!=null?r.jours_max:df.j)+' j</td><td>'+(r.usages_epidemie!=null?r.usages_epidemie:df.ue)+' usage(s) · '+(r.jours_max_epidemie!=null?r.jours_max_epidemie:df.je)+' j</td></tr>';});
+  const epid=nlEpidemiesPeriode(D,pmcJourAvant(365));
+  return '<h4>Matériel des propositions ludiques</h4>'
+    +'<p class="note">Une proposition placée au planning compte pour un usage ; son matériel est nettoyé quand le seuil de sa catégorie est atteint ou au délai maximum. En épidémie, seuils renforcés et lignes à fréquence fixe du plan renforcées d’un cran (jeux et espaces).</p>'
+    +(ep?'<p class="note" style="color:#b91c1c"><b>🦠 Épidémie en cours : '+esc(ep.motif)+'</b> depuis le '+esc(pmcDate(ep.debut))+'</p>':'')
+    +pmcTable(['Catégorie','Usages avant nettoyage','Délai max','En épidémie'],regles)
+    +(liste.length?'<p class="note">'+(dus?dus+' matériel(s) à nettoyer à ce jour (lignes en rouge).':'Tout le matériel utilisé est nettoyé à ce jour.')+'</p>'
+      +pmcTable(['Proposition','Catégorie','Usages depuis le dernier nettoyage','Dernier nettoyage','État'],
+        liste.map(e=>'<tr'+(e.du?' class="nc"':'')+'><td>'+esc(e.prop.nom)+'</td><td>'+esc(e.prop.cat||'')+'</td><td>'+e.n+' / '+e.seuil+'</td><td>'+(e.dernier?esc(pmcDate(e.dernier.fait_le))+(e.dernier.fait_par?' · '+esc(e.dernier.fait_par):''):'—')+'</td><td>'+esc(nlTexteEtat(e))+'</td></tr>')):'')
+    +(epid.length?'<h4>Périodes d’épidémie (12 derniers mois)</h4>'+pmcTable(['Motif','Début','Fin','Nettoyages notés'],
+      epid.map(e=>'<tr><td>'+esc(e.motif)+'</td><td>'+esc(pmcDate(e.debut))+'</td><td>'+(e.fin?esc(pmcDate(e.fin)):'en cours')+'</td><td>'+(e.nb==null?'—':e.nb)+'</td></tr>')):'');
+}
 function pmcNettHtml(d,syn){
   if(d.plan.erreur||d.journal.erreur)return pmcIndispo(d.plan.erreur||d.journal.erreur,'Le registre des nettoyages');
-  if(!syn.length)return '<p class="note">Aucun plan de nettoyage défini pour cette crèche (Stock › Nettoyages).</p>';
+  if(!syn.length)return '<p class="note">Aucun plan de nettoyage défini pour cette crèche (Stock › Nettoyages).</p>'+pmcLudiqueHtml(d);
   const lim=pmcJourAvant(PMC.jours),det=d.journal.data.filter(x=>x.fait_le>=lim);
   return (d.planImg?'<p class="note">Avancement par pièce sur la période : vert = chaque ligne de la pièce notée au moins une fois, orange = au moins une ligne sans passage, gris = aucune ligne.</p><img src="'+d.planImg+'" alt="Plan de la crèche" style="max-width:100%;width:620px;border:1px solid #ddd;border-radius:6px;margin-bottom:10px">':'')
     +pmcTable([(d.pieces&&d.pieces.length)?'Pièce':'Type','Jeux / espace','Fréquence','Fait (période)','Dernier','Fait par','Produits utilisés'],
@@ -249,7 +267,8 @@ function pmcNettHtml(d,syn){
     +'<p class="note">Les lignes en rouge n’ont aucun nettoyage enregistré sur la période.</p>'
     +'<h4>Détail de la période ('+pmcPl(det.length,'nettoyage')+')</h4>'
     +(det.length?pmcTable(['Date','Jeux / espace','Fait par','Produit','Observation'],
-      det.map(x=>'<tr><td>'+esc(pmcDate(x.fait_le))+'</td><td>'+esc(x.libelle)+'</td><td>'+esc(x.fait_par||'non renseigné')+'</td><td>'+esc(x.produit||'')+'</td><td>'+esc(x.observation||'')+'</td></tr>')):'<p class="note">Aucun nettoyage enregistré sur la période.</p>');
+      det.map(x=>'<tr><td>'+esc(pmcDate(x.fait_le))+'</td><td>'+esc(x.libelle)+'</td><td>'+esc(x.fait_par||'non renseigné')+'</td><td>'+esc(x.produit||'')+'</td><td>'+esc(x.observation||'')+'</td></tr>')):'<p class="note">Aucun nettoyage enregistré sur la période.</p>')
+    +pmcLudiqueHtml(d);
 }
 function pmcProduitsHtml(d){
   if(d.produits.erreur)return pmcIndispo(d.produits.erreur,'La nomenclature des produits');

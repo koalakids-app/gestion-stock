@@ -31,6 +31,7 @@ const PLP = {
   dragLigne: null,      // id d'une ligne du planning glissée
   prete: false,
   jeton: 0,             // évite qu'un chargement lent écrase un plus récent
+  nl: null,             // matériel à nettoyer (js/nettoyage-ludique.js) : null = fonction indisponible
 };
 
 function plpEsc(s) {
@@ -128,6 +129,7 @@ function plpInitialiser() {
       if (b.dataset.act === 'x') plpRetirer(id);
       else if (b.dataset.act === 'up') plpEchanger(id, -1);
       else if (b.dataset.act === 'down') plpEchanger(id, 1);
+      else if (b.dataset.act === 'nettoye') plpNettoye(b.dataset.prop);
       return;
     }
     const a = e.target.closest('[data-add]');
@@ -183,6 +185,7 @@ async function plpCharger() {
     if (jeton !== PLP.jeton) return;
     PLP.rows = Array.isArray(rows) ? rows : [];
     PLP.semaine = (Array.isArray(sem) && sem[0]) || null;
+    await plpChargerNettoyage(jeton);
   } catch (e) {
     if (jeton !== PLP.jeton) return;
     console.error('[Planning] chargement', e);
@@ -191,6 +194,50 @@ async function plpCharger() {
     showNotif('⚠ Planning non chargé : ' + e.message);
   }
   plpRendre();
+}
+
+// ─── MATÉRIEL À NETTOYER (lien avec Stock › Nettoyages et le PMS) ───────────
+// Chaque proposition placée porte une pastille : propre, à nettoyer, ou à nettoyer
+// après chaque usage (seuils par catégorie, épidémie comprise). Sans le SQL
+// (sql/nettoyage_propositions_ludiques.sql), rien ne s'affiche.
+async function plpChargerNettoyage(jeton) {
+  if (typeof nlCharger !== 'function') { PLP.nl = null; return; }
+  try {
+    const D = await nlCharger(nlLecteurRest(sbGet), PLP.creche);
+    if (jeton !== PLP.jeton) return;
+    PLP.nl = D.ok ? D : null;
+  } catch (e) { PLP.nl = null; }
+}
+function plpPastille(propId) {
+  if (!PLP.nl || !propId) return '';
+  const e = nlEtat(PLP.nl, propId);
+  const bg = e.urgent ? ['#fee2e2', '#b91c1c'] : e.du ? ['#fef3c7', '#b45309'] : ['#dcfce7', '#15803d'];
+  const txt = e.du ? (e.urgent ? '🧼 à nettoyer après usage' : '🧼 à nettoyer') : '🧼 propre';
+  const titre = e.du ? nlMotif(e) : e.n + ' / ' + e.seuil + ' usage' + (e.seuil > 1 ? 's' : '') + ' depuis le dernier nettoyage';
+  const bouton = e.du && plpPeutEcrire()
+    ? ` <button type="button" class="plp-nettoye" data-act="nettoye" data-prop="${plpEsc(propId)}" title="Noter le nettoyage du matériel (aujourd’hui)" style="border:0;background:#fff;border-radius:8px;padding:1px 6px;cursor:pointer;font-size:11px;font-weight:700">✓ Nettoyé</button>` : '';
+  return `<div class="plp-pastille" title="${plpEsc(titre)}" style="margin-top:6px;display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;background:${bg[0]};color:${bg[1]}">${txt}${bouton}</div>`;
+}
+function plpRendreEpidemie() {
+  const zone = document.getElementById('plp-semaine');
+  if (!zone) return;
+  let b = document.getElementById('plp-epid');
+  if (!b) { b = document.createElement('div'); b.id = 'plp-epid'; zone.parentNode.insertBefore(b, zone); }
+  const ep = PLP.nl ? nlEpidemie(PLP.nl) : null;
+  b.innerHTML = ep
+    ? `<div style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:600">🦠 Épidémie en cours : ${plpEsc(ep.motif)} (depuis le ${plpEsc(nlDateFr(ep.debut))}) — le matériel des propositions se nettoie plus souvent.</div>` : '';
+}
+async function plpNettoye(propId) {
+  if (!PLP.nl || !plpPeutEcrire()) return;
+  const p = plpProp(propId);
+  if (!p) return;
+  try {
+    const rows = await sbInsert('nettoyage_journal', nlLigneJournal(PLP.creche, p, { par: (SK_PROFILE && SK_PROFILE.name) || null }));
+    if (!rows || !rows.length) throw new Error('refusé');
+    PLP.nl.journal.unshift(rows[0]);
+    showNotif('✓ Nettoyage noté : ' + p.nom);
+    plpRendreSemaine(plpPeutEcrire());
+  } catch (e) { showNotif('⚠ Nettoyage non enregistré : ' + (e.message || e)); }
 }
 
 async function plpRecharger(message) {
@@ -332,6 +379,7 @@ function plpRendre() {
   ['plp-copier', 'plp-vider'].forEach(id => { document.getElementById(id).style.display = ecrit ? '' : 'none'; });
   plpRendreStatut();
   plpRendreBiblio();
+  plpRendreEpidemie();
   plpRendreSemaine(ecrit);
   plpRendreRecap();
 }
@@ -379,6 +427,7 @@ function plpRendreSemaine(ecrit) {
         ${ph ? `<img class="plp-photo" src="${plpEsc(ph)}" loading="lazy" alt="" onerror="this.style.display='none'">` : ''}
         <div class="plp-nom">${plpIcone(p)} ${plpEsc(nomP)}</div>
         <div class="plp-cat">${plpEsc(p ? (p.cat || '') : '')}${p && p.creche && p.creche !== PLP.creche ? ' · ' + plpEsc(p.creche) : ''}</div>
+        ${p ? plpPastille(p.id) : ''}
         ${ecrit
           ? `<input class="plp-note" type="text" maxlength="200" placeholder="Note (groupe, lieu, matériel…)" value="${plpEsc(l.note || '')}" data-id="${plpEsc(l.id)}">
              <div class="plp-mv"><button type="button" data-act="up" data-id="${plpEsc(l.id)}" title="Monter">↑</button><button type="button" data-act="down" data-id="${plpEsc(l.id)}" title="Descendre">↓</button></div>`

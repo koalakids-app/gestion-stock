@@ -12,6 +12,11 @@ const NT_PERIODE={apres_usage:'aujourd’hui',quotidien:'aujourd’hui',hebdomad
 let NT_PIECES=[],NT_PIECE=null,NT_FORCE='';
 let NT_PRODUITS=[];
 let NT_CRECHE='',NT_PLAN=[],NT_JOURNAL=[],NT_FAIT_ID=null,NT_ENVOI=false,NT_REQ=0;
+/* matériel des propositions ludiques (js/nettoyage-ludique.js, sql/nettoyage_propositions_ludiques.sql) : NT_NL.ok faux = fonction masquée */
+let NT_NL=null,NT_FAIT_PROP=null;
+function ntNlOk(){return !!(NT_NL&&NT_NL.ok);}
+/* fréquence appliquée à une ligne du plan : renforcée d'un cran pendant une épidémie */
+function ntFreq(p){return ntNlOk()?nlFreqEff(p.frequence,NT_NL):p.frequence;}
 
 function ntJour(d){
   d=d||new Date();
@@ -37,20 +42,21 @@ function ntJourLib(p){
   return '';
 }
 function ntStatut(p){
-  const faits=NT_JOURNAL.filter(j=>j.plan_id===p.id&&j.fait_le>=ntDebut(p.frequence));
+  const f=ntFreq(p);
+  const faits=NT_JOURNAL.filter(j=>j.plan_id===p.id&&j.fait_le>=ntDebut(f));
   const dernier=faits[0]||null;
-  if(p.frequence==='apres_usage')return{code:'libre',n:faits.length,dernier};
+  if(f==='apres_usage')return{code:'libre',n:faits.length,dernier};
   if(faits.length)return{code:'ok',n:faits.length,dernier};
   const j=new Date().getDay();
-  if(p.frequence==='quotidien'&&(j===0||j===6))return{code:'repos',n:0,dernier:null};
+  if(f==='quotidien'&&(j===0||j===6))return{code:'repos',n:0,dernier:null};
   return{code:'afaire',n:0,dernier:null};
 }
 function ntBadge(p,s){
-  const per=NT_PERIODE[p.frequence];
+  const per=NT_PERIODE[ntFreq(p)];
   if(s.code==='ok')return '<span class="nt-b ok">✓ Fait'+(s.dernier&&s.dernier.fait_par?' · '+esc(s.dernier.fait_par):'')+'</span>';
   if(s.code==='libre')return '<span class="nt-b">'+(s.n?s.n+' fois '+per:'Aucun '+per)+'</span>';
   if(s.code==='repos')return '<span class="nt-b">Week-end</span>';
-  return '<span class="nt-b todo">À faire '+(p.frequence==='quotidien'?'aujourd’hui':per)+'</span>';
+  return '<span class="nt-b todo">À faire '+(ntFreq(p)==='quotidien'?'aujourd’hui':per)+'</span>';
 }
 
 async function ntCrecheCourt(){
@@ -82,6 +88,8 @@ async function ntCharger(){
     if(p.error)throw p.error;
     if(j.error)throw j.error;
     NT_PLAN=p.data||[];NT_JOURNAL=j.data||[];
+    try{NT_NL=await nlCharger(nlLecteurSb(sb),NT_CRECHE);}catch(e){NT_NL=null;}
+    if(req!==NT_REQ)return;
     ntRender();
   }catch(e){
     if(req!==NT_REQ)return;
@@ -92,14 +100,41 @@ async function ntCharger(){
       :'Impossible de charger le registre : '+esc(e.message||'erreur inconnue'))+'</div>';
   }
 }
+/* bandeau d'épidémie + matériel des propositions à nettoyer (au-dessus du plan) */
+function ntNlHtml(){
+  if(!ntNlOk())return '';
+  let h='';
+  const ep=nlEpidemie(NT_NL);
+  if(ep){
+    const m=[];
+    if(ep.mesure_usages)m.push('matériel des propositions nettoyé plus souvent');
+    if(ep.mesure_plan)m.push('plan renforcé d’un cran (jeux et espaces)');
+    if(ep.mesure_peluches)m.push('peluches et jouets en tissu retirés');
+    h+='<div class="nt-resume todo" style="background:#fef2f2;color:#b91c1c">🦠 <b>Épidémie en cours : '+esc(ep.motif)+'</b> depuis le '+esc(nlDateFr(ep.debut))+(m.length?'<br><small>'+esc(m.join(' · '))+'</small>':'')+'</div>';
+  }
+  if(NT_PIECE)return h;
+  const liste=nlListe(NT_NL),dus=liste.filter(e=>e.du);
+  if(!liste.length)return h;
+  h+='<div class="nt-titre">🧸 Matériel des propositions ('+(dus.length?dus.length+' à nettoyer':'tout est propre')+')</div>';
+  h+=liste.map(e=>{
+    const rg=e.regle.bouche?'👄 après chaque usage':e.seuil+' usage'+(e.seuil>1?'s':'')+' max';
+    const bd=e.du?'<span class="nt-b todo">'+(e.urgent?'À nettoyer après usage':'À nettoyer')+'</span>':'<span class="nt-b ok">✓ Propre</span>';
+    return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc((NL_ICONES[e.prop.cat]||'🧸')+' '+e.prop.nom)+'</b>'
+      +'<small>'+esc(e.prop.cat||'')+' · '+esc(rg)+' · '+e.n+' / '+e.seuil+' usage'+(e.seuil>1?'s':'')+(e.dernier?' · nettoyé le '+nlDateFr(e.dernier.fait_le):'')+'</small>'+bd+'</div>'
+      +'<button class="btn btn-p" onclick="ntOuvrirFait(null,\''+e.prop.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
+  }).join('');
+  return h;
+}
 function ntRender(){
   const box=document.getElementById('ntContenu');
-  if(!NT_PLAN.length){
-    box.innerHTML='<div class="msg">Aucun plan de nettoyage défini pour <b>'+esc(NT_CRECHE)+'</b>. La direction ou la référente le crée dans <b>Stock › Nettoyages</b>.</div>';
+  const nlh=ntNlHtml();
+  if(!NT_PLAN.length&&!nlh.includes('nt-ligne')){
+    box.innerHTML=(nlh)+'<div class="msg">Aucun plan de nettoyage défini pour <b>'+esc(NT_CRECHE)+'</b>. La direction ou la référente le crée dans <b>Stock › Nettoyages</b>.</div>';
     return;
   }
+  if(!NT_PLAN.length){box.innerHTML=nlh+'<div class="msg">Aucun plan à fréquence fixe pour <b>'+esc(NT_CRECHE)+'</b> (Stock › Nettoyages).</div>'+ntHist();return;}
   const aFaire=NT_PLAN.filter(p=>ntStatut(p).code==='afaire').length;
-  let html='<div class="nt-resume '+(aFaire?'todo':'ok')+'">'+(aFaire?'⏳ '+aFaire+' nettoyage'+(aFaire>1?'s':'')+' à faire':'✅ Tout est à jour')+' · '+esc(NT_CRECHE)+'</div>';
+  let html=nlh+'<div class="nt-resume '+(aFaire?'todo':'ok')+'">'+(aFaire?'⏳ '+aFaire+' nettoyage'+(aFaire>1?'s':'')+' à faire':'✅ Tout est à jour')+' · '+esc(NT_CRECHE)+'</div>';
   const ligne=p=>{
     const st=ntStatut(p);
     const prevu=ntProduitPrevu(p);
@@ -125,12 +160,14 @@ function ntRender(){
       html+='<div class="nt-titre">'+NT_TYPES[t]+'</div>'+l.map(ligne).join('');
     });
   }
+  box.innerHTML=html+ntHist();
+}
+function ntHist(){
   const rec=NT_JOURNAL.slice(0,12);
-  html+='<div class="nt-titre">Derniers nettoyages</div>'+(rec.length?rec.map(j=>
+  return '<div class="nt-titre">Derniers nettoyages</div>'+(rec.length?rec.map(j=>
     '<div class="nt-hist"><b>'+esc(ntDateFr(j.fait_le))+'</b> · '+esc(j.libelle||'')
     +'<small>par '+esc(j.fait_par||'non renseigné')+(j.produit?' · '+esc(j.produit):'')+(j.observation?' · '+esc(j.observation):'')+'</small></div>').join('')
     :'<div class="nt-hist"><small>Aucun nettoyage enregistré pour le moment.</small></div>');
-  box.innerHTML=html;
 }
 
 async function ntOuvrir(){
@@ -160,10 +197,12 @@ function ntProduitPrevu(p){
   const x=p&&p.produit_id?NT_PRODUITS.find(q=>q.id===p.produit_id):null;
   return x?x.nom:'';
 }
-async function ntOuvrirFait(id){
-  const p=NT_PLAN.find(x=>x.id===id);if(!p)return;
-  NT_FAIT_ID=id;
-  document.getElementById('ntFaitTitre').textContent=p.libelle;
+async function ntOuvrirFait(id,propId){
+  const p=propId?null:NT_PLAN.find(x=>x.id===id);
+  const ep=propId?nlEtat(NT_NL,propId):null;
+  if(!p&&!ep)return;
+  NT_FAIT_ID=propId?null:id;NT_FAIT_PROP=propId||null;
+  document.getElementById('ntFaitTitre').textContent=p?p.libelle:'Matériel : '+ep.prop.nom;
   const d=document.getElementById('ntDate');
   d.max=ntJour();d.min=ntJour(new Date(Date.now()-7*864e5));d.value=ntJour();
   document.getElementById('ntPar').value=PROF.name||'';
@@ -182,7 +221,7 @@ async function ntOuvrirFait(id){
     const{data}=await sb.from('articles').select('nom').eq('creche',NT_CRECHE).eq('cat','Entretien').order('nom');
     ajouter((data||[]).map(a=>a.nom));
   }catch(e){}
-  const prevu=ntProduitPrevu(p);
+  const prevu=p?ntProduitPrevu(p):'';
   if(prevu)ajouter([prevu]);
   document.getElementById('ntProduitSel').innerHTML='<option value="">— Aucun / non précisé —</option>'
     +noms.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')
@@ -208,13 +247,26 @@ function ntProduitChoisi(){
 function ntFermerFait(){document.getElementById('ovNettFait').classList.remove('on');}
 
 async function ntValiderFait(){
-  const p=NT_PLAN.find(x=>x.id===NT_FAIT_ID);if(!p||NT_ENVOI)return;
+  const p=NT_FAIT_PROP?null:NT_PLAN.find(x=>x.id===NT_FAIT_ID);if((!p&&!NT_FAIT_PROP)||NT_ENVOI)return;
   const date=document.getElementById('ntDate').value;
   const par=document.getElementById('ntPar').value.trim();
   if(!date||date>ntJour()){toast('Choisissez une date qui n’est pas dans le futur.',true);return;}
   if(!par){toast('Indiquez qui a fait le nettoyage.',true);return;}
-  const deja=ntStatut(p).code==='ok'&&date>=ntDebut(p.frequence);
-  if(deja&&!confirm('Déjà noté '+NT_PERIODE[p.frequence]+'. Ajouter un nouveau nettoyage ?'))return;
+  if(NT_FAIT_PROP){   /* matériel d'une proposition : le nettoyage remet son compteur d'usages à zéro */
+    NT_ENVOI=true;
+    try{
+      const e=nlEtat(NT_NL,NT_FAIT_PROP);
+      const{data,error}=await sb.from('nettoyage_journal').insert(nlLigneJournal(NT_CRECHE,e.prop,{
+        date,par,produit:document.getElementById('ntProduit').value.trim(),observation:document.getElementById('ntObs').value.trim()
+      })).select();
+      if(error||!data||!data.length)throw error||new Error('refusé');
+      toast('Nettoyage enregistré.');NT_FAIT_PROP=null;ntFermerFait();await ntCharger();
+    }catch(err){console.error('[ntValiderFait]',err);toast('Enregistrement impossible : '+((err&&err.message)||'droits insuffisants'),true);}
+    finally{NT_ENVOI=false;}
+    return;
+  }
+  const deja=ntStatut(p).code==='ok'&&date>=ntDebut(ntFreq(p));
+  if(deja&&!confirm('Déjà noté '+NT_PERIODE[ntFreq(p)]+'. Ajouter un nouveau nettoyage ?'))return;
   NT_ENVOI=true;
   try{
     const{data,error}=await sb.from('nettoyage_journal').insert({
