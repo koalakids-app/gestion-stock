@@ -127,7 +127,7 @@ function ntRender(){
 async function ntOuvrir(){
   NT_PIECE=null;NT_FORCE='';
   if(!PROF.creche_id){
-    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> La direction gère plusieurs crèches : consultez les nettoyages dans Stock › Nettoyages.</div>';
+    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> Choisissez d’abord une crèche en haut de la page.</div>';
     return;
   }
   document.getElementById('ovNett').classList.add('on');
@@ -139,7 +139,7 @@ async function ntOuvrirPiece(id){
   try{
     const{data,error}=await sb.from('nettoyage_pieces').select('id,creche,nom').eq('id',id).eq('actif',true).maybeSingle();
     if(error||!data){toast('Pièce introuvable (affichette d’une autre crèche ou pièce retirée).',true);return;}
-    NT_PIECE=data.id;NT_FORCE=PROF.creche_id?'':data.creche;
+    NT_PIECE=data.id;NT_FORCE=(PROF.creche_id&&!PROF.creche_dir)?'':data.creche;
     document.getElementById('ovNett').classList.add('on');
     await ntCharger();
   }catch(e){toast('Pièce introuvable.',true);}
