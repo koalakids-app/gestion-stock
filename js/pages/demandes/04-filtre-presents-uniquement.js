@@ -688,6 +688,37 @@ async function setPresence(enfantId,slot,dateStr,status){
   else await sb.from('presences').insert({enfant_id:enfantId,presence_date:dateStr,slot,status});
   renderPresence();
 }
+/* Annule l'absence déclarée (enfants_absences) pour UN jour : supprimée si elle ne couvre que ce jour,
+   raccourcie si le jour est au bord, scindée en deux s'il est au milieu. Renvoie false en cas d'erreur. */
+async function presAnnulerAbsenceJour(enfantId,dateStr){
+  const iso=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const decal=function(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return iso(d);};
+  try{
+    const{data,error}=await sb.from('enfants_absences').select('*').eq('enfant_id',enfantId).lte('date_debut',dateStr).gte('date_fin',dateStr);
+    if(error)throw error;
+    for(const a of (data||[])){
+      let r;
+      if(a.date_debut===dateStr&&a.date_fin===dateStr)r=await sb.from('enfants_absences').delete().eq('id',a.id);
+      else if(a.date_debut===dateStr)r=await sb.from('enfants_absences').update({date_debut:decal(dateStr,1)}).eq('id',a.id);
+      else if(a.date_fin===dateStr)r=await sb.from('enfants_absences').update({date_fin:decal(dateStr,-1)}).eq('id',a.id);
+      else{
+        r=await sb.from('enfants_absences').update({date_fin:decal(dateStr,-1)}).eq('id',a.id);
+        if(!r.error){
+          const suite=Object.assign({},a,{date_debut:decal(dateStr,1)});
+          delete suite.id;delete suite.created_at;
+          r=await sb.from('enfants_absences').insert(suite);
+        }
+      }
+      if(r&&r.error)throw r.error;
+    }
+    return true;
+  }catch(err){
+    console.warn('[Presence] annulation absence',err);
+    showBanner('Annulation de l\u2019absence impossible : '+(err.message||'erreur'),'error');
+    return false;
+  }
+}
+window.presAnnulerAbsenceJour=presAnnulerAbsenceJour;
 // Bascule présent/absent pour la journée entière (micro-crèche : pas de distinction matin/après-midi)
 async function togglePresence(enfantId,dateStr,opts){
   const attente=!!(opts&&opts.attente);
@@ -701,6 +732,8 @@ async function togglePresence(enfantId,dateStr,opts){
     if(typeof prOuvrirAbsence==='function')prOuvrirAbsence(enfantId,dateStr);
     return;
   }else{
+    // Absence déclarée couvrant ce jour : on l'annule pour ce jour, sinon l'enfant resterait « absent ».
+    if(!(await presAnnulerAbsenceJour(enfantId,dateStr)))return false;
     // Actuellement absent -> marquer présent sur toute la journée (créneaux M et A)
     const ids=(rows||[]).map(r=>r.id);
     if(ids.length)await sb.from('presences').delete().eq('enfant_id',enfantId).eq('presence_date',dateStr);
@@ -1075,7 +1108,7 @@ async function renderPresenceGantt(){
     rowsHtml+='<div style="position:absolute;left:'+(12*COL_W)+'px;top:0;bottom:0;border-left:1px dashed #b0a8d8;pointer-events:none"></div>';
     if(absent){
       rowsHtml+='<div style="position:absolute;left:4px;right:4px;top:23px;height:10px;background:#f0eef8;border-radius:5px"></div>';
-      if(_abD)rowsHtml+='<div style="position:absolute;left:8px;top:19px;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap" title="Absence déclarée du '+escHtml(_abD.date_debut)+' au '+escHtml(_abD.date_fin)+'"><i class="ti ti-user-off"></i> Absence déclarée'+(_abD.motif?' — '+escHtml(_abD.motif):'')+'</div>';
+      if(_abD)rowsHtml+='<div style="position:absolute;left:8px;top:19px;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;z-index:2" title="Absence déclarée du '+escHtml(_abD.date_debut)+' au '+escHtml(_abD.date_fin)+'"><i class="ti ti-user-off"></i> Absence déclarée'+(_abD.motif?' — '+escHtml(_abD.motif):'')+' <a href="#" onclick="togglePresence(\''+e.id+'\',\''+dateStr+'\');return false;" style="color:var(--koala);font-weight:700;margin-left:6px">Annuler l\u2019absence</a></div>';
     }else{
       // Arrière-plan : horaire de contrat, seulement quand une barre de pointage réel est affichée par-dessus.
       bgCtSegments.forEach(seg=>{
