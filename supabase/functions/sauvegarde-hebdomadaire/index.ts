@@ -100,7 +100,7 @@ const TABLES = [
   'menus_semaine', 'menus_gouters_creche', 'recettes', 'recettes_ingredients',
   'gouters_creche_effectifs', 'gouters_creche_recettes', 'gouters_creche_options', 'mcm_avis_repas',
   // Hygiène et sécurité (remise en température : conservation 3 ans)
-  'nettoyage_plan', 'nettoyage_journal', 'remise_temperature_journal', 'registre_medicaments',
+  'nettoyage_plan', 'nettoyage_journal', 'nettoyage_regles_ludiques', 'nettoyage_epidemies', 'remise_temperature_journal', 'registre_medicaments',
   'controles_eaje',
   // Documents, RH et divers
   'documents', 'documents_externes', 'documents_reponses_preuves', 'contrats_preuves',

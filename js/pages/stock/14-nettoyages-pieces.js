@@ -88,7 +88,7 @@ async function npCharger(creche) {
   NP_IMAGE = Array.isArray(img) && img.length ? img[0] : null;
   if (NP_SEL && NP_SEL !== 'none' && !NP_PIECES.some(p => p.id === NP_SEL)) NP_SEL = null;
   if (!NP_SEL && NP_PIECES.length) NP_SEL = NP_PIECES[0].id;
-  NP_VUE = NP_OK && (NP_PIECES.length || npPeutDessiner()) ? NP_VUE : 'liste';
+  NP_VUE = NP_VUE === 'prop' ? 'prop' : (NP_OK && (NP_PIECES.length || npPeutDessiner()) ? NP_VUE : 'liste');
 }
 
 async function npUrlPlan() {
@@ -128,7 +128,11 @@ function npCentre(pts) {
 // ── Affichage ─────────────────────────────────────────────────────────────
 function npOnglets() {
   const b = (v, t) => `<button class="btn ${NP_VUE === v ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="npVue('${v}')">${t}</button>`;
-  return `<div style="padding:0 20px 12px;display:flex;gap:8px;flex-wrap:wrap">${b('pieces', '🗺️ Par pièce')}${b('liste', '📋 Par fréquence')}</div>`;
+  const avecPieces = NP_OK && (NP_PIECES.length || npPeutDessiner());
+  const avecProp = typeof nlpOk === 'function' && nlpOk();
+  const aFaire = avecProp ? nlpAFaire() : 0;
+  return `<div style="padding:0 20px 12px;display:flex;gap:8px;flex-wrap:wrap">${avecPieces ? b('pieces', '🗺️ Par pièce') : ''}${b('liste', '📋 Par fréquence')}${avecProp ? b('prop', '🧸 Matériel des propositions' + (aFaire ? ' (' + aFaire + ')' : '')) : ''}</div>`
+    + (avecProp ? nlpBandeauHtml() : '');
 }
 function npVue(v) { NP_VUE = v; NP_DESSIN = null; renderNettoyages(); }
 

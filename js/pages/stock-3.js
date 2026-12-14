@@ -314,6 +314,14 @@ nettoyages: `
   <li><strong>🖨️ Affichette QR</strong> (pièce affichée, ou « Affichettes QR (toutes) » dans le paramétrage) : une page à imprimer par pièce, à afficher dans la pièce. En scannant le code, l'équipe arrive dans l'<strong>Accès terrain</strong> directement sur les nettoyages de cette pièce (connexion avec son compte habituel)</li>
 </ul>
 
+<div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--ink)">🧸 Matériel des propositions ludiques et épidémies</div>
+<ul style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
+  <li>L'onglet <strong>🧸 Matériel des propositions</strong> relie le nettoyage au <strong>planning des propositions ludiques</strong> (Ludothèque › Planning) : une proposition placée au planning dont le jour est passé compte pour <strong>un usage</strong>. Le matériel est <strong>à nettoyer</strong> quand le nombre d'usages atteint le seuil de sa catégorie, ou quand le délai maximum est dépassé ; <strong>✓ Fait</strong> remet le compteur à zéro. Un nettoyage noté le jour d'un usage est compté après lui</li>
+  <li><strong>Direction et référent·e·s</strong> : le tableau <strong>Règles d'usage par catégorie</strong> règle, pour votre crèche, le nombre d'usages avant nettoyage et le délai maximum (valeurs de départ à ajuster). Le bouton ⚙ d'une proposition crée une <strong>dérogation</strong> ; la case « porté à la bouche » impose un nettoyage après chaque usage</li>
+  <li><strong>Épidémies</strong> : « + Déclarer une épidémie » (motif, date de début, mesures). Tant qu'elle est en cours, les seuils « épidémie » s'appliquent, les lignes à fréquence fixe du plan (<strong>jeux et espaces</strong>) sont renforcées d'un cran (mensuel → hebdomadaire → quotidien) et un bandeau rouge s'affiche ici, dans l'Accès terrain et dans le Planning. L'équipe peut être prévenue par notification. <strong>Clôturer</strong> rétablit les seuils habituels</li>
+  <li>Le <strong>PMS</strong> (Documents et dossier de contrôle) reprend les règles, le matériel à nettoyer et les périodes d'épidémie. Cette vue demande l'exécution de <strong>sql/nettoyage_propositions_ludiques.sql</strong> ; sans lui, rien ne change</li>
+</ul>
+
 <div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--ink)">📋 Registre et export</div>
 <ul style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
   <li>Le registre liste les nettoyages des 7 à 62 derniers jours ; <strong>⬇ Exporter (12 mois)</strong> produit un fichier CSV</li>
