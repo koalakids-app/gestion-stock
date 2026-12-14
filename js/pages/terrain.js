@@ -126,7 +126,29 @@ async function terrainGrantAccess(){
   const qPms=document.getElementById('qPms');if(qPms)qPms.style.display=IS_EMPLOYE?'none':'';
   /* affichette QR d'une pièce : ouvre directement sa fiche de nettoyage */
   try{const qp=new URLSearchParams(location.search).get('piece');if(qp&&typeof ntOuvrirPiece==='function')setTimeout(()=>ntOuvrirPiece(qp),0);}catch(e){}
+  if(IS_DIRECTION&&!PROF.creche_id)dirCrecheInit();
   document.getElementById('hello').innerHTML='Bonjour '+esc(PROF.name||'')+' <small>Suivi de l\'enfant, registre d\'infirmerie, incidents et autorisation de médicament, en un tap.</small>';
+}
+/* Direction (aucune crèche rattachée) : choix de la crèche sur laquelle travaillent les tuiles.
+   Le choix reste en mémoire de la page (PROF.creche_id) et dans sessionStorage ; rien n'est écrit sur la fiche. */
+async function dirCrecheInit(){
+  const box=document.getElementById('dirCrecheBox');if(!box)return;
+  try{
+    const{data,error}=await sb.from('creches').select('id,name').order('name');
+    if(error)throw error;
+    const l=data||[];if(!l.length)return;
+    PROF.creche_dir=true;
+    let mem='';try{mem=sessionStorage.getItem('kk_terrain_creche')||'';}catch(e){}
+    if(l.some(c=>c.id===mem))PROF.creche_id=mem;
+    box.innerHTML='<label for="dirCrecheSel"><i class="ti ti-building"></i> Crèche (direction)</label><select id="dirCrecheSel" onchange="dirCrecheChoisir(this.value)"><option value="">— Choisir une crèche —</option>'
+      +l.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===PROF.creche_id?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select>';
+    box.style.display='';
+  }catch(e){console.error('[dirCrecheInit]',e);}
+}
+function dirCrecheChoisir(id){
+  PROF.creche_id=id||null;
+  try{if(id)sessionStorage.setItem('kk_terrain_creche',id);else sessionStorage.removeItem('kk_terrain_creche');}catch(e){}
+  document.getElementById('suiviResult').innerHTML='';
 }
 // --- Portail MFA obligatoire (identique à infirmerie.html) ---
 function mfaGateSwitchView(id){
@@ -257,7 +279,7 @@ async function openSuivi(){
   if(!PROF.creche_id){
     // Direction : rattachée à aucune crèche en particulier (accès à toutes),
     // donc pas de redirection automatique possible sans ambiguïté.
-    box.innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> La direction gère plusieurs crèches : ouvrez le suivi depuis Paramètres.</div>';
+    box.innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> Choisissez d\'abord une crèche en haut de la page.</div>';
     return;
   }
   try{
@@ -330,7 +352,7 @@ async function openIncidentPanel(){
   if(!PROF.creche_id){
     // Direction sans crèche unique rattachée : pas de cloisonnement évident,
     // même logique que openSuivi() ci-dessus -> on renvoie vers demandes.html.
-    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> La direction gère plusieurs crèches : déclarez l\'incident depuis demandes.html (module Incidents).</div>';
+    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> Choisissez d\'abord une crèche en haut de la page.</div>';
     return;
   }
   document.getElementById('incDate').value=new Date().toISOString().slice(0,10);

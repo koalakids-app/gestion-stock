@@ -8,7 +8,7 @@ let TC_LISTE=[],TC_REQ=0;
 function tcJour(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
 async function tcOuvrir(){
   if(!PROF.creche_id){
-    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> La direction gère plusieurs crèches : saisissez les couches dans Demandes › Couches du jour.</div>';
+    document.getElementById('suiviResult').innerHTML='<div class="msg warn"><i class="ti ti-info-circle"></i> Choisissez d’abord une crèche en haut de la page.</div>';
     return;
   }
   const j=document.getElementById('tcJour');
