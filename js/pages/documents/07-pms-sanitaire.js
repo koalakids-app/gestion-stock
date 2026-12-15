@@ -205,9 +205,9 @@ function pmsJourLib(l){
   if(l.frequence==='mensuel'&&m.length===2){const n=+m[0];return 'le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom;}
   return '';
 }
-/* horaire prévu (colonne nettoyage_plan.horaire, 'HH:MM', choisi parmi les horaires du planning des pros) */
-function pmsHeureLib(l){const m=/^(\d{1,2}):(\d{2})/.exec(String(l.horaire||''));return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):'';}
-const pmsFreqJour=l=>{const f=PMS_NETT_FREQ[l.frequence]||l.frequence,j=[pmsJourLib(l),pmsHeureLib(l)?'à '+pmsHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
+/* pro prévue : horaire du planning des pros (colonne nettoyage_plan.horaire, 'HH:MM-HH:MM' ou 'HH:MM') */
+function pmsHeureLib(l){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(String(l.horaire||''));if(!m)return '';const f=(h,mi)=>(+h)+'h'+(mi==='00'?'':mi);return f(m[1],m[2])+(m[3]?'-'+f(m[3],m[4]):'');}
+const pmsFreqJour=l=>{const f=PMS_NETT_FREQ[l.frequence]||l.frequence,j=[pmsJourLib(l),pmsHeureLib(l)?'pro du '+pmsHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
 const PMS_NETT_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 function pmsNettCle(cr){return cr?shortCrecheName(cr.name):'';}
 /* Nomenclature commune des produits d'entretien (Stock › Produits d'entretien) : null = indisponible */

@@ -19,9 +19,9 @@ function pmcJourLib(l){
   if(l.frequence==='mensuel'&&m.length===2){const n=+m[0];return 'le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom;}
   return '';
 }
-/* horaire prévu (colonne nettoyage_plan.horaire, 'HH:MM') */
-function pmcHeureLib(l){const m=/^(\d{1,2}):(\d{2})/.exec(String(l.horaire||''));return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):'';}
-const pmcFreqJour=l=>{const f=PMC_FREQ[l.frequence]||l.frequence,j=[pmcJourLib(l),pmcHeureLib(l)?'à '+pmcHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
+/* pro prévue : horaire du planning des pros (colonne nettoyage_plan.horaire, 'HH:MM-HH:MM' ou 'HH:MM') */
+function pmcHeureLib(l){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(String(l.horaire||''));if(!m)return '';const f=(h,mi)=>(+h)+'h'+(mi==='00'?'':mi);return f(m[1],m[2])+(m[3]?'-'+f(m[3],m[4]):'');}
+const pmcFreqJour=l=>{const f=PMC_FREQ[l.frequence]||l.frequence,j=[pmcJourLib(l),pmcHeureLib(l)?'pro du '+pmcHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
 const PMC_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 const PMC_CAT={detergent:'Détergent',detergent_desinfectant:'Détergent-désinfectant',desinfectant_alimentaire:'Désinfectant alimentaire',vaisselle:'Vaisselle et biberonnerie',lessive:'Linge et lessive',sols:'Sols',vitres:'Vitres et surfaces',sanitaires:'Sanitaires et détartrage',mains:'Hygiène des mains',autre:'Autre'};
 /* tableaux du plan écrit (clés de pms_json, à garder en phase avec PMS_TABLES de js/pages/documents/07-pms-sanitaire.js) */

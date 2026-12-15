@@ -1,0 +1,32 @@
+name: Rappel des nettoyages à la pro désignée par son horaire du planning
+
+on:
+  schedule:
+    # Deux passages en semaine (6 h et 7 h UTC) : la fonction n'envoie qu'à 8 h, heure de Paris.
+    - cron: '5 6,7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Essai à blanc : liste les personnes concernées, sans notifier"
+        type: boolean
+        default: true
+
+jobs:
+  rappel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prévenir les pros des nettoyages du jour
+        run: |
+          dry='${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}'
+          status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" \
+            -X POST "https://juyrceadazrovlitxceb.supabase.co/functions/v1/rappel-nettoyages-horaire" \
+            -H "x-relance-secret: ${{ secrets.RELANCE_TRIGGER_SECRET }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"dry_run\": ${dry}}")
+          echo "Réponse (HTTP $status) :"
+          cat /tmp/reponse.json
+          echo
+          if [ "$status" -ne 200 ]; then
+            echo "::error::Rappel des nettoyages en échec (HTTP $status)"
+            exit 1
+          fi

@@ -23,41 +23,43 @@ function nettJourLib(p) {
   if (p.frequence === 'mensuel' && m.length === 2) { const n = +m[0]; return 'le ' + (n === 5 ? 'dernier' : n === 1 ? '1er' : n + 'e') + ' ' + nom; }
   return '';
 }
-// Horaire prévu (nettoyage_plan.horaire, 'HH:MM') affiché « 7h30 » — texte seulement.
+// Pro prévue : horaire du planning des pros (nettoyage_plan.horaire = 'HH:MM-HH:MM', ex. 07:30-15:30).
+// La personne qui a cet horaire au planning ce jour-là est prévenue (edge function rappel-nettoyages-horaire).
+// Un ancien 'HH:MM' seul désigne la pro qui commence à cette heure.
 function nettHeureLib(p) {
-  const m = /^(\d{1,2}):(\d{2})/.exec(String((p && p.horaire) || ''));
-  return m ? (+m[1]) + 'h' + (m[2] === '00' ? '' : m[2]) : '';
+  const m = /^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(String((p && p.horaire) || ''));
+  if (!m) return '';
+  const f = (h, mi) => (+h) + 'h' + (mi === '00' ? '' : mi);
+  return f(m[1], m[2]) + (m[3] ? '-' + f(m[3], m[4]) : '');
 }
-// Horaires proposés = heures d'arrivée, de départ et de pause du planning des pros de la crèche
-// (planning_equipe, 10 dernières semaines) ; repli sur une grille de 7h à 18h30 si le planning est vide.
+// Horaires proposés = journées des pros de la crèche au planning (planning_equipe, 10 dernières semaines).
 async function nettHorairesPlanning(creche) {
-  const mins = new Set();
+  const vus = new Set();
   try {
     const id = Object.keys(typeof SK_CRECHE_NAMES !== 'undefined' ? SK_CRECHE_NAMES : {}).find(k => SK_CRECHE_NAMES[k] === creche);
     if (id) {
       const depuis = nettJour(new Date(Date.now() - 70 * 864e5));
-      const rows = await sbGet('planning_equipe', `select=creneau_label,hdebut,hfin&creche_id=eq.${id}&semaine=gte.${depuis}&limit=2000`);
+      const rows = await sbGet('planning_equipe', `select=type,hdebut,hfin&creche_id=eq.${id}&semaine=gte.${depuis}&limit=3000`);
       (rows || []).forEach(r => {
-        const t = [...String(r.creneau_label || '').toUpperCase().replace(/\s+/g, '').matchAll(/(\d{1,2})H(\d{2})?/g)].map(m => (+m[1]) * 60 + (+(m[2] || 0)));
-        t.forEach(x => mins.add(x));
-        [r.hdebut, r.hfin].forEach(h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); if (m) mins.add((+m[1]) * 60 + (+m[2])); });
+        if (r.type && r.type !== 'presence') return;
+        const d = /^(\d{1,2}:\d{2})/.exec(r.hdebut || ''), f = /^(\d{1,2}:\d{2})/.exec(r.hfin || '');
+        if (d && f) vus.add(d[1].padStart(5, '0') + '-' + f[1].padStart(5, '0'));
       });
     }
-  } catch (e) { /* planning illisible : grille par défaut */ }
-  const liste = [...mins].filter(x => x >= 360 && x <= 1230);
-  if (liste.length < 2) { liste.length = 0; for (let x = 420; x <= 1110; x += 30) liste.push(x); }
-  return liste.sort((a, b) => a - b).map(x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'));
+  } catch (e) { /* planning illisible : liste vide */ }
+  return [...vus].sort();
 }
 async function nettRemplirHoraires(courant) {
   const sel = document.getElementById('np-horaire');
   if (!sel) return;
-  const cur = String(courant || '').slice(0, 5);
-  sel.innerHTML = '<option value="">— Au choix —</option>' + (cur ? `<option value="${cur}">${nettHeureLib({ horaire: cur })}</option>` : '');
+  const cur = String(courant || '');
+  const opt = h => `<option value="${h}">${nettHeureLib({ horaire: h })}</option>`;
+  sel.innerHTML = '<option value="">— Personne désignée —</option>' + (cur ? opt(cur) : '');
   sel.value = cur;
   const liste = await nettHorairesPlanning(nettCreche());
   if (cur && !liste.includes(cur)) liste.push(cur);
   liste.sort();
-  sel.innerHTML = '<option value="">— Au choix —</option>' + liste.map(h => `<option value="${h}">${nettHeureLib({ horaire: h })}</option>`).join('');
+  sel.innerHTML = '<option value="">— Personne désignée —</option>' + liste.map(opt).join('');
   sel.value = cur;
 }
 function nettJourChange() {
@@ -201,7 +203,7 @@ function nettLigneHtml(p) {
     : '';
   return `<div class="nett-ligne">
     <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}${nettProduitPrevu(p) ? `<div class="nett-methode">🧴 Produit : <b>${nettEsc(nettProduitPrevu(p))}</b></div>` : ''}</div>
-    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}${nettHeureLib(p) ? ' · à ' + nettHeureLib(p) : ''}</span>
+    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}${nettHeureLib(p) ? ' · pro du ' + nettHeureLib(p) : ''}</span>
     ${typeof nlpRenforce === 'function' && nlpRenforce(p) ? `<span class="badge badge-red" title="Épidémie en cours : fréquence renforcée d’un cran">🦠 renforcé : ${NETT_FREQ[nettFreq(p)]}</span>` : ''}
     ${nettBadgeStatut(p, s)}
     <div class="nett-actions">
