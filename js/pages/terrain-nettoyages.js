@@ -47,7 +47,7 @@ function ntHeureLib(p){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(
    connectée a au planning aujourd'hui (planning_equipe), et à faire aujourd'hui (même règle que
    sql/pointage_taches_jour.sql). Un compte employe ne lit que ses propres lignes de planning (RLS) ; un·e référent·e
    est rapproché·e par son prénom. Direction : pas de tâche personnelle. Sans planning ou sans horaire désigné : rien. */
-let NT_MES=null;
+let NT_MES=null,NT_MES_TOUT=false;
 const ntNormPrenom=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const ntHM=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?m[1].padStart(2,'0')+':'+m[2]:'';};
 async function ntChargerMes(){
@@ -76,6 +76,7 @@ function ntDuJour(p){
   }
   return false;
 }
+function ntMesBascule(){NT_MES_TOUT=!NT_MES_TOUT;ntRender();}
 function ntMesTaches(){
   if(!NT_MES)return [];
   return NT_PLAN.filter(p=>p.horaire&&(NT_MES.shifts.includes(p.horaire)||(!String(p.horaire).includes('-')&&NT_MES.starts.includes(p.horaire)))&&ntDuJour(p));
@@ -188,7 +189,9 @@ function ntRender(){
   const mes=NT_PIECE?[]:ntMesTaches();
   if(mes.length){
     const reste=mes.filter(p=>ntStatut(p).code!=='ok');
-    html+='<div class="nt-titre">⭐ Mes tâches du jour ('+(reste.length?reste.length+' à faire':'tout est noté, bravo !')+')</div>'+reste.map(ligne).join('');
+    const vues=NT_MES_TOUT?mes:reste;
+    html+='<div class="nt-titre">⭐ Mes tâches du jour ('+(reste.length?reste.length+' à faire':'tout est noté, bravo !')+')</div>'+vues.map(ligne).join('')
+      +(mes.length>reste.length||NT_MES_TOUT?'<button class="btn btn-g" style="width:100%;justify-content:center;margin:4px 0 8px" onclick="ntMesBascule()"><i class="ti ti-'+(NT_MES_TOUT?'eye-off':'eye')+'"></i> '+(NT_MES_TOUT?'Ne voir que ce qui reste à faire':'Tout voir ('+mes.length+' tâche'+(mes.length>1?'s':'')+' du jour)')+'</button>':'');
   }
   const ordF=Object.keys(NT_FREQ);
   const tri=l=>l.slice().sort((x,y)=>ordF.indexOf(x.frequence)-ordF.indexOf(y.frequence));
