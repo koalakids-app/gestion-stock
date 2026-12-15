@@ -300,6 +300,17 @@ function ntProduitChoisi(){
 }
 function ntFermerFait(){document.getElementById('ovNettFait').classList.remove('on');}
 
+/* Ouvert par un QR de pièce avec un code image : quand plus rien ne reste à faire dans la pièce, on verrouille,
+   pour que la personne suivante (qui scanne une autre pièce) tape SON code et non celui de la précédente. */
+async function ntVerrouillerSiFini(){
+  try{
+    if(!NT_PIECE||typeof kkTciSessionActive!=='function'||!(await kkTciSessionActive(sb)))return;
+    if(NT_PLAN.some(p=>p.piece_id===NT_PIECE&&ntStatut(p).code==='afaire'))return;
+    toast('✓ Pièce terminée. Verrouillage…');
+    setTimeout(()=>kkTciVerrouiller(sb),1200);
+  }catch(e){}
+}
+
 /* « ✓ Fait » : enregistre tout de suite (aujourd'hui, nom du compte, produit prévu), sans ouvrir la fiche.
    Les détails (autre produit, date, observation) restent accessibles par le bouton « ⋯ » (ntOuvrirFait). */
 async function ntNoterDirect(id,propId){
@@ -329,6 +340,7 @@ async function ntNoterDirect(id,propId){
     if(res.error||!res.data||!res.data.length)throw res.error||new Error('refusé');
     toast('✓ Fait, enregistré.');
     await ntCharger();
+    await ntVerrouillerSiFini();
   }catch(err){
     console.error('[ntNoterDirect]',err);
     toast('Enregistrement impossible : '+((err&&err.message)||'droits insuffisants'),true);
@@ -369,6 +381,7 @@ async function ntValiderFait(){
     toast('Nettoyage enregistré.');
     ntFermerFait();
     await ntCharger();
+    await ntVerrouillerSiFini();
   }catch(e){
     console.error('[ntValiderFait]',e);
     toast('Enregistrement impossible : '+((e&&e.message)||'droits insuffisants'),true);

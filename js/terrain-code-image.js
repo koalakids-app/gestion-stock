@@ -13,7 +13,8 @@
    ================================================================ */
 const KK_TCI_FLAG='kk_terrain_code_session';
 const KK_TCI_TOKEN='kk_terrain_k';
-const KK_TCI_IDLE_MS=5*60*1000;
+/* Ouverture par l'affichette QR d'une pièce : le téléphone passe de main en main, verrouillage après 1 minute d'inactivité (5 min sinon). */
+const KK_TCI_IDLE_MS=(typeof location!=='undefined'&&/[?&]piece=/.test(location.search))?60*1000:5*60*1000;
 /* Connexion par e-mail et mot de passe faite DEPUIS l'écran de la tablette (direction, référent·e) : repère propre à l'onglet. */
 const KK_TCI_MAIL='kk_terrain_mail_ok';
 /* Même pool, même ordre que kk_pictos_pool() et js/pages/tablette.js. */
