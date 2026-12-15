@@ -190,9 +190,11 @@ function ntRender(){
   if(mes.length){
     const reste=mes.filter(p=>ntStatut(p).code!=='ok');
     const vues=NT_MES_TOUT?mes:reste;
+    const lib=NT_MES_TOUT?'Revenir à mes tâches seulement':'Tout voir (toutes les tâches de la crèche)';
     html+='<div class="nt-titre">⭐ Mes tâches du jour ('+(reste.length?reste.length+' à faire':'tout est noté, bravo !')+')</div>'+vues.map(ligne).join('')
-      +(mes.length>reste.length||NT_MES_TOUT?'<button class="btn btn-g" style="width:100%;justify-content:center;margin:4px 0 8px" onclick="ntMesBascule()"><i class="ti ti-'+(NT_MES_TOUT?'eye-off':'eye')+'"></i> '+(NT_MES_TOUT?'Ne voir que ce qui reste à faire':'Tout voir ('+mes.length+' tâche'+(mes.length>1?'s':'')+' du jour)')+'</button>':'');
+      +'<button class="btn btn-g" style="width:100%;justify-content:center;margin:4px 0 8px" onclick="ntMesBascule()"><i class="ti ti-'+(NT_MES_TOUT?'eye-off':'eye')+'"></i> '+lib+'</button>';
   }
+  if(mes.length&&!NT_MES_TOUT){box.innerHTML=html;return;}
   const ordF=Object.keys(NT_FREQ);
   const tri=l=>l.slice().sort((x,y)=>ordF.indexOf(x.frequence)-ordF.indexOf(y.frequence));
   if(NT_PIECES.length){
