@@ -482,6 +482,21 @@ window.motDePasseOublie=motDePasseOublie;
 document.getElementById('btnLogin').onclick=doLogin;
 document.getElementById('liPwd').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 document.getElementById('btnLogout').onclick=()=>kkTciDeconnecter(sb);
+/* Actualiser l'application : vide les caches du service worker (scripts, styles) et recharge la page.
+   La session et le lien de la tablette (localStorage) ne sont pas touchés. */
+async function kkActualiser(){
+  const b=document.getElementById('btnActualiser');
+  if(b){b.disabled=true;b.style.opacity='.5';}
+  try{
+    if('serviceWorker' in navigator){
+      const regs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.update().catch(()=>{})));
+    }
+    if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}
+  }catch(_e){}
+  location.reload();
+}
+document.getElementById('btnActualiser').onclick=kkActualiser;
 document.getElementById('qSuivi').onclick=openSuivi;
 document.getElementById('qIncident').onclick=openIncidentPanel;
 
