@@ -43,6 +43,43 @@ function ntJourLib(p){
 }
 /* pro prévue : horaire du planning des pros (nettoyage_plan.horaire, 'HH:MM-HH:MM' ou 'HH:MM') : texte seulement */
 function ntHeureLib(p){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(String(p.horaire||''));if(!m)return '';const f=(h,mi)=>(+h)+'h'+(mi==='00'?'':mi);return f(m[1],m[2])+(m[3]?'-'+f(m[3],m[4]):'');}
+/* « Mes tâches du jour » : lignes du plan dont l'horaire désigné (nettoyage_plan.horaire) est celui que la personne
+   connectée a au planning aujourd'hui (planning_equipe), et à faire aujourd'hui (même règle que
+   sql/pointage_taches_jour.sql). Un compte employe ne lit que ses propres lignes de planning (RLS) ; un·e référent·e
+   est rapproché·e par son prénom. Direction : pas de tâche personnelle. Sans planning ou sans horaire désigné : rien. */
+let NT_MES=null;
+const ntNormPrenom=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const ntHM=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?m[1].padStart(2,'0')+':'+m[2]:'';};
+async function ntChargerMes(){
+  NT_MES=null;
+  try{
+    if(!PROF||PROF.role==='direction'||!PROF.creche_id)return;
+    const n=new Date(),idx=(n.getDay()+6)%7;
+    if(idx>4)return;
+    const lundi=new Date(n.getFullYear(),n.getMonth(),n.getDate()-idx);
+    const{data,error}=await sb.from('planning_equipe').select('prenom,type,hdebut,hfin').eq('creche_id',PROF.creche_id).eq('semaine',ntJour(lundi)).eq('jour',idx);
+    if(error||!data)return;
+    const moi=ntNormPrenom(String(PROF.name||'').split(/\s+/)[0]);
+    const mes=data.filter(r=>(!r.type||r.type==='presence')&&ntHM(r.hdebut)&&ntHM(r.hfin)&&(IS_EMPLOYE||ntNormPrenom(r.prenom)===moi));
+    if(!mes.length)return;
+    NT_MES={shifts:mes.map(r=>ntHM(r.hdebut)+'-'+ntHM(r.hfin)),starts:mes.map(r=>ntHM(r.hdebut))};
+  }catch(e){NT_MES=null;}
+}
+function ntDuJour(p){
+  const n=new Date(),idx=(n.getDay()+6)%7,noms=['lundi','mardi','mercredi','jeudi','vendredi'];
+  const m=String(p.jour||'').split(':'),nom=m[m.length-1];
+  if(p.frequence==='quotidien')return idx<=4;
+  if(p.frequence==='hebdomadaire')return m.length===1&&nom===noms[idx];
+  if(p.frequence==='mensuel'&&m.length===2&&nom===noms[idx]){
+    const k=+m[0],dernier=new Date(n.getFullYear(),n.getMonth(),n.getDate()+7).getMonth()!==n.getMonth();
+    return k===5?dernier:Math.ceil(n.getDate()/7)===k;
+  }
+  return false;
+}
+function ntMesTaches(){
+  if(!NT_MES)return [];
+  return NT_PLAN.filter(p=>p.horaire&&(NT_MES.shifts.includes(p.horaire)||(!String(p.horaire).includes('-')&&NT_MES.starts.includes(p.horaire)))&&ntDuJour(p));
+}
 function ntStatut(p){
   const f=ntFreq(p);
   const faits=NT_JOURNAL.filter(j=>j.plan_id===p.id&&j.fait_le>=ntDebut(f));
@@ -93,6 +130,7 @@ async function ntCharger(){
     if(j.error)throw j.error;
     NT_PLAN=p.data||[];NT_JOURNAL=j.data||[];
     try{NT_NL=await nlCharger(nlLecteurSb(sb),NT_CRECHE);}catch(e){NT_NL=null;}
+    await ntChargerMes();
     if(req!==NT_REQ)return;
     ntRender();
   }catch(e){
@@ -147,6 +185,11 @@ function ntRender(){
       +ntBadge(p,st)+'</div>'
       +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
   };
+  const mes=NT_PIECE?[]:ntMesTaches();
+  if(mes.length){
+    const restant=mes.filter(p=>ntStatut(p).code!=='ok').length;
+    html+='<div class="nt-titre">⭐ Mes tâches du jour ('+(restant?restant+' à faire':'tout est noté')+')</div>'+mes.map(ligne).join('');
+  }
   const ordF=Object.keys(NT_FREQ);
   const tri=l=>l.slice().sort((x,y)=>ordF.indexOf(x.frequence)-ordF.indexOf(y.frequence));
   if(NT_PIECES.length){
