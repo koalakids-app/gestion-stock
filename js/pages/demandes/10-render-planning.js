@@ -25,7 +25,8 @@ async function renderPlanning(){
     if(importBtn)importBtn.style.display='none';
     if(refLabel)refLabel.style.display='none';
     if(refSelect){refSelect.style.display='';
-      if(refSelect.options.length<=1){
+      if(refSelect.options.length<=1||refSelect.getAttribute('data-mode')==='referent'){
+        refSelect.setAttribute('data-mode','direction');
         const refs=cacheReferents.filter(r=>r.role==='referent');
         refSelect.innerHTML='<option value="">-- Choisir un/une directeur/trice technique --</option>'+refs.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('');
       }
@@ -67,13 +68,31 @@ async function renderPlanning(){
     }
   }else{
     if(!userId||userId==='dir'){setTimeout(()=>renderPlanning(),500);return;}
-    if(addBtn)addBtn.style.display='';
-    if(importBtn)importBtn.style.display='';
-    if(refSelect)refSelect.style.display='none';
-    if(refLabel){refLabel.style.display='';refLabel.textContent=currentProfile?.name||'Mon planning';}
-    if(topBadge){topBadge.textContent='✏️ Modifiable';topBadge.style.background='var(--koala-light)';topBadge.style.color='var(--koala)';}
+    // Un/une directeur/trice technique peut consulter (lecture seule) le planning des autres
+    // directeurs/trices de l'organisation ; par défaut c'est le sien, modifiable.
+    const autresDir=cacheReferents.filter(r=>r.role==='referent'&&r.id!==userId);
+    if(refSelect){
+      if(autresDir.length){
+        refSelect.style.display='';
+        if(refSelect.getAttribute('data-mode')!=='referent'||refSelect.getAttribute('data-count')!=String(autresDir.length)){
+          refSelect.innerHTML='<option value="'+userId+'">'+(currentProfile?.name||'Mon planning')+' (moi)</option>'+autresDir.map(r=>'<option value="'+r.id+'">'+r.name+'</option>').join('');
+          refSelect.value=userId;
+          refSelect.setAttribute('data-mode','referent');
+          refSelect.setAttribute('data-count',String(autresDir.length));
+        }
+      }else refSelect.style.display='none';
+    }
+    const vuId=(refSelect&&refSelect.style.display!=='none'&&refSelect.value)||userId;
+    const monPlanning=vuId===userId;
+    if(addBtn)addBtn.style.display=monPlanning?'':'none';
+    if(importBtn)importBtn.style.display=monPlanning?'':'none';
+    if(refLabel){refLabel.style.display=(refSelect&&refSelect.style.display!=='none')?'none':'';refLabel.textContent=currentProfile?.name||'Mon planning';}
+    if(topBadge){
+      if(monPlanning){topBadge.textContent='✏️ Modifiable';topBadge.style.background='var(--koala-light)';topBadge.style.color='var(--koala)';}
+      else{topBadge.textContent='👁 Lecture seule';topBadge.style.background='#f0f0f5';topBadge.style.color='#888';}
+    }
     if(gridMine){if(!_syncSilencieuse)gridMine.innerHTML='<div style="padding:1rem;text-align:center;color:#bbb;font-size:12px">Chargement…</div>';
-      const evs=await planningLoad(userId,semaine);gridMine.innerHTML=getPlanningGrid(evs,userId,semaine,true);}
+      const evs=await planningLoad(vuId,semaine);gridMine.innerHTML=getPlanningGrid(evs,vuId,semaine,monPlanning);}
     if(coordBadge){coordBadge.textContent='👁 Lecture seule';coordBadge.style.background='#f0f0f5';coordBadge.style.color='#888';}
     if(coordAdd)coordAdd.style.display='none';
     if(gridOther){
@@ -89,7 +108,7 @@ async function renderPlanning(){
 async function planningRefChange(){
   const ref=cacheReferents.find(r=>r.id===document.getElementById('planning-ref-select')?.value);
   const peSel=document.getElementById('pe-creche-select');
-  if(ref&&ref.creche_id&&peSel){
+  if(isDirection&&ref&&ref.creche_id&&peSel){
     if(peSel.options.length<=1)peSel.innerHTML='<option value="">-- Choisir une crèche --</option>'+cacheCreches.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
     peSel.value=ref.creche_id;
   }
