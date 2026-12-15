@@ -19,7 +19,9 @@ function pmcJourLib(l){
   if(l.frequence==='mensuel'&&m.length===2){const n=+m[0];return 'le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom;}
   return '';
 }
-const pmcFreqJour=l=>{const f=PMC_FREQ[l.frequence]||l.frequence,j=pmcJourLib(l);return j?f+' ('+j+')':f;};
+/* horaire prévu (colonne nettoyage_plan.horaire, 'HH:MM') */
+function pmcHeureLib(l){const m=/^(\d{1,2}):(\d{2})/.exec(String(l.horaire||''));return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):'';}
+const pmcFreqJour=l=>{const f=PMC_FREQ[l.frequence]||l.frequence,j=[pmcJourLib(l),pmcHeureLib(l)?'à '+pmcHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
 const PMC_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 const PMC_CAT={detergent:'Détergent',detergent_desinfectant:'Détergent-désinfectant',desinfectant_alimentaire:'Désinfectant alimentaire',vaisselle:'Vaisselle et biberonnerie',lessive:'Linge et lessive',sols:'Sols',vitres:'Vitres et surfaces',sanitaires:'Sanitaires et détartrage',mains:'Hygiène des mains',autre:'Autre'};
 /* tableaux du plan écrit (clés de pms_json, à garder en phase avec PMS_TABLES de js/pages/documents/07-pms-sanitaire.js) */
@@ -74,7 +76,8 @@ async function pmcCharger(){
     pmcEssai(()=>pmcLire('frigo_temperature_journal','fait_le,moment,temperature,heure,conforme,observation,fait_par,created_at',cle,depuis)),
     pmcEssai(async()=>{
       const q=c=>sb.from('nettoyage_plan').select(c).eq('creche',cle).eq('actif',true).order('type').order('ordre');
-      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour');
+      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour,horaire');
+      if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre');
