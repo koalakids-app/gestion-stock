@@ -6,7 +6,8 @@
    sont copiés ; contrat, horaires, PAI, vaccins et documents restent à saisir dans
    l'autre crèche. Les deux fiches sont liées (enfants.fiche_liee_id) : bandeau
    « Aussi accueilli·e à … » des deux côtés. Cases facultatives : pièces du
-   dossier, carnet de vaccinations (doses + photocopies), photo — copiées par
+   dossier, carnet de vaccinations (doses + photocopies), dossier de familiarisation
+   (documents signés / reçus), photo — copiées par
    l'edge function copier-dossier-enfant (jamais le PAI ni le droit à l'image).
    Le bandeau propose aussi de recopier plus tard. Préfixe enfAc. */
 
@@ -32,27 +33,29 @@ function enfAcCasesHtml(){
   return '<div style="font-weight:700;font-size:12.5px;margin-bottom:6px">Recopier aussi dans la nouvelle fiche</div>'
     + c('enf-ac-c-pieces','Pièces du dossier','livret de famille, justificatif de domicile, assurance… (pas le droit à l’image, à signer dans chaque crèche)')
     + c('enf-ac-c-vaccins','Carnet de vaccinations','doses enregistrées et photocopies du carnet')
+    + c('enf-ac-c-dossier','Dossier de familiarisation','documents signés par les parents et documents notés « reçus » (copie de référence : la preuve de signature reste celle de l’original). Le lien d’envoi aux parents est à renvoyer depuis la nouvelle fiche.')
     + c('enf-ac-c-photo','Photo de l’enfant','')
     + '<div style="font-size:12px;color:var(--muted);margin:2px 0 14px"><i class="ti ti-info-circle"></i> Le PAI n’est jamais copié (à saisir dans le registre de soins de chaque crèche). '
     + 'Ce sont des copies : une mise à jour d’un côté n’est pas reportée de l’autre.</div>';
 }
 function enfAcLireCases(){
   const v = id => !!(document.getElementById(id)||{}).checked;
-  return {pieces:v('enf-ac-c-pieces'), vaccins:v('enf-ac-c-vaccins'), photo:v('enf-ac-c-photo')};
+  return {pieces:v('enf-ac-c-pieces'), vaccins:v('enf-ac-c-vaccins'), dossier:v('enf-ac-c-dossier'), photo:v('enf-ac-c-photo')};
 }
 
 /* Appelle l'edge function ; renvoie une phrase de bilan (ou lève une erreur). */
 async function enfAcCopier(source, cible, opts){
-  if(!opts.pieces && !opts.vaccins && !opts.photo) return '';
-  const{data,error}=await sb.functions.invoke('copier-dossier-enfant',{body:{source:source,cible:cible,pieces:opts.pieces,vaccins:opts.vaccins,photo:opts.photo}});
+  if(!opts.pieces && !opts.vaccins && !opts.photo && !opts.dossier) return '';
+  const{data,error}=await sb.functions.invoke('copier-dossier-enfant',{body:{source:source,cible:cible,pieces:opts.pieces,vaccins:opts.vaccins,photo:opts.photo,dossier:opts.dossier}});
   if(error) throw error;
   if(!data || data.error) throw new Error((data&&(data.detail||data.error))||'copie impossible');
   const n = o => (o&&o.copiees)||0, ko = o => (o&&o.echecs)||0;
   const bits=[];
   if(opts.pieces) bits.push(n(data.pieces)+' pièce(s)');
   if(opts.vaccins) bits.push(n(data.carnet)+' photocopie(s) du carnet et '+n(data.doses)+' dose(s)');
+  if(opts.dossier) bits.push(n(data.reponses)+' document(s) du dossier de familiarisation');
   if(opts.photo) bits.push(n(data.photo)?'la photo':'pas de photo à copier');
-  const echecs = ko(data.pieces)+ko(data.carnet)+ko(data.doses)+ko(data.photo);
+  const echecs = ko(data.pieces)+ko(data.carnet)+ko(data.doses)+ko(data.photo)+ko(data.reponses);
   return 'Copié : '+bits.join(', ')+'.'
     + (echecs?' ⚠ '+echecs+' élément(s) n’ont pas pu être copiés : relancez « Copier le dossier » depuis le bandeau.':'')
     + (data.plafond_atteint?' Limite de fichiers atteinte : relancez pour copier la suite.':'');
@@ -189,7 +192,7 @@ window.enfAcOuvrirCopie = enfAcOuvrirCopie;
 
 async function enfAcLancerCopie(source, cible){
   const opts = enfAcLireCases();
-  if(!opts.pieces && !opts.vaccins && !opts.photo){ showBanner('Cochez au moins une case.','error'); return; }
+  if(!opts.pieces && !opts.vaccins && !opts.photo && !opts.dossier){ showBanner('Cochez au moins une case.','error'); return; }
   const btn = document.getElementById('enf-ac-go');
   if(btn){ btn.disabled = true; btn.textContent = 'Copie en cours…'; }
   try{
