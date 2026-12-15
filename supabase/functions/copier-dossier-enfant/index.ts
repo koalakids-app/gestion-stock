@@ -12,7 +12,14 @@
 //   vaccins  : doses enregistrées (vaccinations) et photocopies du carnet
 //              (vaccins_pj + bucket privé carnets) ;
 //   photo    : photo de l'enfant (piece_key = photo_enfant), seulement si la
-//              cible n'en a pas.
+//              cible n'en a pas ;
+//   dossier  : dossier de familiarisation = documents_reponses de l'enfant au
+//              statut « signe » (documents remplis et signés par les parents,
+//              avec l'empreinte de signature d'origine) ou « remis » (document
+//              noté reçu). Copie de référence : la valeur de preuve reste celle
+//              de l'original (documents_reponses_preuves n'est pas copiée).
+//              Jamais : les brouillons « prepare », les codes OTP, le lien
+//              d'envoi (dossiers_familles, à renvoyer depuis la nouvelle fiche).
 // Jamais copiés : PAI (registre de soins de chaque crèche), contrats, présences.
 //
 // Pourquoi côté serveur : un·e référent·e ne peut pas écrire dans le dossier
@@ -46,6 +53,7 @@ const MAX_FICHIERS = 150;
 const PAQUET = 5;
 const CLE_PHOTO = "photo_enfant";
 const CLE_DROIT_IMAGE = "droit_image";
+const MAX_REPONSES = 300;
 
 type Bilan = { copiees: number; deja: number; ignorees: number; echecs: number };
 const bilan = (): Bilan => ({ copiees: 0, deja: 0, ignorees: 0, echecs: 0 });
@@ -88,8 +96,9 @@ Deno.serve(async (req) => {
   const veutPieces = body?.pieces === true;
   const veutVaccins = body?.vaccins === true;
   const veutPhoto = body?.photo === true;
+  const veutDossier = body?.dossier === true;
   if (!UUID.test(source) || !UUID.test(cible) || source === cible) return json({ error: "fiches_invalides" }, 400);
-  if (!veutPieces && !veutVaccins && !veutPhoto) return json({ error: "rien_a_copier" }, 400);
+  if (!veutPieces && !veutVaccins && !veutPhoto && !veutDossier) return json({ error: "rien_a_copier" }, 400);
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -109,7 +118,7 @@ Deno.serve(async (req) => {
       return json({ error: "creche_non_autorisee" }, 403);
     }
 
-    const pieces = bilan(), carnet = bilan(), doses = bilan(), photo = bilan();
+    const pieces = bilan(), carnet = bilan(), doses = bilan(), photo = bilan(), reponses = bilan();
     let restant = MAX_FICHIERS;
 
     // ---- Pièces du dossier administratif -----------------------------------
@@ -207,8 +216,40 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ---- Dossier de familiarisation : documents signés / reçus --------------
+    if (veutDossier) {
+      const { data: src, error } = await sb.from("documents_reponses")
+        .select("document_id, donnees, rempli_par, rempli_par_nom, statut, created_at, updated_at, org_id, signature_empreinte, signature_ip, signature_user_agent")
+        .eq("enfant_id", source).in("statut", ["signe", "remis"]);
+      if (error) throw error;
+      const { data: dst } = await sb.from("documents_reponses").select("document_id, statut, created_at")
+        .eq("enfant_id", cible).in("statut", ["signe", "remis"]);
+      const cle = (r: { document_id: string | null; statut: string; created_at: string }) =>
+        `${r.document_id}|${r.statut}|${new Date(r.created_at).getTime()}`;
+      const existe = new Set((dst || []).map(cle));
+      // deno-lint-ignore no-explicit-any
+      const lignes: any[] = [];
+      // deno-lint-ignore no-explicit-any
+      for (const r of (src || []) as any[]) {
+        if (existe.has(cle(r))) { reponses.deja++; continue; }
+        if (lignes.length >= MAX_REPONSES) { reponses.ignorees++; continue; }
+        lignes.push({
+          enfant_id: cible, creche_id: c.creche_id, dossier_id: null,
+          document_id: r.document_id, donnees: r.donnees, rempli_par: r.rempli_par, rempli_par_nom: r.rempli_par_nom,
+          statut: r.statut, created_at: r.created_at, updated_at: r.updated_at, org_id: r.org_id,
+          signature_empreinte: r.signature_empreinte, signature_ip: r.signature_ip, signature_user_agent: r.signature_user_agent,
+        });
+      }
+      // Par paquets de 25 : une ligne signée peut peser 60 Ko (tracé de signature).
+      for (let i = 0; i < lignes.length; i += 25) {
+        const lot = lignes.slice(i, i + 25);
+        const { error: eI } = await sb.from("documents_reponses").insert(lot);
+        if (eI) { console.warn("[copier-dossier-enfant] reponses", eI.message); reponses.echecs += lot.length; } else reponses.copiees += lot.length;
+      }
+    }
+
     if (restant <= 0) console.warn("[copier-dossier-enfant] plafond de", MAX_FICHIERS, "fichiers atteint");
-    return json({ ok: true, plafond_atteint: restant <= 0, pieces, photo, carnet, doses });
+    return json({ ok: true, plafond_atteint: restant <= 0 || reponses.ignorees > 0, pieces, photo, carnet, doses, reponses });
   } catch (e) {
     console.error("[copier-dossier-enfant]", e);
     return json({ error: "erreur_interne", detail: String((e as Error)?.message || e) }, 500);
