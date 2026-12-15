@@ -31,6 +31,15 @@ body{font-family:'Nunito',system-ui,sans-serif;background:var(--cream);color:#2B
 .state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
        text-align:center;padding:30px;gap:10px}
 .state i{font-size:60px}
+.state.tk{width:100%;max-width:560px;justify-content:flex-start;overflow-y:auto;padding:12px 0}
+.state.tk i{font-size:40px}
+.tk-liste{width:100%;text-align:left;margin:8px 0}
+.tk-groupe h3{font-size:14px;color:var(--muted);margin:10px 0 4px}
+.tk-ligne{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.tk-ligne small{display:block;font-size:12.5px;color:var(--muted)}
+.tk-ligne.fait{opacity:.55}
+.tk-ligne.fait b{text-decoration:line-through}
+.tk-case{flex:none;width:22px;height:22px;border:2px solid #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#2e9e5b;font-weight:700}
 .state h2{font-size:22px;color:#2B2740}
 .state p{font-size:14.5px;color:var(--muted);max-width:340px}
 .ok i{color:var(--ok)}
