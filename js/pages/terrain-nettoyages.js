@@ -41,8 +41,8 @@ function ntJourLib(p){
   if(p.frequence==='mensuel'&&m.length===2){const n=+m[0];return ' (le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom+')';}
   return '';
 }
-/* horaire prévu (nettoyage_plan.horaire, 'HH:MM') : texte seulement */
-function ntHeureLib(p){const m=/^(\d{1,2}):(\d{2})/.exec(String(p.horaire||''));return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):'';}
+/* pro prévue : horaire du planning des pros (nettoyage_plan.horaire, 'HH:MM-HH:MM' ou 'HH:MM') : texte seulement */
+function ntHeureLib(p){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(String(p.horaire||''));if(!m)return '';const f=(h,mi)=>(+h)+'h'+(mi==='00'?'':mi);return f(m[1],m[2])+(m[3]?'-'+f(m[3],m[4]):'');}
 function ntStatut(p){
   const f=ntFreq(p);
   const faits=NT_JOURNAL.filter(j=>j.plan_id===p.id&&j.fait_le>=ntDebut(f));
@@ -143,7 +143,7 @@ function ntRender(){
     const st=ntStatut(p);
     const prevu=ntProduitPrevu(p);
     return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
-      +'<small>'+esc(NT_FREQ[p.frequence]||'')+ntJourLib(p)+(ntHeureLib(p)?' · à '+ntHeureLib(p):'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
+      +'<small>'+esc(NT_FREQ[p.frequence]||'')+ntJourLib(p)+(ntHeureLib(p)?' · pro du '+ntHeureLib(p):'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
       +ntBadge(p,st)+'</div>'
       +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
   };
