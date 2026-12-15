@@ -164,7 +164,8 @@ function ntNlHtml(){
     const bd=e.du?'<span class="nt-b todo">'+(e.urgent?'À nettoyer après usage':'À nettoyer')+'</span>':'<span class="nt-b ok">✓ Propre</span>';
     return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc((NL_ICONES[e.prop.cat]||'🧸')+' '+e.prop.nom)+'</b>'
       +'<small>'+esc(e.prop.cat||'')+' · '+esc(rg)+' · '+e.n+' / '+e.seuil+' usage'+(e.seuil>1?'s':'')+(e.dernier?' · nettoyé le '+nlDateFr(e.dernier.fait_le):'')+'</small>'+bd+'</div>'
-      +'<button class="btn btn-p" onclick="ntOuvrirFait(null,\''+e.prop.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
+      +'<button class="btn btn-g" title="Détails (produit, date, observation)" onclick="ntOuvrirFait(null,\''+e.prop.id+'\')"><i class="ti ti-dots"></i></button>'
+      +'<button class="btn btn-p" onclick="ntNoterDirect(null,\''+e.prop.id+'\')"><i class="ti ti-check"></i> Fait</button></div>';
   }).join('');
   return h;
 }
@@ -184,7 +185,8 @@ function ntRender(){
     return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
       +'<small>'+esc(NT_FREQ[p.frequence]||'')+ntJourLib(p)+(ntHeureLib(p)?' · pro du '+ntHeureLib(p):'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
       +ntBadge(p,st)+'</div>'
-      +'<button class="btn btn-p" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-check"></i> Noter</button></div>';
+      +'<button class="btn btn-g" title="Détails (produit, date, observation)" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-dots"></i></button>'
+      +'<button class="btn btn-p" onclick="ntNoterDirect(\''+p.id+'\')"><i class="ti ti-check"></i> Fait</button></div>';
   };
   const mes=NT_PIECE?[]:ntMesTaches();
   if(mes.length){
@@ -297,6 +299,41 @@ function ntProduitChoisi(){
   else{i.value=s;i.style.display='none';}
 }
 function ntFermerFait(){document.getElementById('ovNettFait').classList.remove('on');}
+
+/* « ✓ Fait » : enregistre tout de suite (aujourd'hui, nom du compte, produit prévu), sans ouvrir la fiche.
+   Les détails (autre produit, date, observation) restent accessibles par le bouton « ⋯ » (ntOuvrirFait). */
+async function ntNoterDirect(id,propId){
+  if(NT_ENVOI)return;
+  const par=(PROF.name||'').trim();
+  if(!par){ntOuvrirFait(id,propId);return;}   /* pas de nom sur le compte : la fiche demande « qui » */
+  const date=ntJour();
+  const p=propId?null:NT_PLAN.find(x=>x.id===id);
+  if(!p&&!propId)return;
+  if(p){
+    const deja=ntStatut(p).code==='ok'&&date>=ntDebut(ntFreq(p));
+    if(deja&&!confirm('Déjà noté '+NT_PERIODE[ntFreq(p)]+'. Ajouter un nouveau nettoyage ?'))return;
+  }
+  NT_ENVOI=true;
+  try{
+    let res;
+    if(propId){
+      const e=nlEtat(NT_NL,propId);if(!e)return;
+      res=await sb.from('nettoyage_journal').insert(nlLigneJournal(NT_CRECHE,e.prop,{date,par,produit:'',observation:''})).select();
+    }else{
+      res=await sb.from('nettoyage_journal').insert({
+        plan_id:p.id,creche:p.creche,type:p.type,libelle:p.libelle,frequence:p.frequence,
+        fait_le:date,fait_par:par,produit:ntProduitPrevu(p)||null,observation:null,
+        ...(p.piece_id?{piece_id:p.piece_id}:{})
+      }).select();
+    }
+    if(res.error||!res.data||!res.data.length)throw res.error||new Error('refusé');
+    toast('✓ Fait, enregistré.');
+    await ntCharger();
+  }catch(err){
+    console.error('[ntNoterDirect]',err);
+    toast('Enregistrement impossible : '+((err&&err.message)||'droits insuffisants'),true);
+  }finally{NT_ENVOI=false;}
+}
 
 async function ntValiderFait(){
   const p=NT_FAIT_PROP?null:NT_PLAN.find(x=>x.id===NT_FAIT_ID);if((!p&&!NT_FAIT_PROP)||NT_ENVOI)return;
