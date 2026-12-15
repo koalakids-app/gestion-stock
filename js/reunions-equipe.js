@@ -25,7 +25,7 @@ function reqEstMaCreche(r){
 }
 function reqPeutModifier(r){
   if(!r)return true; // création
-  if(r.statut==='valide')return isDirection; // seule la direction peut toucher un CR validé (le rouvrir)
+  // Un CR validé reste corrigeable par la crèche (trace « corrigé le »), la direction seule le rouvre.
   return isDirection||reqEstMaCreche(r);
 }
 function reqCrecheName(id){if(!id)return null;const c=(cacheCreches||[]).find(x=>String(x.id)===String(id));return c?c.name:null;}
@@ -138,7 +138,7 @@ function reqCardHtml(r){
       +(extrait?'<div class="dbody">'+escHtml(extrait)+((r.contenu||'').length>180?'…':'')+'</div>':'')
       +'<div class="dfoot">'
         +(r.participants?'<span class="meta-txt">Présents : '+escHtml(r.participants)+'</span>':'')
-        +(clos&&r.valide_le?'<span class="meta-txt">validé le '+reqFmtDate(r.valide_le.slice(0,10))+(reqReferentName(r.valide_par)?' par '+escHtml(reqReferentName(r.valide_par)):'')+'</span>':'')
+        +(clos&&r.valide_le?'<span class="meta-txt">validé le '+reqFmtDate(r.valide_le.slice(0,10))+(reqReferentName(r.valide_par)?' par '+escHtml(reqReferentName(r.valide_par)):'')+(r.corrige_le?' · corrigé le '+reqFmtDate(r.corrige_le.slice(0,10)):'')+'</span>':'')
       +'</div>'
     +'</div>'
     +'<div class="dactions">'
@@ -164,7 +164,8 @@ async function reqSupprimer(id){
 function reqOpenModal(id){
   reqEditId=id||null;
   const r=id?reqCache.find(x=>String(x.id)===String(id)):null;
-  const verrouille=r&&r.statut==='valide'&&!isDirection;
+  const verrouille=r&&!reqPeutModifier(r);
+  const correction=!!(r&&r.statut==='valide');
 
   document.getElementById('modal-req-title').textContent=r?('Compte rendu du '+reqFmtDate(r.date_reunion)):'Nouveau compte rendu';
   document.getElementById('req-f-locked-warn').style.display=verrouille?'':'none';
@@ -186,8 +187,11 @@ function reqOpenModal(id){
   // Formulaire verrouillé : lecture seule tant qu'on n'est pas direction.
   ['req-f-date','req-f-heure','req-f-type','req-f-type-autre','req-f-creche','req-f-participants','req-f-excuses','req-f-contenu','req-f-decisions','req-f-prochaine','req-f-prochaine-heure']
     .forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=verrouille;});
-  document.getElementById('req-f-save-brouillon').style.display=verrouille?'none':'';
-  document.getElementById('req-f-save-valide').style.display=verrouille?'none':'';
+  document.getElementById('req-f-save-brouillon').style.display=(verrouille||correction)?'none':'';
+  const btnV=document.getElementById('req-f-save-valide');
+  btnV.style.display=verrouille?'none':'';
+  btnV.innerHTML=correction?'<i class="ti ti-check"></i> Enregistrer la correction':'<i class="ti ti-lock"></i> Valider et archiver';
+  document.getElementById('req-f-correction-info').style.display=correction&&!verrouille?'':'none';
 
   reqPhotos=[];
   reqRenderPhotos();
@@ -238,7 +242,11 @@ async function reqSave(statutCible){
     statut:statutCible
   };
   if(!ancien)row.auteur_id=currentProfile?.id||null;
-  if(statutCible==='valide'){
+  const correction=!!(ancien&&ancien.statut==='valide');
+  if(correction){
+    // Correction d'un CR déjà validé : on garde la validation d'origine.
+    row.corrige_par=currentProfile?.id||null;
+  }else if(statutCible==='valide'){
     row.valide_le=new Date().toISOString();
     row.valide_par=currentProfile?.id||null;
   }
@@ -250,7 +258,8 @@ async function reqSave(statutCible){
       const{error}=await sb.from('reunions_equipe').update(row).eq('id',reqEditId);
       if(error)throw error;
       Object.assign(ancien,row);
-      showBanner(statutCible==='valide'?'Compte rendu validé et archivé ✅':'Brouillon enregistré ✅');
+      if(correction)ancien.corrige_le=new Date().toISOString();
+      showBanner(correction?'Correction enregistrée ✅':statutCible==='valide'?'Compte rendu validé et archivé ✅':'Brouillon enregistré ✅');
     }else{
       const{data,error}=await sb.from('reunions_equipe').insert(row).select().single();
       if(error)throw error;
@@ -417,7 +426,7 @@ function reqCRHtml(r){
   const creche=reqCrecheName(r.creche_id);
 
   let etat;
-  if(r.statut==='valide')etat='Validé le '+reqFmtDate((r.valide_le||'').slice(0,10))+(reqReferentName(r.valide_par)?' par '+escHtml(reqReferentName(r.valide_par)):'')+'.';
+  if(r.statut==='valide')etat='Validé le '+reqFmtDate((r.valide_le||'').slice(0,10))+(reqReferentName(r.valide_par)?' par '+escHtml(reqReferentName(r.valide_par)):'')+(r.corrige_le?' — corrigé le '+reqFmtDate((r.corrige_le||'').slice(0,10))+(reqReferentName(r.corrige_par)?' par '+escHtml(reqReferentName(r.corrige_par)):''):'')+'.';
   else if(r.reouvert_le)etat='Brouillon — rouvert le '+reqFmtDate((r.reouvert_le||'').slice(0,10))+(reqReferentName(r.reouvert_par)?' par '+escHtml(reqReferentName(r.reouvert_par)):'')+(r.valide_le?' (validé une première fois le '+reqFmtDate((r.valide_le||'').slice(0,10))+')':'')+'.';
   else etat='Brouillon — non validé.';
 

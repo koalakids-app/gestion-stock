@@ -911,7 +911,7 @@ reunionsequipe: `
   <li>À la validation, le coordinateur (et lui seul) reçoit une notification « Nouveau compte rendu de réunion ». Les brouillons ne notifient personne.</li>
 </ul>
 <div style="font-weight:700;font-size:14px;margin-bottom:10px">🔒 Brouillon, validé, réouverture</div>
-<div style="font-size:13px;color:#555;line-height:1.7;margin-bottom:18px">Un compte rendu validé n'est plus modifiable ni supprimable par le directeur/trice technique. Seule la <strong>direction</strong> peut le rouvrir ; la réouverture est tracée (date et personne), sans effacer la trace de la validation d'origine.</div>
+<div style="font-size:13px;color:#555;line-height:1.7;margin-bottom:18px">Un compte rendu validé reste <strong>corrigeable</strong> par le directeur/trice technique de la crèche (bouton « Enregistrer la correction ») : il reste validé et affiche « corrigé le … ». Il n'est pas supprimable. Seule la <strong>direction</strong> peut le rouvrir en brouillon ; la réouverture est tracée (date et personne), sans effacer la trace de la validation d'origine.</div>
 <div style="font-weight:700;font-size:14px;margin-bottom:10px">👀 Qui voit quoi</div>
 <ul style="font-size:13px;line-height:1.9;margin:0 0 18px 18px;padding:0">
   <li><strong>Réunion d'équipe</strong> (hebdomadaire) et <strong>Autre</strong> : visibles uniquement par l'équipe de la crèche concernée (son directeur/trice technique) et par la direction.</li>
