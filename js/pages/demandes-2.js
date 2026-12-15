@@ -654,6 +654,7 @@ planning: `
   <div style="display:flex;align-items:center;gap:10px;font-size:13px"><div style="width:14px;height:14px;background:#7C3AED;border-radius:3px;flex-shrink:0"></div> Réunion</div>
 </div>
 <div style="font-weight:700;font-size:14px;margin:22px 0 10px">👥 Planning équipe</div>
+<div style="font-size:13px;color:#555;line-height:1.7;margin-bottom:10px">Les directeurs/trices techniques peuvent <strong>consulter le planning des autres directeurs/trices</strong> (liste en haut de l’onglet, lecture seule) ; seul le leur est modifiable.</div>
 <div style="font-size:13px;color:#555;line-height:1.7;margin-bottom:10px">Sous le planning individuel, le <strong>planning équipe</strong> regroupe toutes les salariées d’une crèche : une ligne par créneau horaire, une colonne par jour, une couleur par professionnelle.</div>
 <ul style="font-size:13px;line-height:1.9;margin:0 0 18px 18px;padding:0">
   <li>Il se remplit par l’<strong>import PDF</strong> (le même que les présences enfants, dans l’onglet Présences) ou par import d’un fichier Excel. Le même bouton lit aussi le PDF <strong>« Planning de l’équipe »</strong> (une page par semaine, une ligne par personne) : horaires lus dans le texte, Repos / Cours / Fermé = pas de ligne. Ce format n’indique que la <strong>durée</strong> des pauses : leur heure est estimée (vers le milieu de la journée, entre 11h30 et 13h30) et signalée dans l’aperçu. Chaque case reste modifiable à la main d’un clic.</li>

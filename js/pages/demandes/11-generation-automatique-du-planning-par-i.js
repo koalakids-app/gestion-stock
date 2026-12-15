@@ -595,8 +595,9 @@ async function printPlanningMine(){
     personName=personId?cacheReferents.find(r=>r.id===personId)?.name:'';
     if(!personId){alert('Choisissez d\'abord un/une directeur/trice technique dans la liste avant d\'imprimer.');return;}
   }else{
-    personId=currentProfile?.id||currentUser?.id;
-    personName=currentProfile?.name||'';
+    const sel=document.getElementById('planning-ref-select');
+    personId=(sel&&sel.style.display!=='none'&&sel.value)||currentProfile?.id||currentUser?.id;
+    personName=cacheReferents.find(r=>r.id===personId)?.name||currentProfile?.name||'';
   }
   const evs=await planningLoad(personId,semaine);
   const subtitle=(personName||'Planning')+' — semaine du '+fmt(days5[0])+' au '+fmt(days5[4]);
