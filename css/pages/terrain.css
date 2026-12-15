@@ -71,7 +71,7 @@ select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .nt-resume{border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px;margin-bottom:10px}
 .nt-resume.ok{background:#E6F6EC;color:#1E7B3E}
 .nt-resume.todo{background:#FFF1DC;color:#B4530F}
-.nt-titre{font-family:'Baloo 2',cursive;color:var(--violet);font-size:15px;margin:14px 0 6px}
+.nt-titre{font-family:'Baloo 2',cursive;color:var(--violet);font-size:20px;line-height:1.2;margin:18px 0 8px}
 .nt-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .nt-nom{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .nt-nom small,.nt-hist small{display:block;color:var(--muted);font-size:12px}
