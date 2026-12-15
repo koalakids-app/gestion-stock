@@ -187,8 +187,8 @@ function ntRender(){
   };
   const mes=NT_PIECE?[]:ntMesTaches();
   if(mes.length){
-    const restant=mes.filter(p=>ntStatut(p).code!=='ok').length;
-    html+='<div class="nt-titre">⭐ Mes tâches du jour ('+(restant?restant+' à faire':'tout est noté')+')</div>'+mes.map(ligne).join('');
+    const reste=mes.filter(p=>ntStatut(p).code!=='ok');
+    html+='<div class="nt-titre">⭐ Mes tâches du jour ('+(reste.length?reste.length+' à faire':'tout est noté, bravo !')+')</div>'+reste.map(ligne).join('');
   }
   const ordF=Object.keys(NT_FREQ);
   const tri=l=>l.slice().sort((x,y)=>ordF.indexOf(x.frequence)-ordF.indexOf(y.frequence));
