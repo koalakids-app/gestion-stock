@@ -154,9 +154,10 @@ async function chargerTaches(code){
 }
 /* Tableau de bord des tâches du jour : lecture seule, reste affiché jusqu'à « Fermer » (ou 60 s). */
 function afficherTaches(row,heure,taches){
-  const aFaire=taches.filter(t=>!t.fait).length;
+  const reste=taches.filter(t=>!t.fait);
+  const aFaire=reste.length;
   const groupes={};
-  taches.forEach(t=>{const k=t.piece||'Autres';(groupes[k]=groupes[k]||[]).push(t);});
+  reste.forEach(t=>{const k=t.piece||'Autres';(groupes[k]=groupes[k]||[]).push(t);});
   const html=Object.keys(groupes).map(k=>`<div class="tk-groupe"><h3>${esc(k)}</h3>`+groupes[k].map(t=>`
       <div class="tk-ligne${t.fait?' fait':''}"><span class="tk-case">${t.fait?'✓':''}</span>
         <div><b>${esc(t.libelle)}</b>${t.methode?`<small>${esc(t.methode)}</small>`:''}${t.produit?`<small>🧴 ${esc(t.produit)}</small>`:''}</div></div>`).join('')+`</div>`).join('');
@@ -165,7 +166,7 @@ function afficherTaches(row,heure,taches){
       <i>✓</i>
       <h2>Arrivée enregistrée — ${esc(row.label||'')}</h2>
       <p>${esc(heure)} · ${aFaire?`${aFaire} nettoyage${aFaire>1?'s':''} à faire aujourd’hui`:'Tous les nettoyages du jour sont notés'}</p>
-      <div class="tk-liste">${html}</div>
+      ${html?`<div class="tk-liste">${html}</div>`:''}
       <button class="picto-reset" onclick="resetPictos()">Fermer</button>
     </div>`);
   clearTimeout(resetTimer);
