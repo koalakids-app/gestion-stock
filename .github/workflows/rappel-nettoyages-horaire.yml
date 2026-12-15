@@ -1,9 +1,8 @@
 name: Rappel des nettoyages à la pro désignée par son horaire du planning
 
 on:
-  schedule:
-    # Deux passages en semaine (6 h et 7 h UTC) : la fonction n'envoie qu'à 8 h, heure de Paris.
-    - cron: '5 6,7 * * 1-5'
+  # Plus de passage automatique : les tâches du jour s'affichent au pointage d'arrivée
+  # (tablette.html, sql/pointage_taches_jour.sql). Lancement manuel seulement.
   workflow_dispatch:
     inputs:
       dry_run:

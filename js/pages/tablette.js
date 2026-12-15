@@ -130,6 +130,12 @@ async function submitPictoCode(){
   }
   const verbe=row.action==='arrivee'?'Arrivée enregistrée':'Départ enregistré';
   const heure=row.horodatage?new Date(row.horodatage).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+  /* Arrivée du personnel : tableau de bord des nettoyages du jour désignés par son horaire du planning
+     (sql/pointage_taches_jour.sql). Sans la fonction ou sans tâche, la confirmation habituelle s'affiche. */
+  if(row.action==='arrivee'&&(row.type==='employe'||row.type==='salarie')){
+    const taches=await chargerTaches(pictoCode.slice());
+    if(taches.length){afficherTaches(row,heure,taches);return;}
+  }
   showState(`
     <div class="state ok">
       <i>✓</i>
@@ -138,6 +144,32 @@ async function submitPictoCode(){
     </div>`);
   clearTimeout(resetTimer);
   resetTimer=setTimeout(resetPictos,6000);
+}
+
+async function chargerTaches(code){
+  try{
+    const{data,error}=await sb.rpc('kk_kiosk_taches_jour',{p_token:TOKEN,p_code:code,p_appareil:APPAREIL});
+    return error||!Array.isArray(data)?[]:data;
+  }catch(e){return [];}
+}
+/* Tableau de bord des tâches du jour : lecture seule, reste affiché jusqu'à « Fermer » (ou 60 s). */
+function afficherTaches(row,heure,taches){
+  const aFaire=taches.filter(t=>!t.fait).length;
+  const groupes={};
+  taches.forEach(t=>{const k=t.piece||'Autres';(groupes[k]=groupes[k]||[]).push(t);});
+  const html=Object.keys(groupes).map(k=>`<div class="tk-groupe"><h3>${esc(k)}</h3>`+groupes[k].map(t=>`
+      <div class="tk-ligne${t.fait?' fait':''}"><span class="tk-case">${t.fait?'✓':''}</span>
+        <div><b>${esc(t.libelle)}</b>${t.methode?`<small>${esc(t.methode)}</small>`:''}${t.produit?`<small>🧴 ${esc(t.produit)}</small>`:''}</div></div>`).join('')+`</div>`).join('');
+  showState(`
+    <div class="state ok tk">
+      <i>✓</i>
+      <h2>Arrivée enregistrée — ${esc(row.label||'')}</h2>
+      <p>${esc(heure)} · ${aFaire?`${aFaire} nettoyage${aFaire>1?'s':''} à faire aujourd’hui`:'Tous les nettoyages du jour sont notés'}</p>
+      <div class="tk-liste">${html}</div>
+      <button class="picto-reset" onclick="resetPictos()">Fermer</button>
+    </div>`);
+  clearTimeout(resetTimer);
+  resetTimer=setTimeout(resetPictos,60000);
 }
 
 function handlePictoError(err){
