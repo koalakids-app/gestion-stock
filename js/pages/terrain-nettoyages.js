@@ -186,7 +186,9 @@ function ntRender(){
       +'<small>'+esc(NT_FREQ[p.frequence]||'')+ntJourLib(p)+(ntHeureLib(p)?' · pro du '+ntHeureLib(p):'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
       +ntBadge(p,st)+'</div>'
       +'<button class="btn btn-g" title="Détails (produit, date, observation)" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-dots"></i></button>'
-      +'<button class="btn btn-p" onclick="ntNoterDirect(\''+p.id+'\')"><i class="ti ti-check"></i> Fait</button></div>';
+      +(st.code==='ok'
+        ?'<button class="btn" style="background:#E6F6EC;color:#1E7B3E;border:1px solid #1E7B3E" title="Déjà fait : toucher pour en noter un autre" onclick="ntNoterDirect(\''+p.id+'\')"><i class="ti ti-circle-check"></i> Fait</button></div>'
+        :'<button class="btn btn-p" onclick="ntNoterDirect(\''+p.id+'\')"><i class="ti ti-circle"></i> '+(st.code==='afaire'?'À faire':'Fait')+'</button></div>');
   };
   const mes=NT_PIECE?[]:ntMesTaches();
   if(mes.length){
