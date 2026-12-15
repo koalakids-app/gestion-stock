@@ -205,7 +205,9 @@ function pmsJourLib(l){
   if(l.frequence==='mensuel'&&m.length===2){const n=+m[0];return 'le '+(n===5?'dernier':n===1?'1er':n+'e')+' '+nom;}
   return '';
 }
-const pmsFreqJour=l=>{const f=PMS_NETT_FREQ[l.frequence]||l.frequence,j=pmsJourLib(l);return j?f+' ('+j+')':f;};
+/* horaire prévu (colonne nettoyage_plan.horaire, 'HH:MM', choisi parmi les horaires du planning des pros) */
+function pmsHeureLib(l){const m=/^(\d{1,2}):(\d{2})/.exec(String(l.horaire||''));return m?(+m[1])+'h'+(m[2]==='00'?'':m[2]):'';}
+const pmsFreqJour=l=>{const f=PMS_NETT_FREQ[l.frequence]||l.frequence,j=[pmsJourLib(l),pmsHeureLib(l)?'à '+pmsHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
 const PMS_NETT_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 function pmsNettCle(cr){return cr?shortCrecheName(cr.name):'';}
 /* Nomenclature commune des produits d'entretien (Stock › Produits d'entretien) : null = indisponible */
@@ -227,13 +229,14 @@ async function pmsChargerNett(cr){
   try{
     const base='id,type,libelle,frequence,methode,ordre';
     const [p00,j,pc,im]=await Promise.all([
-      planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id,jour'),
+      planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id,jour,horaire'),
       sb.from('nettoyage_journal').select('plan_id,type,libelle,fait_le,fait_par,produit,observation,created_at').eq('creche',cle).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
       sb.from('nettoyage_pieces').select('id,nom,icone,ordre,zone').eq('creche',cle).eq('actif',true).order('ordre').order('nom'),
       sb.from('nettoyage_plans_images').select('image_path').eq('creche',cle).limit(1)
     ]);
     /* colonne jour (sql/nettoyage_jour.sql) absente : on relit sans */
     let p0=p00;
+    if(p0.error)p0=await planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id,jour');
     if(p0.error)p0=await planReq(base+(PMS_PRODUITS?',produit_id':'')+',piece_id');
     let p=p0;
     /* colonnes produit_id / piece_id pas encore ajoutées (sql/produits_entretien.sql, sql/nettoyage_pieces.sql) : on relit sans */

@@ -23,6 +23,43 @@ function nettJourLib(p) {
   if (p.frequence === 'mensuel' && m.length === 2) { const n = +m[0]; return 'le ' + (n === 5 ? 'dernier' : n === 1 ? '1er' : n + 'e') + ' ' + nom; }
   return '';
 }
+// Horaire prévu (nettoyage_plan.horaire, 'HH:MM') affiché « 7h30 » — texte seulement.
+function nettHeureLib(p) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String((p && p.horaire) || ''));
+  return m ? (+m[1]) + 'h' + (m[2] === '00' ? '' : m[2]) : '';
+}
+// Horaires proposés = heures d'arrivée, de départ et de pause du planning des pros de la crèche
+// (planning_equipe, 10 dernières semaines) ; repli sur une grille de 7h à 18h30 si le planning est vide.
+async function nettHorairesPlanning(creche) {
+  const mins = new Set();
+  try {
+    const id = Object.keys(typeof SK_CRECHE_NAMES !== 'undefined' ? SK_CRECHE_NAMES : {}).find(k => SK_CRECHE_NAMES[k] === creche);
+    if (id) {
+      const depuis = nettJour(new Date(Date.now() - 70 * 864e5));
+      const rows = await sbGet('planning_equipe', `select=creneau_label,hdebut,hfin&creche_id=eq.${id}&semaine=gte.${depuis}&limit=2000`);
+      (rows || []).forEach(r => {
+        const t = [...String(r.creneau_label || '').toUpperCase().replace(/\s+/g, '').matchAll(/(\d{1,2})H(\d{2})?/g)].map(m => (+m[1]) * 60 + (+(m[2] || 0)));
+        t.forEach(x => mins.add(x));
+        [r.hdebut, r.hfin].forEach(h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); if (m) mins.add((+m[1]) * 60 + (+m[2])); });
+      });
+    }
+  } catch (e) { /* planning illisible : grille par défaut */ }
+  const liste = [...mins].filter(x => x >= 360 && x <= 1230);
+  if (liste.length < 2) { liste.length = 0; for (let x = 420; x <= 1110; x += 30) liste.push(x); }
+  return liste.sort((a, b) => a - b).map(x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'));
+}
+async function nettRemplirHoraires(courant) {
+  const sel = document.getElementById('np-horaire');
+  if (!sel) return;
+  const cur = String(courant || '').slice(0, 5);
+  sel.innerHTML = '<option value="">— Au choix —</option>' + (cur ? `<option value="${cur}">${nettHeureLib({ horaire: cur })}</option>` : '');
+  sel.value = cur;
+  const liste = await nettHorairesPlanning(nettCreche());
+  if (cur && !liste.includes(cur)) liste.push(cur);
+  liste.sort();
+  sel.innerHTML = '<option value="">— Au choix —</option>' + liste.map(h => `<option value="${h}">${nettHeureLib({ horaire: h })}</option>`).join('');
+  sel.value = cur;
+}
 function nettJourChange() {
   const f = document.getElementById('np-freq').value;
   document.getElementById('np-jour-groupe').style.display = (f === 'hebdomadaire' || f === 'mensuel') ? '' : 'none';
@@ -164,7 +201,7 @@ function nettLigneHtml(p) {
     : '';
   return `<div class="nett-ligne">
     <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}${nettProduitPrevu(p) ? `<div class="nett-methode">🧴 Produit : <b>${nettEsc(nettProduitPrevu(p))}</b></div>` : ''}</div>
-    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}</span>
+    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}${nettHeureLib(p) ? ' · à ' + nettHeureLib(p) : ''}</span>
     ${typeof nlpRenforce === 'function' && nlpRenforce(p) ? `<span class="badge badge-red" title="Épidémie en cours : fréquence renforcée d’un cran">🦠 renforcé : ${NETT_FREQ[nettFreq(p)]}</span>` : ''}
     ${nettBadgeStatut(p, s)}
     <div class="nett-actions">
@@ -383,6 +420,7 @@ function nettOuvrirPlan(id, pieceId) {
   document.getElementById('np-jour').value = jm[jm.length - 1] in NETT_JOURS ? jm[jm.length - 1] : '';
   document.getElementById('np-semaine').value = jm.length === 2 ? jm[0] : '1';
   nettJourChange();
+  nettRemplirHoraires(p && p.horaire);
   const sel = document.getElementById('np-produit');
   const liste = typeof PDT_LISTE !== 'undefined' ? PDT_LISTE : [];
   sel.innerHTML = '<option value="">— Aucun —</option>' + liste.map(x => `<option value="${x.id}">${nettEsc(x.nom)}</option>`).join('');
@@ -414,6 +452,8 @@ async function nettEnregistrerPlan() {
   if (NETT_PLAN.length && 'jour' in NETT_PLAN[0]) {
     ligne.jour = jr && f === 'hebdomadaire' ? jr : (jr && f === 'mensuel' ? document.getElementById('np-semaine').value + ':' + jr : null);
   }
+  // Colonne horaire seulement si elle existe (sql/nettoyage_horaire.sql)
+  if (NETT_PLAN.length && 'horaire' in NETT_PLAN[0]) ligne.horaire = document.getElementById('np-horaire').value || null;
   // Colonne produit_id seulement si la nomenclature existe (script sql/produits_entretien.sql appliqué)
   if (typeof PDT_LISTE !== 'undefined' && PDT_LISTE.length) ligne.produit_id = document.getElementById('np-produit').value || null;
   if (typeof NP_OK !== 'undefined' && NP_OK) ligne.piece_id = document.getElementById('np-piece').value || null;
