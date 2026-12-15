@@ -395,7 +395,9 @@ function enfRenderIdentite(){
     + row('Code image (kiosque)', kkPictosLigne(e.code_pictos))
     + '<div style="display:flex;gap:6px;justify-content:flex-end;margin:-4px 0 10px;flex-wrap:wrap">'+kkPictosActions(e.id,e.creche_id,e.code_pictos)+'</div>'
     + enfArchivageBox(e)
+    + '<div id="enf-ac-zone"></div>'
     + '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn-primary" onclick="editEnfant(\''+e.id+'\')"><i class="ti ti-edit"></i> Modifier la fiche</button></div>';
+  if(typeof enfAcCharger==='function') enfAcCharger(e);   // 06-autre-creche.js : fiche dans une autre crèche
 }
 
 /* ===================== ARCHIVAGE (suite) : badge de statut + bloc d'action
