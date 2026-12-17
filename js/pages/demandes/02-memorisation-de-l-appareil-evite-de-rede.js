@@ -352,6 +352,7 @@ function empMaybeOpenFromUrl(){
     const empId=q.get('employe');
     // Notification « questionnaire rempli » du recrutement (edge function dossier-candidat).
     if(q.get('section')==='recrutement'){history.replaceState(null,'',location.pathname);showMain('remplacantes');rmpShowView('recrutement',document.getElementById('rmp-tab-recrutement'));return;}
+    if(q.get('section')==='famsuivi'){history.replaceState(null,'',location.pathname);showMain('famsuivi');return;}
     if(q.get('section')==='employes'&&!empId){history.replaceState(null,'',location.pathname);showMain('employes');return;}
     if(!empId)return;
     history.replaceState(null,'',location.pathname);
