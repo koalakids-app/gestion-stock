@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Maquette — Quiz et formations (administration)</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+:root{--violet:#4A3F9F;--violet-d:#3B3280;--orange:#E8621A;--orange-l:#FFF1E3;--violet-l:#EEECFA;--bg:#FDF8F2;--muted:#6F6A8C;--line:#EBE5F3;--green:#23895A;--green-l:#E6F5EE;--red:#C23B33;--red-l:#FDECEA;--ink:#2B2740;--amber:#B25E00;--amber-l:#FFF3DC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #9B8FEA;outline-offset:2px}
+.proto{background:var(--ink);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:7px 10px}
+.change{background:#fff;border-bottom:1px solid var(--line);font-size:13px}
+.change summary{padding:9px 16px;cursor:pointer;font-weight:700;color:var(--violet)}
+.change ul{padding:0 16px 12px 36px;color:var(--muted);line-height:1.6;max-width:900px}
+.change li b{color:var(--ink)}
+
+/* --- cadre --- */
+.app{display:grid;grid-template-columns:236px 1fr;align-items:start}
+.side{background:#fff;border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:0;min-height:100vh;display:flex;flex-direction:column;gap:3px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;font-family:'Baloo 2',cursive;font-weight:700;color:var(--violet);font-size:17px;line-height:1.1}
+.brand i{background:var(--violet);color:#fff;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.cta{background:var(--orange);color:#fff;border:0;border-radius:12px;padding:11px 12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 4px 12px}
+.cta:hover{background:#cf5413}
+.nav-t{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:12px 10px 4px}
+.nav button{width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:11px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--muted)}
+.nav button i{font-size:20px}
+.nav button:hover{background:#F6F3FB}
+.nav button.on{background:var(--violet-l);color:var(--violet)}
+.nav .n{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:20px;padding:1px 7px}
+.nav .n.o{background:var(--amber-l);color:var(--amber)}
+.nav .inch{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);background:#F1EFF7;border-radius:6px;padding:1px 6px}
+.main{padding:22px 28px 110px;min-width:0;max-width:1220px}
+.vue{display:none}.vue.on{display:block}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{font-family:'Baloo 2',cursive;font-size:26px;color:var(--violet);line-height:1.15}
+.head p{color:var(--muted);margin-top:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* --- composants --- */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h2{font-family:'Baloo 2',cursive;font-size:17px;color:var(--violet);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 13px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.btn:hover{border-color:var(--violet);color:var(--violet)}
+.btn.p{background:var(--violet);border-color:var(--violet);color:#fff}.btn.p:hover{background:var(--violet-d);color:#fff}
+.btn.o{background:var(--orange);border-color:var(--orange);color:#fff}.btn.o:hover{background:#cf5413;color:#fff}
+.btn.s{padding:6px 10px;font-size:12.5px}
+.btn.ic{padding:7px 9px}
+.btn.danger{color:var(--red)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.badge{font-size:11.5px;font-weight:800;border-radius:20px;padding:2px 9px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.b-g{background:var(--green-l);color:var(--green)}.b-a{background:var(--amber-l);color:var(--amber)}.b-r{background:var(--red-l);color:var(--red)}.b-v{background:var(--violet-l);color:var(--violet)}.b-n{background:#F1EFF7;color:var(--muted)}
+.seg{display:inline-flex;background:#F1EFF7;border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:7px 16px;border-radius:9px;font-weight:800;color:var(--muted);display:flex;gap:6px;align-items:center}
+.seg button.on{background:#fff;color:var(--violet);box-shadow:0 1px 4px rgba(43,39,64,.14)}
+.inp{font:inherit;padding:8px 11px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);min-width:0}
+.search{position:relative;flex:1;min-width:180px}.search i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}.search .inp{width:100%;padding-left:34px}
+.bar{height:7px;background:#F1EFF7;border-radius:5px;overflow:hidden;min-width:60px}.bar>i{display:block;height:100%;border-radius:5px;background:var(--green)}
+.bar.o>i{background:var(--orange)}.bar.v>i{background:var(--violet)}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.sw{position:relative;width:38px;height:22px;border-radius:20px;background:#D5D1E3;border:0;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw.on{background:var(--green)}.sw.on::after{transform:translateX(16px)}
+
+/* --- accueil --- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{display:flex;gap:12px;align-items:center;text-align:left;width:100%}
+button.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+button.kpi:hover{border-color:var(--violet)}
+.kpi .ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.kpi b{font-family:'Baloo 2',cursive;font-size:28px;line-height:1;display:block;color:var(--ink)}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.todo{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.todo:last-child{border-bottom:0}
+.todo .ico{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.todo p{flex:1;min-width:0}.todo p b{display:block}
+.tl{display:flex;gap:0;overflow-x:auto;padding:6px 2px 4px}
+.st{flex:1;min-width:92px;text-align:center;position:relative;padding:0 4px;background:none;border:0}
+.st::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:3px;background:#E3DEEE;z-index:0}
+.st:first-child::before{display:none}
+.st.done::before,.st.cur::before{background:var(--green)}
+.dot{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;margin:0 auto 6px;background:#fff;border:3px solid #E3DEEE;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:13px}
+.st.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+.st.cur .dot{border-color:var(--orange);color:var(--orange);box-shadow:0 0 0 5px var(--orange-l)}
+.st small{display:block;color:var(--muted);font-size:11.5px}.st b{font-size:12.5px}
+.act{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}.act:last-child{border-bottom:0}
+.av{width:32px;height:32px;border-radius:50%;background:var(--violet-l);color:var(--violet);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+
+/* --- tableaux --- */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tblw{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:left;padding:10px 12px;background:#FAF8FD;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.clic{cursor:pointer}tbody tr.clic:hover td{background:#FCFAFF}
+tbody tr.sel td{background:var(--violet-l)}
+td.t b{display:block}td.t small{color:var(--muted)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--violet);cursor:pointer}
+.acts{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.menuw{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(43,39,64,.16);padding:5px;min-width:210px;z-index:30;display:none}
+.menu.on{display:block}
+.menu button{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;font-weight:700;font-size:13px}
+.menu button:hover{background:#F6F3FB}.menu button.danger{color:var(--red)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.grp{margin-bottom:12px;overflow:hidden;padding:0}
+.grp>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px;flex-wrap:wrap}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary .chev{transition:transform .15s;color:var(--muted)}
+.grp[open]>summary .chev{transform:rotate(90deg)}
+.grp>summary h3{font-family:'Baloo 2',cursive;font-size:17px;color:var(--violet);flex:1;min-width:180px;line-height:1.2}
+.grp .tblw{border:0;border-top:1px solid var(--line);border-radius:0}
+.grip{color:#B7B2CC;cursor:grab}
+
+/* --- matrice --- */
+.mx th,.mx td{text-align:center;padding:8px 6px}
+.mx th:first-child,.mx td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:2;min-width:176px;padding-left:14px}
+.mx th:first-child{background:#FAF8FD}
+.mx tr.sel td:first-child{background:var(--violet-l)}
+.c{display:inline-flex;width:30px;height:30px;border-radius:9px;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.c2{background:var(--green-l);color:var(--green)}.c1{background:var(--amber-l);color:var(--amber)}.c0{background:var(--red-l);color:var(--red)}.cn{background:#F1EFF7;color:#9893B2}
+.mx th.now{color:var(--orange);background:var(--orange-l)}
+.focus{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);align-items:center}
+.leg .c{width:22px;height:22px;font-size:11px;border-radius:7px;margin-right:4px}
+
+/* --- envoi --- */
+.steps{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.step{display:flex;gap:8px;align-items:center;font-weight:800;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:30px;padding:6px 14px 6px 6px}
+.step i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#F1EFF7;display:flex;align-items:center;justify-content:center;font-size:13px}
+.step.on{color:var(--violet);border-color:var(--violet)}.step.on i{background:var(--violet);color:#fff}
+.step.ok i{background:var(--green);color:#fff}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start}
+.pers{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.pers:last-child{border-bottom:0}.pers:hover{background:#FCFAFF}
+.pers div{flex:1;min-width:0}.pers b{display:block;line-height:1.2}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-weight:700;font-size:12.5px;color:var(--muted)}
+.chip.on{background:var(--violet-l);border-color:var(--violet);color:var(--violet)}
+.mail{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;position:sticky;top:14px}
+.mail .mh{background:#FAF8FD;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.mail .mb{padding:16px 18px;font-size:14px;line-height:1.6}
+.mail .lk{display:flex;gap:10px;align-items:center;background:var(--violet-l);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:700;color:var(--violet)}
+.ctr{position:fixed;left:236px;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 28px;display:flex;gap:12px;align-items:center;justify-content:flex-end;z-index:20;box-shadow:0 -6px 20px rgba(43,39,64,.07)}
+.ctr[hidden]{display:none}
+.ctr .grow{flex:1;font-weight:800}
+
+/* --- tiroir --- */
+.ov{position:fixed;inset:0;background:rgba(43,39,64,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.ov.on{opacity:1;pointer-events:auto}
+.dr{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#fff;z-index:51;transform:translateX(105%);transition:transform .22s;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(43,39,64,.18)}
+.dr.on{transform:none}
+.dr header{padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.dr header h3{font-family:'Baloo 2',cursive;font-size:19px;color:var(--violet);line-height:1.2;flex:1}
+.dr .body{padding:16px 20px;overflow:auto;flex:1}
+.dr .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.dr .stats div{background:#FAF8FD;border-radius:12px;padding:10px;text-align:center}.dr .stats b{font-family:'Baloo 2',cursive;font-size:22px;display:block;line-height:1.1}.dr .stats span{font-size:11.5px;color:var(--muted)}
+.lien{display:flex;gap:8px;background:#F6F3FB;border-radius:11px;padding:8px 10px;align-items:center;font-size:12.5px;color:var(--muted)}.lien span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.grid2 .btn{justify-content:flex-start;padding:11px 12px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;opacity:0;transition:.2s;z-index:80;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* --- adaptation --- */
+@media(max-width:1040px){.kpis{grid-template-columns:1fr 1fr}.cols,.two{grid-template-columns:1fr}.focus{grid-template-columns:1fr}.mail{position:static}}
+@media(max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;min-height:0;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
+  .brand,.nav-t,.inch{display:none}.cta{margin:0;white-space:nowrap;flex:none}.nav{display:flex;gap:2px}.nav button{white-space:nowrap;padding:9px 10px;width:auto}
+  .main{padding:16px 14px 110px}.ctr{left:0;padding:10px 14px}
+  .hide-m{display:none}
+  .grid2{grid-template-columns:1fr}
+}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}.head h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="proto">MAQUETTE · données de démonstration · administration du module Quiz &amp; Formations (aujourd'hui : <code>admin.html</code> du projet quiz-protocoles)</div>
+<details class="change">
+  <summary>Ce qui change par rapport à l'écran actuel (5 points)</summary>
+  <ul>
+    <li><b>Un accueil « à faire »</b> : brouillons à publier, personnes en retard, prochain envoi. Aujourd'hui on arrive directement sur la liste des quiz.</li>
+    <li><b>6 onglets → 3 entrées + un groupe « Animer »</b> : Contenus (quiz et formations, un seul endroit), Parcours &amp; suivi, Envoyer ; séances, échanges et jeu restent tels quels.</li>
+    <li><b>Une ligne par contenu au lieu d'une carte à 7 boutons</b> : un bouton principal (Envoyer), le reste dans « ⋯ » ; la publication se fait d'un interrupteur, ou <b>en lot</b> par sélection.</li>
+    <li><b>Détail dans un tiroir</b> : résultats, lien et actions s'ouvrent à droite sans quitter la liste.</li>
+    <li><b>Suivi et relance au même endroit</b> : la matrice des personnes × semaines permet de cocher les retardataires et de les relancer, puis l'envoi tient sur un seul écran, avec l'aperçu du mail à côté.</li>
+  </ul>
+</details>
+
+<div class="app">
+<aside class="side">
+  <div class="brand"><i class="ti ti-school"></i><span>Quiz &amp;<br>Formations</span></div>
+  <button class="cta" onclick="go('envoi')"><i class="ti ti-send"></i> Nouvel envoi</button>
+  <nav class="nav" aria-label="Navigation du module">
+    <button data-v="accueil" class="on"><i class="ti ti-layout-dashboard"></i>Accueil<span class="n" id="nav-n">4</span></button>
+    <button data-v="contenus"><i class="ti ti-books"></i>Contenus<span class="n o" id="nav-b">2</span></button>
+    <button data-v="parcours"><i class="ti ti-route"></i>Parcours &amp; suivi</button>
+    <div class="nav-t">Animer</div>
+    <button data-v="x" onclick="toast('Séances : écran actuel, non modifié par cette maquette')"><i class="ti ti-calendar-event"></i>Séances<span class="inch">inchangé</span></button>
+    <button data-v="x" onclick="toast('Échanges : écran actuel, non modifié par cette maquette')"><i class="ti ti-messages"></i>Échanges<span class="inch">inchangé</span></button>
+    <button data-v="x" onclick="toast('Jeu : écran actuel, non modifié par cette maquette')"><i class="ti ti-device-gamepad-2"></i>Jeu<span class="inch">inchangé</span></button>
+  </nav>
+</aside>
+
+<main class="main">
+
+<!-- ================= ACCUEIL ================= -->
+<section class="vue on" id="v-accueil">
+  <div class="head">
+    <div><h1>Parcours de formation</h1><p>Jeudi 17 décembre 2026 · semaine 8 sur 9 · dernier jour des quiz demain</p></div>
+    <div class="row"><button class="btn" onclick="go('parcours')"><i class="ti ti-route"></i>Voir le suivi</button><button class="btn p" onclick="go('envoi')"><i class="ti ti-send"></i>Nouvel envoi</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="cols">
+    <div class="card"><h2><i class="ti ti-list-check"></i>À faire maintenant</h2><div id="todo"></div></div>
+    <div class="card"><h2><i class="ti ti-activity"></i>Derniers résultats</h2><div id="activite"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2><i class="ti ti-timeline"></i>Le parcours, semaine par semaine</h2><div class="tl" id="timeline"></div>
+    <p class="small muted" style="margin-top:8px">Cliquez une semaine pour voir qui a répondu. Le taux est celui des personnes ayant passé les deux quiz de la semaine.</p></div>
+</section>
+
+<!-- ================= CONTENUS ================= -->
+<section class="vue" id="v-contenus">
+  <div class="head">
+    <div><h1>Contenus</h1><p>Les quiz et les formations de l'équipe, au même endroit.</p></div>
+    <div class="row"><button class="btn" onclick="toast('Maquette : import JSON')"><i class="ti ti-upload"></i>Importer</button><button class="btn p" id="btn-new" onclick="toast('Maquette : création')"><i class="ti ti-plus"></i>Nouveau quiz</button></div>
+  </div>
+  <div class="tools">
+    <div class="seg" role="tablist" aria-label="Type de contenu"><button class="on" data-t="quiz"><i class="ti ti-checklist"></i>Quiz <span class="badge b-n" id="cnt-q">0</span></button><button data-t="form"><i class="ti ti-book-2"></i>Formations <span class="badge b-n" id="cnt-f">0</span></button></div>
+    <div class="search"><i class="ti ti-search"></i><input class="inp" id="q" type="search" placeholder="Rechercher un titre…" aria-label="Rechercher"></div>
+    <select class="inp" id="f-bloc" aria-label="Filtrer par bloc"><option value="">Tous les blocs</option><option>Pédagogie</option><option>Protocoles</option><option>Rattrapage</option><option>Recrutement</option></select>
+    <select class="inp" id="f-pub" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option value="1">Publiés</option><option value="0">Brouillons</option></select>
+  </div>
+  <div id="liste-quiz"></div>
+  <div id="liste-form" hidden></div>
+</section>
+
+<!-- ================= PARCOURS ================= -->
+<section class="vue" id="v-parcours">
+  <div class="head">
+    <div><h1>Parcours &amp; suivi</h1><p>16 quiz, deux par semaine, du 26 octobre au 18 décembre, puis le rattrapage.</p></div>
+    <div class="row"><button class="btn" onclick="toast('Maquette : export CSV du suivi')"><i class="ti ti-download"></i>Exporter</button></div>
+  </div>
+  <div class="focus" id="focus"></div>
+  <div class="tools">
+    <div class="seg"><button class="on" data-m="tous">Tout le monde <span class="badge b-n" id="m-all">0</span></button><button data-m="retard">En retard <span class="badge b-r" id="m-late">0</span></button></div>
+    <select class="inp" id="m-creche" aria-label="Crèche"><option value="">Toutes les crèches</option><option>Ollioules</option><option>St Jean du Var</option><option>Cuers Peireguins</option></select>
+    <div class="leg" style="margin-left:auto"><span><span class="c c2">✔</span>deux quiz</span><span><span class="c c1">½</span>un seul</span><span><span class="c c0">–</span>en retard</span><span><span class="c cn">·</span>à venir</span></div>
+  </div>
+  <div class="tblw"><table class="mx"><thead id="mx-h"></thead><tbody id="mx-b"></tbody></table></div>
+  <p class="small muted" style="margin-top:8px">Cochez des personnes pour les relancer : le mail part avec les quiz qui leur manquent.</p>
+</section>
+
+<!-- ================= ENVOI ================= -->
+<section class="vue" id="v-envoi">
+  <div class="head">
+    <div><h1>Envoyer par mail</h1><p>Un seul écran : le contenu, les personnes, et l'aperçu du mail à côté.</p></div>
+    <button class="btn" onclick="go('contenus')"><i class="ti ti-arrow-left"></i>Retour</button>
+  </div>
+  <div class="two">
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <h2><i class="ti ti-package"></i>1 · Contenu à envoyer</h2>
+        <div class="row" style="justify-content:space-between"><div><b>Semaine 8</b> · 14 – 18 décembre<br><span class="small muted">Thème 8 — Travailler avec les familles + Thème 16 — Transmissions et traçabilité</span></div><button class="btn s" onclick="toast('Maquette : changer de contenu')">Changer</button></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:14px 16px 10px"><h2 style="margin-bottom:8px"><i class="ti ti-users"></i>2 · Destinataires</h2>
+          <div class="row" style="margin-bottom:10px"><button class="chip on" data-e="restant">Il leur reste des quiz</button><button class="chip" data-e="nonc">Pas encore contactés</button><button class="chip" data-e="tous">Tout le monde</button>
+            <select class="inp" id="e-creche" style="margin-left:auto;padding:5px 9px" aria-label="Crèche"><option value="">Toutes les crèches</option><option>Ollioules</option><option>St Jean du Var</option><option>Cuers Peireguins</option></select></div>
+          <label class="row small" style="font-weight:800;cursor:pointer"><input type="checkbox" id="e-all"> Tout cocher</label>
+        </div>
+        <div id="e-list" style="max-height:400px;overflow:auto;border-top:1px solid var(--line)"></div>
+      </div>
+      <button class="btn s" style="margin-top:10px" onclick="toast('Maquette : ajout d\'un·e candidat·e hors base')"><i class="ti ti-user-plus"></i>Ajouter une personne hors de la liste (recrutement)</button>
+    </div>
+    <div class="mail" aria-label="Aperçu du message">
+      <div class="mh"><span class="muted">Objet :</span> <b>Parcours Koalakids — semaine 8 : 2 quiz à faire</b></div>
+      <div class="mb">
+        <p>Bonjour <b>[prénom]</b>,</p><br>
+        <p>Voici les deux quiz de la semaine 8 (14 – 18 décembre). Comptez une dizaine de minutes chacun.</p>
+        <div class="lk"><i class="ti ti-checklist"></i>Thème 8 — Travailler avec les familles</div>
+        <div class="lk"><i class="ti ti-checklist"></i>Thème 16 — Transmissions et traçabilité</div>
+        <p class="small muted" style="margin-top:8px">Les liens sont personnels : vos résultats sont rattachés à votre fiche.</p><br>
+        <p>Merci d'avance,<br>[signature de l'expéditeur·trice]</p>
+      </div>
+    </div>
+  </div>
+  <div class="ctr" id="ctr-envoi"><span class="grow" id="e-count">0 destinataire</span><button class="btn" onclick="toast('Maquette : un mail de test vous serait envoyé')"><i class="ti ti-mail-opened"></i>M'envoyer un test</button><button class="btn o" id="e-send"><i class="ti ti-send"></i>Envoyer</button></div>
+</section>
+
+</main>
+</div>
+
+<!-- barre d'actions groupées -->
+<div class="ctr" id="ctr-lot" hidden><span class="grow" id="lot-count"></span>
+  <button class="btn" onclick="lotPublier(true)"><i class="ti ti-eye"></i>Publier</button>
+  <button class="btn" onclick="lotPublier(false)"><i class="ti ti-eye-off"></i>Dépublier</button>
+  <button class="btn p" onclick="go('envoi')"><i class="ti ti-send"></i>Envoyer</button>
+  <button class="btn" onclick="lotVider()">Annuler</button></div>
+<div class="ctr" id="ctr-relance" hidden><span class="grow" id="rel-count"></span>
+  <button class="btn o" onclick="relancer()"><i class="ti ti-bell-ringing"></i>Relancer la sélection</button><button class="btn" onclick="relVider()">Annuler</button></div>
+
+<div class="ov" id="ov" onclick="closeDrawer()"></div>
+<aside class="dr" id="dr" aria-label="Détail du contenu" aria-hidden="true"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tmr;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* ---------- données de démonstration ---------- */
+const SEM=[['26 – 30 oct.'],['2 – 6 nov.'],['9 – 13 nov.'],['16 – 20 nov.'],['23 – 27 nov.'],['30 nov. – 4 déc.'],['7 – 11 déc.'],['14 – 18 déc.'],['21 – 24 déc.']];
+const COUR=8; /* semaine en cours */
+const PERS=[
+['Léa M.','Ollioules',[2,2,2,2,2,2,2,1],1,88],['Karim B.','Ollioules',[2,2,2,2,2,2,1,0],0,81],['Sofia R.','Ollioules',[2,2,2,2,1,2,2,2],1,90],
+['Thomas L.','Ollioules',[2,2,2,0,0,0,0,0],0,72],['Louis T.','Ollioules',[2,2,2,2,2,2,2,2],1,92],
+['Inès D.','St Jean du Var',[2,2,2,2,2,2,2,2],1,93],['Mathieu P.','St Jean du Var',[2,2,1,2,2,1,2,0],0,79],['Camille F.','St Jean du Var',[2,2,2,2,2,2,2,1],0,85],
+['Yanis A.','St Jean du Var',[2,1,0,0,0,0,0,0],0,64],['Amina Z.','St Jean du Var',[2,2,2,2,2,2,0,0],0,80],
+['Julie V.','Cuers Peireguins',[2,2,2,2,2,2,2,2],1,91],['Nadia K.','Cuers Peireguins',[2,2,2,2,2,1,0,0],0,77],['Hugo S.','Cuers Peireguins',[2,2,2,2,2,2,2,2],0,86],['Manon C.','Cuers Peireguins',[2,2,2,2,2,2,2,1],1,89]
+].map((p,i)=>({id:i,nom:p[0],creche:p[1],v:p[2],reg:0,moy:p[4],init:p[0].split(' ').map(x=>x[0]).join(''),contacte:i%3===0}));
+const retard=p=>p.v.slice(0,COUR-1).some(x=>x<2);           /* semaines passées incomplètes */
+const reste=p=>p.v[COUR-1]<2;                                 /* il reste un quiz cette semaine */
+const PED=['Accueillir l’enfant et sa famille','La posture de l’adulte','Le jeu libre','L’autonomie au quotidien','Accompagner les émotions','Langage et communication','Les repères par âge','Travailler avec les familles'];
+const PRO=['Change et hygiène des mains','Repas et allergies','Sommeil et couchage','Soins et médicaments','Sécurité et sorties','Mise en sûreté','Produits d’entretien','Transmissions et traçabilité'];
+const PCT_P=[86,84,88,79,82,85,81,83],PCT_R=[90,87,76,82,88,80,84,86];
+const resSem=w=>{const n2=PERS.filter(p=>p.v[w]===2).length,n1=PERS.filter(p=>p.v[w]===1).length;return{ped:n2+Math.ceil(n1/2),pro:n2+Math.floor(n1/2),deux:n2}};
+let QUIZ=[];
+PED.forEach((t,i)=>QUIZ.push({id:'p'+i,titre:`Thème ${i+1} — ${t}`,bloc:'Pédagogie',sem:i+1,q:10+(i*3)%6,pub:true,res:resSem(i).ped,pct:PCT_P[i],maj:'sem. '+(i+1)}));
+PRO.forEach((t,i)=>QUIZ.push({id:'r'+i,titre:`Thème ${i+9} — ${t}`,bloc:'Protocoles',sem:i+1,q:8+(i*5)%7,pub:true,res:resSem(i).pro,pct:PCT_R[i],maj:'sem. '+(i+1)}));
+QUIZ.push({id:'reg',titre:'Règlement intérieur — obligations des salarié·e·s',bloc:'Rattrapage',sem:9,q:15,pub:false,res:0,pct:0,maj:'brouillon'});
+QUIZ.push({id:'cand',titre:'Questionnaire de candidature — projet pédagogique',bloc:'Recrutement',sem:0,q:12,pub:false,res:0,pct:0,maj:'brouillon'});
+const FORM=[
+ {prog:'Projet pédagogique',nom:'L’accueil de l’enfant et de sa famille',quiz:'Thème 1 ✓',mods:[['Le premier jour',3,1],['La période de familiarisation',4,1],['Les transmissions du soir',2,1]]},
+ {prog:'Projet pédagogique',nom:'Le jeu et l’autonomie',quiz:'Thème 3 ✓',mods:[['Le jeu libre, ce que l’adulte observe',4,1],['Aménager l’espace',3,1],['Dire non, poser des limites',3,0]]},
+ {prog:'Développement du jeune enfant',nom:'Les repères de 0 à 3 ans',quiz:'',mods:[['Motricité : de la position allongée à la marche',5,1],['Langage : de la première syllabe à la phrase',4,1],['Sommeil et alimentation',3,0]]}
+];
+let sel=new Set(),relSel=new Set(),type='quiz';
+
+/* ---------- navigation ---------- */
+function go(v){$$('.vue').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));closeDrawer();closeMenus();
+  $('#ctr-lot').hidden=!(v==='contenus'&&sel.size);$('#ctr-relance').hidden=!(v==='parcours'&&relSel.size);$('#ctr-envoi').hidden=v!=='envoi';window.scrollTo(0,0)}
+$$('.nav [data-v]').forEach(b=>{if(b.dataset.v!=='x')b.addEventListener('click',()=>go(b.dataset.v))});
+$('#ctr-envoi').hidden=true;
+
+/* ---------- accueil ---------- */
+function accueil(){
+  const n2=PERS.filter(p=>p.v[COUR-1]===2).length,late=PERS.filter(retard),brou=QUIZ.filter(q=>!q.pub),moy=Math.round(PERS.reduce((a,p)=>a+p.moy,0)/PERS.length);
+  $('#nav-n').textContent=(late.length?1:0)+(brou.length?1:0)+1;$('#nav-b').textContent=brou.length;
+  $('#kpis').innerHTML=[
+   ['v-participation',`${Math.round(n2/PERS.length*100)} %`,'ont terminé la semaine 8','ti-circle-check','var(--green-l)','var(--green)','parcours'],
+   ['',late.length,'personnes en retard','ti-alarm','var(--red-l)','var(--red)','retard'],
+   ['',brou.length,'quiz encore en brouillon','ti-eye-off','var(--amber-l)','var(--amber)','brouillons'],
+   ['',`${moy} %`,'de réussite moyenne','ti-trophy','var(--violet-l)','var(--violet)','parcours']
+  ].map(k=>`<button class="kpi" onclick="kpiGo('${k[6]}')"><span class="ico" style="background:${k[4]};color:${k[5]}"><i class="ti ${k[3]}"></i></span><span><b>${k[1]}</b><span>${k[2]}</span></span></button>`).join('');
+  $('#todo').innerHTML=[
+   ['ti-alarm','var(--red-l)','var(--red)',`${late.length} personnes ont du retard`,'Elles n’ont pas terminé au moins une semaine passée.','Relancer',"kpiGo('retard')"],
+   ['ti-eye-off','var(--amber-l)','var(--amber)',`${brou.length} quiz sont en brouillon`,'Le quiz du règlement intérieur doit être publié avant la semaine 9.','Publier',"kpiGo('brouillons')"],
+   ['ti-calendar-event','var(--violet-l)','var(--violet)','Lundi 21 déc. : semaine 9 (rattrapage)','Envoi du quiz du règlement intérieur à toute l’équipe.','Préparer',"go('envoi')"],
+   ['ti-circle-check','var(--green-l)','var(--green)',`${n2} personnes sur ${PERS.length} ont fini la semaine 8`,'Dernier jour pour les autres : demain.','Voir le suivi',"go('parcours')"]
+  ].map(t=>`<div class="todo"><span class="ico" style="background:${t[1]};color:${t[2]}"><i class="ti ${t[0]}"></i></span><p><b>${t[3]}</b><span class="small muted">${t[4]}</span></p><button class="btn s" onclick="${t[6]}">${t[5]}</button></div>`).join('');
+  const ac=[['Léa M.','Thème 16 — Transmissions','92 %','ce matin'],['Manon C.','Thème 8 — Travailler avec les familles','80 %','hier'],['Camille F.','Thème 8 — Travailler avec les familles','87 %','hier'],['Inès D.','Thème 16 — Transmissions','93 %','mardi'],['Julie V.','Thème 8 — Travailler avec les familles','100 %','mardi']];
+  $('#activite').innerHTML=ac.map(a=>`<div class="act"><span class="av">${a[0].split(' ').map(x=>x[0]).join('')}</span><div style="flex:1;min-width:0"><b>${a[0]}</b><span class="small muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a[1]}</span></div><span class="badge b-g">${a[2]}</span><span class="small muted hide-m">${a[3]}</span></div>`).join('');
+  $('#timeline').innerHTML=SEM.map((s,i)=>{const w=i+1,st=w<COUR?'done':w===COUR?'cur':'';const r=i<COUR?Math.round(PERS.filter(p=>p.v[i]===2).length/PERS.length*100)+' %':'';
+    return `<button class="st ${st}" onclick="go('parcours')"><div class="dot">${w<COUR?'✓':w===9?'+':w}</div><b>${w===9?'Rattrapage':'Semaine '+w}</b><small>${s[0]}</small><small>${r||'à venir'}</small></button>`}).join('');
+}
+function kpiGo(k){
+  if(k==='retard'){go('parcours');setMode('retard')}
+  else if(k==='brouillons'){go('contenus');setType('quiz');$('#f-pub').value='0';renderQuiz()}
+  else go('parcours')}
+
+/* ---------- contenus : quiz ---------- */
+function setType(t){type=t;$$('.seg [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#liste-quiz').hidden=t!=='quiz';$('#liste-form').hidden=t!=='form';
+  $('#btn-new').innerHTML=`<i class="ti ti-plus"></i>${t==='quiz'?'Nouveau quiz':'Nouvelle formation'}`;$('#f-bloc').hidden=t!=='quiz'}
+$$('.seg [data-t]').forEach(b=>b.addEventListener('click',()=>setType(b.dataset.t)));
+['#q','#f-bloc','#f-pub'].forEach(s=>$(s).addEventListener('input',()=>{renderQuiz();renderForm()}));
+function pubBadge(p){return p?'<span class="badge b-g"><i class="ti ti-point-filled"></i>Publié</span>':'<span class="badge b-a"><i class="ti ti-pencil"></i>Brouillon</span>'}
+function menuHtml(id,form){return `<div class="menuw"><button class="btn s ic" aria-label="Plus d’actions" aria-haspopup="true" onclick="event.stopPropagation();toggleMenu(this)"><i class="ti ti-dots-vertical"></i></button>
+ <div class="menu" onclick="event.stopPropagation()"><button onclick="toast('Maquette : modifier')"><i class="ti ti-pencil"></i>Modifier</button>${form?'<button onclick="toast(\'Maquette : qui a lu ce module\')"><i class="ti ti-users"></i>Qui l’a lu</button>':`<button onclick="openDrawer('${id}')"><i class="ti ti-chart-bar"></i>Résultats</button>`}<button onclick="toast('Lien copié')"><i class="ti ti-link"></i>Copier le lien</button><button onclick="toast('Maquette : feuille de partage')"><i class="ti ti-share"></i>Partager…</button><button onclick="toast('Maquette : dupliqué')"><i class="ti ti-copy"></i>Dupliquer</button><hr><button class="danger" onclick="toast('Maquette : suppression avec confirmation')"><i class="ti ti-trash"></i>Supprimer</button></div></div>`}
+function toggleMenu(b){const m=b.nextElementSibling,on=m.classList.contains('on');closeMenus();if(!on)m.classList.add('on')}
+function closeMenus(){$$('.menu.on').forEach(m=>m.classList.remove('on'))}
+document.addEventListener('click',closeMenus);
+function filtres(){return{q:$('#q').value.trim().toLowerCase(),b:$('#f-bloc').value,p:$('#f-pub').value}}
+function renderQuiz(){
+  const f=filtres(),l=QUIZ.filter(x=>(!f.q||x.titre.toLowerCase().includes(f.q))&&(!f.b||x.bloc===f.b)&&(f.p===''||String(+x.pub)===f.p));
+  $('#cnt-q').textContent=QUIZ.length;
+  $('#liste-quiz').innerHTML=l.length?`<div class="tblw"><table><thead><tr><th style="width:34px"><input type="checkbox" id="all-q" aria-label="Tout sélectionner"></th><th>Quiz</th><th class="hide-m">Bloc</th><th>Statut</th><th class="hide-m">Participation</th><th class="hide-m">Réussite</th><th></th></tr></thead><tbody>${l.map(x=>`<tr class="clic ${sel.has(x.id)?'sel':''}" onclick="openDrawer('${x.id}')">
+   <td onclick="event.stopPropagation()"><input type="checkbox" ${sel.has(x.id)?'checked':''} aria-label="Sélectionner ${esc(x.titre)}" onchange="lotToggle('${x.id}',this.checked)"></td>
+   <td class="t"><b>${esc(x.titre)}</b><small>${x.q} questions${x.sem?` · semaine ${x.sem}`:''}</small></td><td class="hide-m"><span class="badge b-v">${x.bloc}</span></td>
+   <td onclick="event.stopPropagation()"><div class="row" style="flex-wrap:nowrap"><button class="sw ${x.pub?'on':''}" role="switch" aria-checked="${x.pub}" aria-label="${x.pub?'Dépublier':'Publier'}" onclick="pubToggle('${x.id}')"></button><span class="hide-m">${pubBadge(x.pub)}</span></div></td>
+   <td class="hide-m" style="min-width:130px">${x.pub?`<div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${Math.round(x.res/PERS.length*100)}%"></i></div><span class="small">${x.res}/${PERS.length}</span></div>`:'<span class="muted small">—</span>'}</td>
+   <td class="hide-m">${x.pub?`<b>${x.pct} %</b>`:'<span class="muted">—</span>'}</td>
+   <td onclick="event.stopPropagation()"><div class="acts"><button class="btn s hide-m" onclick="go('envoi')" ${x.pub?'':'disabled title="Publiez le quiz pour pouvoir l’envoyer"'}><i class="ti ti-send"></i>Envoyer</button>${menuHtml(x.id)}</div></td></tr>`).join('')}</tbody></table></div>`
+   :'<div class="card" style="text-align:center;color:var(--muted)">Aucun quiz ne correspond à ces filtres.</div>';
+  const a=$('#all-q');if(a)a.addEventListener('change',()=>{l.forEach(x=>a.checked?sel.add(x.id):sel.delete(x.id));renderQuiz();lotMaj()});
+  lotMaj();
+}
+function pubToggle(id){const x=QUIZ.find(q=>q.id===id);x.pub=!x.pub;renderQuiz();accueil();toast(x.pub?'Quiz publié : son lien fonctionne':'Quiz dépublié : son lien est fermé')}
+function lotToggle(id,on){on?sel.add(id):sel.delete(id);renderQuiz()}
+function lotMaj(){const n=sel.size;$('#ctr-lot').hidden=!(n&&$('#v-contenus').classList.contains('on'));$('#lot-count').textContent=`${n} quiz sélectionné${n>1?'s':''}`}
+function lotPublier(v){QUIZ.forEach(q=>{if(sel.has(q.id))q.pub=v});const n=sel.size;sel.clear();renderQuiz();accueil();toast(`${n} quiz ${v?'publiés':'dépubliés'}`)}
+function lotVider(){sel.clear();renderQuiz()}
+
+/* ---------- contenus : formations ---------- */
+function renderForm(){
+  const f=filtres(),n=FORM.reduce((a,t)=>a+t.mods.length,0);$('#cnt-f').textContent=n;
+  const progs=[...new Set(FORM.map(t=>t.prog))];
+  $('#liste-form').innerHTML=progs.map(pg=>`<h3 class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.6px;margin:14px 2px 8px">${esc(pg)}</h3>`+FORM.filter(t=>t.prog===pg).map((t,ti)=>{
+    const mods=t.mods.filter(m=>(!f.q||m[0].toLowerCase().includes(f.q)||t.nom.toLowerCase().includes(f.q))&&(f.p===''||String(m[2])===f.p));
+    if(!mods.length)return '';const lus=Math.round(PERS.length*(0.55+ti*0.12));
+    return `<details class="card grp" open><summary><i class="ti ti-chevron-right chev"></i><h3>${esc(t.nom)}</h3>
+      <span class="small muted">${t.mods.length} modules</span>${t.quiz?`<span class="badge b-v"><i class="ti ti-checklist"></i>Quiz de fin ${t.quiz}</span>`:'<button class="btn s" onclick="event.preventDefault();toast(\'Maquette : choisir un quiz de fin\')"><i class="ti ti-plus"></i>Quiz de fin</button>'}
+      <span onclick="event.preventDefault()"><button class="btn s" onclick="go('envoi')"><i class="ti ti-send"></i>Envoyer le parcours</button></span></summary>
+      <div class="tblw"><table><tbody>${mods.map((m,i)=>`<tr><td style="width:30px"><i class="ti ti-grip-vertical grip" title="Glisser pour réordonner"></i></td>
+       <td class="t"><b>${esc(m[0])}</b><small>${m[1]} blocs de contenu</small></td>
+       <td class="hide-m" style="min-width:150px">${m[2]?`<div class="row" style="flex-wrap:nowrap"><div class="bar v" style="flex:1"><i style="width:${Math.round((lus-i*2)/PERS.length*100)}%"></i></div><span class="small">lu par ${lus-i*2}/${PERS.length}</span></div>`:'<span class="muted small">—</span>'}</td>
+       <td>${pubBadge(m[2])}</td>
+       <td><div class="acts"><button class="btn s" onclick="toast('Maquette : éditeur de contenu')"><i class="ti ti-pencil"></i><span class="hide-m">Modifier</span></button><button class="btn s" onclick="go('envoi')" ${m[2]?'':'disabled'}><i class="ti ti-send"></i></button>${menuHtml('p0',true)}</div></td></tr>`).join('')}</tbody></table></div></details>`}).join('')).join('')||'<div class="card" style="text-align:center;color:var(--muted)">Aucune formation ne correspond.</div>';
+}
+
+/* ---------- tiroir ---------- */
+function openDrawer(id){
+  const x=QUIZ.find(q=>q.id===id)||QUIZ[0];closeMenus();
+  const qui=PERS.filter(p=>x.sem&&x.sem<=COUR&&p.v[x.sem-1]>0).slice(0,5);
+  $('#dr').innerHTML=`<header><div style="flex:1"><div class="row" style="margin-bottom:6px"><span class="badge b-v">${x.bloc}</span>${pubBadge(x.pub)}</div><h3>${esc(x.titre)}</h3></div><button class="btn s ic" onclick="closeDrawer()" aria-label="Fermer"><i class="ti ti-x"></i></button></header>
+  <div class="body">
+   <div class="stats"><div><b>${x.q}</b><span>questions</span></div><div><b>${x.pub?x.res:0}/${PERS.length}</b><span>ont répondu</span></div><div><b>${x.pub?x.pct+' %':'—'}</b><span>réussite</span></div></div>
+   <label class="small muted" style="font-weight:800">Lien à partager</label>
+   <div class="lien"><i class="ti ti-link"></i><span>https://…/index.html?quiz=${esc(x.id)}</span><button class="btn s" onclick="toast('Lien copié')">Copier</button></div>
+   ${x.pub?'':'<p class="small" style="margin-top:8px;color:var(--amber)"><i class="ti ti-alert-triangle"></i> Brouillon : le lien ne fonctionne pas tant que le quiz n’est pas publié.</p>'}
+   <div class="grid2"><button class="btn p" onclick="go('envoi')" ${x.pub?'':'disabled'}><i class="ti ti-send"></i>Envoyer par mail</button><button class="btn" onclick="toast('Maquette : modifier')"><i class="ti ti-pencil"></i>Modifier</button><button class="btn" onclick="pubToggle('${x.id}');openDrawer('${x.id}')"><i class="ti ti-${x.pub?'eye-off':'eye'}"></i>${x.pub?'Dépublier':'Publier'}</button><button class="btn" onclick="toast('Maquette : feuille de partage')"><i class="ti ti-share"></i>Partager…</button></div>
+   <h4 style="font-family:'Baloo 2',cursive;color:var(--violet);margin:20px 0 6px;font-size:16px">Derniers résultats</h4>
+   ${qui.length?qui.map(p=>`<div class="act"><span class="av">${p.init}</span><div style="flex:1"><b>${p.nom}</b><span class="small muted" style="display:block">${p.creche}</span></div><span class="badge b-g">${70+(p.id*7)%30} %</span></div>`).join(''):'<p class="muted small">Aucun résultat pour l’instant.</p>'}
+   <button class="btn s" style="margin-top:10px" onclick="toast('Maquette : tous les résultats et détail des réponses')">Voir tous les résultats</button>
+   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 12px"><button class="btn s danger" onclick="toast('Maquette : suppression avec confirmation')"><i class="ti ti-trash"></i>Supprimer ce quiz</button>
+  </div>`;
+  $('#dr').classList.add('on');$('#ov').classList.add('on');$('#dr').setAttribute('aria-hidden','false');
+}
+function closeDrawer(){$('#dr').classList.remove('on');$('#ov').classList.remove('on');$('#dr').setAttribute('aria-hidden','true')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeMenus()}});
+
+/* ---------- parcours & suivi ---------- */
+let mode='tous';
+function setMode(m){mode=m;$$('.seg [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));renderMx()}
+$$('.seg [data-m]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+$('#m-creche').addEventListener('change',renderMx);
+function renderMx(){
+  const cr=$('#m-creche').value,l=PERS.filter(p=>(!cr||p.creche===cr)&&(mode==='tous'||retard(p)));
+  $('#m-all').textContent=PERS.filter(p=>!cr||p.creche===cr).length;$('#m-late').textContent=PERS.filter(p=>(!cr||p.creche===cr)&&retard(p)).length;
+  $('#mx-h').innerHTML=`<tr><th><label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="mx-all" aria-label="Tout sélectionner"> Personne</label></th>${SEM.slice(0,8).map((s,i)=>`<th class="${i+1===COUR?'now':''}" title="${s[0]}">S${i+1}</th>`).join('')}<th title="Quiz du règlement intérieur (rattrapage)">S9</th><th>Réussite</th></tr>`;
+  $('#mx-b').innerHTML=l.map(p=>`<tr class="${relSel.has(p.id)?'sel':''}"><td><label class="row" style="gap:8px;flex-wrap:nowrap;cursor:pointer"><input type="checkbox" ${relSel.has(p.id)?'checked':''} aria-label="Sélectionner ${p.nom}" onchange="relToggle(${p.id},this.checked)"><span class="av">${p.init}</span><span style="line-height:1.2"><b>${p.nom}</b><span class="small muted" style="display:block">${p.creche}</span></span></label></td>
+   ${p.v.map((v,i)=>{const fut=i+1>COUR;return `<td><span class="c ${v===2?'c2':v===1?'c1':(i+1<COUR?'c0':'cn')}" title="${v===2?'Deux quiz passés':v===1?'Un quiz sur deux':(i+1<COUR?'En retard':'À faire cette semaine')}">${v===2?'✔':v===1?'½':(i+1<COUR?'–':'·')}</span></td>`}).join('')}
+   <td><span class="c ${p.reg?'c2':'cn'}">${p.reg?'✔':'·'}</span></td><td><b style="color:${p.moy>=80?'var(--green)':p.moy>=70?'var(--violet)':'var(--red)'}">${p.moy} %</b></td></tr>`).join('')||'<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px">Personne n’est en retard dans cette sélection.</td></tr>';
+  const a=$('#mx-all');a.addEventListener('change',()=>{l.forEach(p=>a.checked?relSel.add(p.id):relSel.delete(p.id));renderMx()});relMaj();
+}
+function relToggle(id,on){on?relSel.add(id):relSel.delete(id);renderMx()}
+function relMaj(){const n=relSel.size;$('#ctr-relance').hidden=!(n&&$('#v-parcours').classList.contains('on'));$('#rel-count').textContent=`${n} personne${n>1?'s':''} à relancer`}
+function relVider(){relSel.clear();renderMx()}
+function relancer(){const n=relSel.size;relSel.clear();renderMx();toast(`Maquette : relance envoyée à ${n} personne${n>1?'s':''}`)}
+function focusSem(){
+  const r=resSem(COUR-1),n=PERS.length;
+  const carte=(t,sub,nb,pct,c)=>`<div class="card"><div class="small muted" style="font-weight:800">${t}</div><b style="display:block;margin:2px 0 8px;line-height:1.25">${sub}</b><div class="row" style="flex-wrap:nowrap"><div class="bar ${c}" style="flex:1"><i style="width:${Math.round(nb/n*100)}%"></i></div><span class="small"><b>${nb}</b>/${n}</span></div><span class="small muted">Réussite moyenne ${pct} %</span></div>`;
+  $('#focus').innerHTML=carte('Semaine 8 · pédagogie','Thème 8 — Travailler avec les familles',r.ped,PCT_P[7],'')+carte('Semaine 8 · protocoles','Thème 16 — Transmissions et traçabilité',r.pro,PCT_R[7],'v')+
+   `<div class="card" style="background:var(--orange-l);border-color:#F6D3B2"><div class="small" style="font-weight:800;color:var(--amber)">Semaine 9 · rattrapage</div><b style="display:block;margin:2px 0 8px;line-height:1.25">Règlement intérieur — brouillon</b><button class="btn o s" onclick="go('contenus');$('#f-pub').value='0';renderQuiz()">Le publier</button></div>`;
+}
+
+/* ---------- envoi ---------- */
+let eMode='restant';
+function envoiListe(){
+  const cr=$('#e-creche').value;
+  return PERS.filter(p=>(!cr||p.creche===cr)&&(eMode==='tous'||(eMode==='restant'?reste(p):!p.contacte)));
+}
+let eSel=new Set(PERS.filter(reste).map(p=>p.id));
+function renderEnvoi(){
+  const l=envoiListe();
+  $('#e-list').innerHTML=l.map(p=>`<label class="pers"><input type="checkbox" ${eSel.has(p.id)?'checked':''} onchange="eToggle(${p.id},this.checked)"><span class="av">${p.init}</span><div><b>${p.nom}</b><span class="small muted">${p.creche}</span></div>
+   ${p.v[COUR-1]===1?'<span class="badge b-a">1 quiz sur 2</span>':p.v[COUR-1]===0?'<span class="badge b-r">rien fait</span>':'<span class="badge b-g">terminé</span>'}${p.contacte?'<span class="badge b-n hide-m" title="Dernier mail">mail lun. 14</span>':''}</label>`).join('')||'<p class="muted" style="padding:16px">Personne ne correspond.</p>';
+  $('#e-all').checked=l.length>0&&l.every(p=>eSel.has(p.id));eMaj();
+}
+function eToggle(id,on){on?eSel.add(id):eSel.delete(id);renderEnvoi()}
+function eMaj(){const n=eSel.size;$('#e-count').textContent=n?`${n} destinataire${n>1?'s':''} sélectionné${n>1?'s':''}`:'Aucun destinataire sélectionné';$('#e-send').disabled=!n}
+$('#e-all').addEventListener('change',e=>{envoiListe().forEach(p=>e.target.checked?eSel.add(p.id):eSel.delete(p.id));renderEnvoi()});
+$('#e-creche').addEventListener('change',renderEnvoi);
+$$('[data-e]').forEach(b=>b.addEventListener('click',()=>{eMode=b.dataset.e;$$('[data-e]').forEach(x=>x.classList.toggle('on',x===b));renderEnvoi()}));
+$('#e-send').addEventListener('click',()=>{const n=eSel.size;toast(`Maquette : ${n} mail${n>1?'s':''} envoyé${n>1?'s':''}`);go('accueil')});
+
+accueil();renderQuiz();renderForm();focusSem();renderMx();renderEnvoi();setType('quiz');
+</script>
+</body>
+</html>

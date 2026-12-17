@@ -13,6 +13,23 @@
 <script src="js/onglets-session.js?v=1"></script>
 <script src="js/mfa-mdp.js?v=1"></script>
 <link rel="stylesheet" href="css/pages/collaborateur.css?v=2">
+<style>
+.fm-seg{display:flex;gap:4px;background:#EFEAF8;border-radius:14px;padding:4px;margin-bottom:12px}
+.fm-seg button{flex:1;border:0;background:transparent;border-radius:11px;padding:9px 6px;font:inherit;font-weight:800;font-size:13.5px;color:var(--muted);cursor:pointer}
+.fm-seg button.on{background:#fff;color:var(--violet);box-shadow:0 1px 4px rgba(74,63,159,.18)}
+.fm-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--orange);color:#fff;font-size:11px;line-height:18px;margin-left:3px}.fm-n:empty{display:none}.fm-n-v{background:var(--green)}
+.fm-carte{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.fm-hero{border:2px solid var(--violet);background:linear-gradient(180deg,#F6F3FB,#fff)}
+.fm-tag{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--orange)}
+.fm-titre{font-weight:800;font-size:15px;margin:3px 0 2px}
+.fm-sous{font-size:12px;color:var(--muted)}
+.fm-etapes{display:flex;gap:6px;margin:12px 0 10px}
+.fm-etapes span{flex:1;font-size:11px;font-weight:700;color:var(--muted);border-top:4px solid #E3DDF1;padding-top:4px}
+.fm-etapes span.ok{border-color:var(--green);color:var(--green)}.fm-etapes span.now{border-color:var(--orange);color:var(--orange)}
+.fm-retard{background:#FDEBDD;color:#9A4A12;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.fm-vide{text-align:center;padding:26px 10px;color:var(--muted)}.fm-vide i{font-size:34px;color:var(--green);display:block;margin-bottom:6px}
+.fm-btn{display:flex;width:100%;justify-content:center;gap:6px;margin-top:4px}
+</style>
 </head>
 <body>
 
@@ -176,23 +193,32 @@
       </div>
     </section>
 
-    <!-- Formation : planning des quiz et parcours -->
+    <!-- Formation : à faire / planning / réalisé -->
     <section class="vue" data-v="formation" hidden>
-      <div class="card">
-        <div class="sec"><span><i class="ti ti-calendar-event"></i> Planning des quiz</span></div>
-        <div id="planningQuizBox"></div>
-        <p class="hint">Deux quiz par semaine, du 26 octobre au 18 décembre 2026. Ils sont sans note : ils
-          donnent un repère par axe, dont on parle ensuite en équipe. <strong>Ces liens sont personnels</strong> :
-          ne les transférez pas, le résultat serait enregistré à votre nom.</p>
+      <div class="fm-seg" role="tablist" aria-label="Ma formation">
+        <button type="button" class="on" data-fv="afaire" onclick="formationVue('afaire')">À faire <span class="fm-n" id="fmNAfaire"></span></button>
+        <button type="button" data-fv="planning" onclick="formationVue('planning')">Planning</button>
+        <button type="button" data-fv="realise" onclick="formationVue('realise')">Réalisé <span class="fm-n fm-n-v" id="fmNFait"></span></button>
       </div>
-      <div class="card">
-        <div class="sec"><span><i class="ti ti-school"></i> Mon parcours de formation</span></div>
-        <div id="formationBox"></div>
-        <p class="hint">Quiz et micro-formations envoyés par la direction. Cliquez sur « À faire » pour
-          ouvrir un quiz ou une formation en attente : une fois terminé(e), il/elle apparaît ici comme réalisé(e).
-          <strong>Ces liens sont personnels</strong> : ne les transférez pas à une collègue, le résultat serait
-          enregistré à votre nom. Pour elle, envoyez depuis sa fiche (Collaborateurs).</p>
+      <div data-fp="afaire" id="formationBox"></div>
+      <div data-fp="planning" hidden>
+        <div class="card">
+          <div class="sec"><span><i class="ti ti-calendar-event"></i> Planning des quiz</span></div>
+          <div id="planningQuizBox"></div>
+          <p class="hint">Deux quiz par semaine, du 26 octobre au 18 décembre 2026. Ils sont sans note : ils
+            donnent un repère par axe, dont on parle ensuite en équipe. <strong>Ces liens sont personnels</strong> :
+            ne les transférez pas, le résultat serait enregistré à votre nom.</p>
+        </div>
       </div>
+      <div data-fp="realise" hidden>
+        <div class="card">
+          <div class="sec"><span><i class="ti ti-circle-check"></i> Ce que j'ai réalisé</span></div>
+          <div id="formationFaitBox"></div>
+        </div>
+      </div>
+      <p class="hint">Quiz et micro-formations envoyés par la direction. Une fois terminé(e), il/elle passe dans « Réalisé ».
+        <strong>Ces liens sont personnels</strong> : ne les transférez pas à une collègue, le résultat serait
+        enregistré à votre nom. Pour elle, envoyez depuis sa fiche (Collaborateurs).</p>
     </section>
   </div>
 </div>
