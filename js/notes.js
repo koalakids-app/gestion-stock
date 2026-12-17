@@ -10,6 +10,45 @@ async function noteLoad(){
   if(error){showBanner('Erreur chargement notes.','error');noteCache=[];}
   else noteCache=data||[];
   noteRender();
+  await noteAutresLoad();
+}
+
+/* Lecture seule des notes des autres référent·e·s : réservée à un seul compte
+   (la règle SQL notes_libres_select_cp1 est la vraie protection). */
+const NOTE_LECTEUR_AUTRES='cp1.koalakids@outlook.fr';
+let noteAutres=[];
+function noteLecteurAutres(){
+  return !!(currentUser&&String(currentUser.email||'').toLowerCase()===NOTE_LECTEUR_AUTRES);
+}
+async function noteAutresLoad(){
+  const zone=document.getElementById('note-autres');
+  if(!zone)return;
+  if(!noteLecteurAutres()){zone.innerHTML='';noteAutres=[];return;}
+  const{data,error}=await sb.from('notes_libres').select('*').neq('user_id',currentUser.id).order('updated_at',{ascending:false});
+  if(error){noteAutres=[];zone.innerHTML='';return;}
+  noteAutres=data||[];
+  const ids=[...new Set(noteAutres.map(n=>n.user_id))];
+  const noms={};
+  if(ids.length){
+    const{data:refs}=await sb.from('referents').select('user_id,name').in('user_id',ids);
+    (refs||[]).forEach(r=>{noms[r.user_id]=r.name;});
+  }
+  noteAutresRender(noms);
+}
+function noteAutresRender(noms){
+  const zone=document.getElementById('note-autres');
+  if(!zone)return;
+  if(!noteAutres.length){zone.innerHTML='';return;}
+  zone.innerHTML='<div style="font-weight:700;margin:18px 0 8px"><i class="ti ti-eye"></i> Notes des autres référent·e·s (lecture seule)</div>'
+    +'<div style="display:flex;flex-direction:column;gap:10px">'
+    +noteAutres.map(function(n){
+      return '<div style="background:var(--card);border:1.5px dashed var(--border);border-radius:10px;padding:12px 14px">'
+        +'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">'+escHtml(noms[n.user_id]||'Autre référent·e')+' · '+new Date(n.updated_at).toLocaleDateString('fr-FR')+'</div>'
+        +(n.titre?'<div style="font-weight:700">'+escHtml(n.titre)+'</div>':'')
+        +'<div style="white-space:pre-wrap">'+escHtml(n.contenu)+'</div>'
+      +'</div>';
+    }).join('')
+    +'</div>';
 }
 
 async function noteAdd(){
