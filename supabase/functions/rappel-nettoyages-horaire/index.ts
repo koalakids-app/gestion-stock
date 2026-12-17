@@ -81,9 +81,16 @@ Deno.serve(async (req) => {
 
   const bilan = { lignes: 0, personnes: 0, notifies: 0, sans_compte: 0, echecs: 0, liste: [] as string[] };
 
-  const { data: plan, error: e1 } = await sb.from('nettoyage_plan')
-    .select('id,creche,libelle,frequence,jour,horaire').eq('actif', true).not('horaire', 'is', null);
+  // piece_id (sql/nettoyage_pieces.sql) est facultative : sans elle, on relit sans le nom de la pièce
+  let { data: plan, error: e1 } = await sb.from('nettoyage_plan')
+    .select('id,creche,libelle,frequence,jour,horaire,piece_id').eq('actif', true).not('horaire', 'is', null);
+  if (e1) {
+    ({ data: plan, error: e1 } = await sb.from('nettoyage_plan')
+      .select('id,creche,libelle,frequence,jour,horaire').eq('actif', true).not('horaire', 'is', null));
+  }
   if (e1) { console.error('[rappel-nettoyages-horaire] plan', e1); return json({ erreur: 'Lecture impossible' }, 500); }
+  const { data: piecesData } = await sb.from('nettoyage_pieces').select('id,nom');
+  const nomPiece = new Map((piecesData ?? []).map((p: any) => [p.id, p.nom as string]));
   const lignes = (plan ?? []).filter(l => l.horaire && duJour(l, t));
   if (!lignes.length) return json({ dry_run: dryRun, ...bilan });
 
@@ -99,7 +106,7 @@ Deno.serve(async (req) => {
   const { data: refs } = await sb.from('referents').select('id,name,creche_id,role');
 
   // personne (clé crèche + prénom) → tâches
-  const parPersonne = new Map<string, { creche: string; crecheId: string; prenom: string; taches: { libelle: string; horaire: string }[] }>();
+  const parPersonne = new Map<string, { creche: string; crecheId: string; prenom: string; taches: { libelle: string; horaire: string; piece: string }[] }>();
   for (const l of aFaire) {
     const cr = idDe.get(l.creche);
     if (!cr) continue;
@@ -111,7 +118,7 @@ Deno.serve(async (req) => {
     for (const p of pros) {
       const cle = cr.id + '|' + norm(p.prenom);
       const e = parPersonne.get(cle) ?? { creche: l.creche, crecheId: String(cr.id), prenom: p.prenom, taches: [] };
-      e.taches.push({ libelle: l.libelle, horaire: l.horaire });
+      e.taches.push({ libelle: l.libelle, horaire: l.horaire, piece: (l as any).piece_id ? (nomPiece.get((l as any).piece_id) ?? '') : '' });
       parPersonne.set(cle, e);
     }
   }
@@ -122,7 +129,11 @@ Deno.serve(async (req) => {
     const empIds = (emps ?? []).filter(x => String(x.creche_id) === e.crecheId
       && (norm(x.planning_nom) === p || norm(x.prenom) === p)).map(x => x.id);
     const refIds = (refs ?? []).filter(x => String(x.creche_id) === e.crecheId && norm(String(x.name ?? '').split(/\s+/)[0]) === p).map(x => x.id);
-    bilan.liste.push(`${e.creche} · ${e.prenom} : ${e.taches.map(x => x.libelle).join(', ')}${empIds.length || refIds.length ? '' : ' (aucun compte)'}`);
+    // tâches regroupées par pièce (espace de vie, dortoir…) : « Dortoir : lits, sol · Espace de vie : tables »
+    const parPiece = new Map<string, string[]>();
+    for (const x of e.taches) parPiece.set(x.piece, [...(parPiece.get(x.piece) ?? []), x.libelle]);
+    const detail = [...parPiece.entries()].map(([pc, l]) => pc ? `${pc} : ${l.join(', ')}` : l.join(', ')).join(' · ');
+    bilan.liste.push(`${e.creche} · ${e.prenom} : ${detail}${empIds.length || refIds.length ? '' : ' (aucun compte)'}`);
     if (!empIds.length && !refIds.length) { bilan.sans_compte++; continue; }
     if (dryRun) continue;
     const res = await fetch(`${SB_URL}/functions/v1/notify-push`, {
@@ -132,7 +143,7 @@ Deno.serve(async (req) => {
         ...(empIds.length ? { employe_ids: [...new Set(empIds)] } : {}),
         ...(refIds.length ? { referent_ids: [...new Set(refIds)] } : {}),
         title: 'Nettoyages à faire aujourd’hui',
-        body: `${e.creche} : ${e.taches.slice(0, 4).map(x => x.libelle).join(', ')}${e.taches.length > 4 ? '…' : ''}`,
+        body: `${e.creche} · ${detail.length > 180 ? detail.slice(0, 177) + '…' : detail}`,
         url: './terrain.html',
         tag: `nettoyages-horaire-${t.iso}-${e.crecheId}-${p}`,
       }),

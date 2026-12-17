@@ -269,8 +269,8 @@ function pmcNettHtml(d,syn){
       syn.map(l=>'<tr'+(l.n===0?' class="nc"':'')+'><td>'+esc(l.type)+'</td><td>'+esc(l.libelle)+'</td><td>'+esc(l.freq)+'</td><td>'+l.n+'</td><td>'+esc(l.der)+'</td><td>'+esc(l.par)+'</td><td>'+esc(l.prod)+'</td></tr>'))
     +'<p class="note">Les lignes en rouge n’ont aucun nettoyage enregistré sur la période.</p>'
     +'<h4>Détail de la période ('+pmcPl(det.length,'nettoyage')+')</h4>'
-    +(det.length?pmcTable(['Date','Jeux / espace','Fait par','Produit','Observation'],
-      det.map(x=>'<tr><td>'+esc(pmcDate(x.fait_le))+'</td><td>'+esc(x.libelle)+'</td><td>'+esc(x.fait_par||'non renseigné')+'</td><td>'+esc(x.produit||'')+'</td><td>'+esc(x.observation||'')+'</td></tr>')):'<p class="note">Aucun nettoyage enregistré sur la période.</p>')
+    +(det.length?pmcTable(['Date','Pièce','Jeux / espace','Fait par','Produit','Observation'],
+      det.map(x=>{const lp=(d.plan.data||[]).find(p=>p.id===x.plan_id),pc=lp&&(d.pieces||[]).find(p=>p.id===lp.piece_id);return '<tr><td>'+esc(pmcDate(x.fait_le))+'</td><td>'+esc(pc?pc.nom:'—')+'</td><td>'+esc(x.libelle)+'</td><td>'+esc(x.fait_par||'non renseigné')+'</td><td>'+esc(x.produit||'')+'</td><td>'+esc(x.observation||'')+'</td></tr>';})):'<p class="note">Aucun nettoyage enregistré sur la période.</p>')
     +pmcLudiqueHtml(d);
 }
 function pmcProduitsHtml(d){
