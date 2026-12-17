@@ -64,6 +64,8 @@ create policy enfants_accompagnement_delete on public.enfants_accompagnement
 -- ===== PARTIE 3 : privilèges et vérification =====
 revoke all on public.enfants_accompagnement from anon;
 grant select, insert, update, delete on public.enfants_accompagnement to authenticated;
+-- Supabase accorde par défaut TRUNCATE (qui contourne la RLS), REFERENCES et TRIGGER : on les retire.
+revoke truncate, references, trigger on public.enfants_accompagnement from authenticated, anon;
 
 select
   (select count(*) from public.enfants_accompagnement) as nb_notes,
