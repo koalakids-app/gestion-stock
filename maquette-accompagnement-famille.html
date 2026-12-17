@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette — Accompagnement de l'enfant et de la famille</title>
+<style>
+:root{--k:#2f7d5b;--kd:#1f5a41;--kl:#e6f3ec;--b:#e3e6e8;--m:#6b7280;--o:#b25f00;--ol:#fff1de;--r:#c0392b;--rl:#fde8e8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f4f6f5;color:#222;font-size:14px}
+.top{background:#fff;border-bottom:1px solid var(--b);padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top b{color:var(--kd)}.sw button{border:1px solid var(--b);background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;font-weight:600}
+.sw button.on{background:var(--k);color:#fff;border-color:var(--k)}
+.wrap{max-width:760px;margin:18px auto;padding:0 14px}
+.note-maq{background:#fff8e1;border:1px dashed #e0b84c;border-radius:10px;padding:9px 13px;font-size:12.5px;margin-bottom:14px;line-height:1.5}
+.card{background:#fff;border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.fhead{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--b)}
+.av{width:44px;height:44px;border-radius:50%;background:var(--kl);display:grid;place-items:center;font-size:22px}
+.fhead h3{margin:0;font-size:16px}.fsub{font-size:12px;color:var(--m)}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--b);overflow:auto}
+.tabs span{padding:10px 12px;font-size:13px;color:var(--m);white-space:nowrap}.tabs .on{color:var(--kd);font-weight:700;border-bottom:3px solid var(--k)}
+.body{padding:14px 16px}
+.resume{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.res{background:var(--kl);border-radius:10px;padding:9px 11px}.res small{display:block;color:var(--m);font-size:11px}.res b{font-size:15px;color:var(--kd)}
+.res.or{background:var(--ol)}.res.or b{color:var(--o)}
+.priv{font-size:12px;color:var(--m);background:#f1f3f4;border-radius:8px;padding:7px 10px;margin-bottom:12px;display:flex;gap:6px}
+.add{border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:14px;background:#fcfdfc}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{border:1px solid var(--b);background:#fff;border-radius:16px;padding:4px 11px;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--k);color:#fff;border-color:var(--k)}
+textarea,input[type=date],select{width:100%;border:1px solid var(--b);border-radius:8px;padding:8px;font:inherit}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}.row label{font-size:12.5px;display:flex;gap:5px;align-items:center}
+.row input[type=date]{width:auto}
+.btn{background:var(--k);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.btn.sm{background:#fff;color:var(--kd);border:1px solid var(--b);padding:4px 10px;font-size:12px;font-weight:600}
+.tl{position:relative;margin-left:8px;border-left:2px solid var(--b);padding-left:16px}
+.it{position:relative;margin-bottom:12px;background:#fff;border:1px solid var(--b);border-radius:11px;padding:10px 12px}
+.it:before{content:"";position:absolute;left:-23px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--k);border:2px solid #fff}
+.it.sv:before{background:var(--o)}.it.ok{opacity:.65}
+.meta{font-size:11.5px;color:var(--m);display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
+.tag{border-radius:6px;padding:1px 8px;font-weight:700;font-size:11px;background:var(--kl);color:var(--kd)}
+.tag.attention{background:var(--rl);color:var(--r)}.tag.rendez_vous{background:#e8effd;color:#2c4fa3}.tag.familiarisation{background:#f1e8fd;color:#6a3aa8}.tag.enfant{background:#e3f4f6;color:#1d6c78}
+.relance{background:var(--ol);color:var(--o);border-radius:6px;padding:1px 8px;font-weight:700;font-size:11px}
+.relance.late{background:var(--rl);color:var(--r)}
+.fam{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--b)}
+.fam:first-child{border-top:0}.fam .n{font-weight:700}.pill{border-radius:10px;padding:2px 9px;font-size:11.5px;font-weight:700}
+.hidden{display:none}
+@media(max-width:560px){.resume{grid-template-columns:1fr}}
+</style></head><body>
+<div class="top"><b>Maquette</b> Accompagnement enfant et famille
+  <span class="sw" style="margin-left:auto"><button id="b1" class="on" onclick="vue(1)">Fiche enfant › Accompagnement</button> <button id="b2" onclick="vue(2)">Vue crèche « Suivi des familles »</button></span></div>
+<div class="wrap">
+<div class="note-maq">Maquette non branchée : les notes saisies restent dans cette page. Rien n'est enregistré. Cliquez, ajoutez une note, filtrez, cochez « fait ».</div>
+
+<div id="v1">
+ <div class="card">
+  <div class="fhead"><div class="av">🧒</div><div><h3>Léo B.</h3><div class="fsub">Crèche d'Ollioules · 22 mois · Entré·e le 02/09/2026</div></div></div>
+  <div class="tabs"><span>Identité</span><span>Parents</span><span>Contrat</span><span>Documents</span><span>Suivi</span><span class="on">Accompagnement</span></div>
+  <div class="body">
+   <div class="resume">
+    <div class="res"><small>Dernier échange avec la famille</small><b id="rDer">—</b></div>
+    <div class="res or"><small>À suivre</small><b id="rSuiv">0</b></div>
+    <div class="res"><small>Notes au total</small><b id="rTot">0</b></div>
+   </div>
+   <div class="priv">🔒 <span>Notes <b>internes à l'équipe</b> (direction et référent·e·s de la crèche). Jamais visibles des parents ni des employé·e·s. Pas de données de santé détaillées ici : utilisez le registre de soins.</span></div>
+
+   <div class="add">
+    <div class="chips" id="chCat"></div>
+    <textarea id="txt" placeholder="Ex. : Échange avec la maman à la remise : elle s'inquiète des siestes. Nous convenons d'un point dans 15 jours."></textarea>
+    <div class="row">
+      <label><input type="checkbox" id="sv" onchange="document.getElementById('dt').disabled=!this.checked"> À suivre</label>
+      <label>Relance le <input type="date" id="dt" disabled></label>
+      <label>Avec <select id="avec" style="width:auto"><option>Les deux parents</option><option>Parent 1 — Claire B.</option><option>Parent 2 — Samir B.</option><option>Aucun échange (observation d'équipe)</option></select></label>
+      <button class="btn" style="margin-left:auto" onclick="ajouter()">Enregistrer la note</button>
+    </div>
+   </div>
+
+   <div class="chips" id="chFiltre"></div>
+   <div class="tl" id="tl"></div>
+  </div>
+ </div>
+</div>
+
+<div id="v2" class="hidden">
+ <div class="card">
+  <div class="fhead"><div class="av">🏡</div><div><h3>Suivi des familles</h3><div class="fsub">Demandes › Enfants &amp; suivi · Crèche d'Ollioules</div></div></div>
+  <div class="body">
+   <div class="resume">
+    <div class="res or"><small>Notes « à suivre » en retard</small><b>1</b></div>
+    <div class="res or"><small>À suivre cette semaine</small><b>2</b></div>
+    <div class="res"><small>Familles sans échange noté depuis 60 j</small><b>4</b></div>
+   </div>
+   <div class="chips"><span class="chip on">À suivre</span><span class="chip">Points d'attention</span><span class="chip">Sans échange récent</span><span class="chip">Familiarisation en cours</span></div>
+   <div style="border:1px solid var(--b);border-radius:12px;overflow:hidden">
+    <div class="fam"><div><div class="n">Léo B. <span class="tag attention">Point d'attention</span></div><div class="fsub">Inquiétude de la maman sur les siestes · relance prévue</div></div><span class="relance late">en retard · 10/12</span></div>
+    <div class="fam"><div><div class="n">Inès M. <span class="tag familiarisation">Familiarisation</span></div><div class="fsub">Bilan de fin de familiarisation avec les parents</div></div><span class="relance">le 18/12</span></div>
+    <div class="fam"><div><div class="n">Tom R. <span class="tag rendez_vous">Rendez-vous</span></div><div class="fsub">Point sur le passage chez les grands</div></div><span class="relance">le 22/12</span></div>
+    <div class="fam"><div><div class="n">Yasmine K.</div><div class="fsub">Dernier échange noté il y a 94 jours</div></div><button class="btn sm">Ouvrir la fiche</button></div>
+   </div>
+   <p style="font-size:12px;color:var(--m);margin-bottom:0">Un clic ouvre l'onglet Accompagnement de la fiche. Les « à suivre » arrivent aussi dans « Ma journée » de la direction et du référent·e (même principe que les autres rappels).</p>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+const CATS={famille:'👪 Échange famille',enfant:'🧒 Observation enfant',rendez_vous:'📅 Rendez-vous',attention:'⚠️ Point d\'attention',familiarisation:'🌱 Familiarisation'};
+let cat='famille',filtre='tous';
+let notes=[
+ {c:'attention',t:"La maman s'inquiète des siestes (réveils fréquents). À reprendre avec l'équipe des bébés avant de la revoir.",a:'Sophie L., référente',d:'2026-12-01',sv:true,r:'2026-12-10',ok:false,avec:'Parent 1 — Claire B.'},
+ {c:'familiarisation',t:"Familiarisation terminée en 3 semaines, séparation sereine le matin. Papa très à l'aise.",a:'Sophie L., référente',d:'2026-09-28',sv:false,ok:false,avec:'Les deux parents'},
+ {c:'famille',t:"Échange de fin de journée : la famille déménage en janvier, horaires à confirmer.",a:'Direction',d:'2026-11-14',sv:true,r:'2026-12-20',ok:false,avec:'Parent 2 — Samir B.'}
+];
+function fmt(d){return new Date(d).toLocaleDateString('fr-FR')}
+function vue(n){v1.classList.toggle('hidden',n!=1);v2.classList.toggle('hidden',n!=2);b1.classList.toggle('on',n==1);b2.classList.toggle('on',n==2)}
+function chips(){
+ chCat.innerHTML=Object.entries(CATS).map(([k,l])=>`<span class="chip ${k==cat?'on':''}" onclick="cat='${k}';chips()">${l}</span>`).join('');
+ chFiltre.innerHTML=[['tous','Tout'],['suivre','À suivre'],...Object.entries(CATS)].map(([k,l])=>`<span class="chip ${k==filtre?'on':''}" onclick="filtre='${k}';chips();rendre()">${l}</span>`).join('');
+}
+function rendre(){
+ const today='2026-12-17';
+ const l=notes.filter(n=>filtre=='tous'||(filtre=='suivre'?(n.sv&&!n.ok):n.c==filtre)).sort((a,b)=>b.d.localeCompare(a.d));
+ tl.innerHTML=l.map(n=>{const i=notes.indexOf(n);const late=n.sv&&!n.ok&&n.r&&n.r<today;
+  return `<div class="it ${n.sv&&!n.ok?'sv':''} ${n.ok?'ok':''}"><div class="meta"><span class="tag ${n.c}">${CATS[n.c]}</span><span>${fmt(n.d)}</span><span>${n.a}</span><span>· avec : ${n.avec}</span></div>
+  <div>${n.t.replace(/</g,'&lt;')}</div>
+  ${n.sv?`<div class="row"><span class="relance ${late?'late':''}">${n.ok?'✓ Suivi fait':'À suivre'}${n.r?' · relance le '+fmt(n.r):''}</span>${n.ok?'':`<button class="btn sm" onclick="notes[${i}].ok=true;rendre()">Marquer comme fait</button>`}</div>`:''}
+  <div class="row"><button class="btn sm" onclick="alert('Modifier (maquette)')">Modifier</button><button class="btn sm" onclick="notes.splice(${i},1);rendre()">Supprimer</button></div></div>`}).join('')||'<div style="color:var(--m)">Aucune note.</div>';
+ rTot.textContent=notes.length;rSuiv.textContent=notes.filter(n=>n.sv&&!n.ok).length;
+ const e=notes.filter(n=>n.avec.indexOf('Aucun')!=0&&(n.c=='famille'||n.c=='rendez_vous')).map(n=>n.d).sort().pop();
+ rDer.textContent=e?fmt(e):'—';
+}
+function ajouter(){
+ if(!txt.value.trim())return alert('Écrivez une note.');
+ notes.push({c:cat,t:txt.value.trim(),a:'Vous, référent·e',d:'2026-12-17',sv:sv.checked,r:sv.checked?dt.value:null,ok:false,avec:avec.value});
+ txt.value='';sv.checked=false;dt.value='';dt.disabled=true;rendre();
+}
+chips();rendre();
+</script></body></html>

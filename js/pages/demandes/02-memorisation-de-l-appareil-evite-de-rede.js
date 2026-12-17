@@ -352,6 +352,7 @@ function empMaybeOpenFromUrl(){
     const empId=q.get('employe');
     // Notification « questionnaire rempli » du recrutement (edge function dossier-candidat).
     if(q.get('section')==='recrutement'){history.replaceState(null,'',location.pathname);showMain('remplacantes');rmpShowView('recrutement',document.getElementById('rmp-tab-recrutement'));return;}
+    if(q.get('section')==='famsuivi'){history.replaceState(null,'',location.pathname);showMain('famsuivi');return;}
     if(q.get('section')==='employes'&&!empId){history.replaceState(null,'',location.pathname);showMain('employes');return;}
     if(!empId)return;
     history.replaceState(null,'',location.pathname);
@@ -559,7 +560,7 @@ else accObserveBadges();
 
 function showMain(tab){
   _mainCourant=tab;
-  ['accueil','demands','incidents','mcm','presence','referents','employes','planning','evenements','dashboard','fraisik','fraispro','remplacantes','ref-dashboard','insc-suivi','vaccinations','couches','album','livres','organigramme','enfants','afaire','notes','actions','reunions-equipe','stagiaires','partenaires'].forEach(t=>{
+  ['accueil','demands','incidents','mcm','presence','referents','employes','planning','evenements','dashboard','fraisik','fraispro','remplacantes','ref-dashboard','insc-suivi','vaccinations','couches','album','famsuivi','livres','organigramme','enfants','afaire','notes','actions','reunions-equipe','stagiaires','partenaires'].forEach(t=>{
     const cont=document.getElementById('main-'+t),btn=document.getElementById('mnav-'+t);
     if(cont)cont.classList.toggle('active',t===tab);
     if(btn)btn.classList.toggle('active',t===tab);
@@ -588,6 +589,7 @@ function showMain(tab){
   if(tab==='vaccinations')vacInit();
   if(tab==='couches')coucheInit();
   if(tab==='album')albInit();
+  if(tab==='famsuivi')accpVueInit();
   if(tab==='livres')lcInit();
   if(tab==='organigramme')ogInit();
   if(tab==='enfants')enfInit();
