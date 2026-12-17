@@ -144,12 +144,20 @@ async function rtMenuDuJour(iso){
   return data||null;
 }
 /* un plat commun à plusieurs profils n'apparaît qu'une fois, avec ses profils en étiquette */
+/* Plat « sans viande » proposé en alternative à une viande (dos de colin / omelette à côté d'un bœuf, d'un agneau…) :
+   à contrôler seulement si un enfant du profil au régime SV est présent (profils.<profil>_sv, sql/remise_temperature_profils_sv.sql). */
+const RT_SANS_VIANDE=/poisson|colin|saumon|cabillaud|merlu|lieu\b|thon|truite|dorade|sole\b|omelette|[œo]ufs?\b/i;
+const RT_VIANDE=/b[œo]uf|agneau|porc|veau|poulet|dinde|jambon|volaille|saucisse|canard|lapin|steak|hach[ée]|rôti|roti|sauté de|egr[ée]n[ée]|[ée]minc[ée]|boulette|escalope|cuisse/i;
+function rtAlternativeSV(nom,liste){return RT_SANS_VIANDE.test(nom)&&!RT_VIANDE.test(nom)&&liste.some(function(t){return RT_VIANDE.test(String(t||''));});}
 function rtPlatsDuMenu(m,profils){
   const vus={},res=[];
   RT_PROFILS.forEach(function(pr){
     if(profils&&profils.connu&&!(profils[pr[0]]>0))return;   /* aucun enfant présent de ce profil : pas de plat à contrôler */
-    (m&&Array.isArray(m[pr[0]])?m[pr[0]]:[]).forEach(function(t){
+    const liste=m&&Array.isArray(m[pr[0]])?m[pr[0]]:[];
+    const svConnu=profils&&profils.connu&&profils[pr[0]+'_sv']!=null;
+    liste.forEach(function(t){
       const nom=String(t||'').trim();if(!nom)return;
+      if(svConnu&&!(profils[pr[0]+'_sv']>0)&&rtAlternativeSV(nom,liste))return;   /* alternative sans viande, aucun enfant SV présent */
       const cle=nom.toLowerCase();
       if(!vus[cle]){vus[cle]={plat:nom,tags:[],mixage:false};res.push(vus[cle]);}
       vus[cle].tags.push(pr[1]);
