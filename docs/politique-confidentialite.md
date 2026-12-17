@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-Dernière mise à jour : 12 novembre 2026
+Dernière mise à jour : 17 décembre 2026
 
 Cette politique explique quelles informations personnelles Koala Kids recueille dans son application et sur ses pages en ligne (préinscription, espace famille, lien de signature, dépôt de documents, lien de candidature), pourquoi, combien de temps, et comment exercer vos droits. Elle s'adresse aux **familles**, au **personnel**, aux **candidats à un emploi**, aux **stagiaires** et aux **intervenants extérieurs**.
 
@@ -24,6 +24,7 @@ L'application est conçue et maintenue par David Bucari, qui agit comme sous-tra
 | **Accueillir l'enfant** au quotidien : dossier, présences, pointage, repas, facturation | Identité, naissance, adresse, parents et personnes autorisées, régime alimentaire, allergies, pièces administratives, heures d'arrivée et de départ, factures | Exécution du contrat ; obligations légales (réglementation de l'accueil du jeune enfant, comptabilité) |
 | **Santé de l'enfant** : projet d'accueil individualisé (PAI), médicaments sur ordonnance, soins, vaccinations | Pathologies, allergies, ordonnances, vaccins, incidents, pièces jointes | Obligations légales et sauvegarde des intérêts vitaux de l'enfant ; données de santé traitées avec les précautions de l'article 9 du RGPD |
 | **Suivi du développement** de l'enfant et partage avec vous | Observations, jalons, synthèses | Mission d'accueil (intérêt légitime) |
+| **Accompagnement de l'enfant et de la famille** : notes internes de l'équipe (échanges avec les parents, observations, rendez-vous, points d'attention, familiarisation) | Notes libres rédigées par la direction et les référent·e·s, avec leur date, leur auteur·e, le parent concerné et une éventuelle date de relance ; **jamais visibles des familles** | Mission d'accueil (intérêt légitime) |
 | **Espace famille** : informations, documents, code de pointage en images, notifications | Code d'accès, adresse e-mail, messages lus, documents déposés, abonnement aux notifications | Exécution du contrat ; notifications : votre consentement |
 | **Photos** des enfants et remise aux parents au départ | Photos, classées par enfant | Droit à l'image signé à l'entrée |
 | **Classement des photos par reconnaissance du visage** (option, désactivée par défaut) | Empreinte numérique du visage (128 nombres) de l'enfant, uniquement pour ceux dont les parents ont donné un accord distinct | Votre consentement explicite, retirable à tout moment (voir §4) |
@@ -68,6 +69,7 @@ Le **classement par reconnaissance du visage** est une option réservée aux cr�
 
 - Au sein de l'organisation : la direction, et les référent·e·s et équipes **de la crèche concernée** uniquement. Chaque employé·e ne voit que son propre espace.
 - Les familles : uniquement les informations de leur enfant, par lien personnel.
+- Les **notes d'accompagnement** de l'équipe sont réservées à la direction et aux référent·e·s de la crèche concernée : ni les familles, ni les autres employé·e·s n'y ont accès. Les notifications de rappel n'indiquent qu'un nombre de notes, jamais de nom d'enfant ni de contenu.
 - Le **traiteur** reçoit des effectifs de repas par catégorie (bébés, moyens, grands, régimes), sans nom d'enfant.
 - Les **autorités** (PMI, contrôle sanitaire, justice) sur demande légale.
 
@@ -92,6 +94,7 @@ Certains de ces prestataires sont établis aux États-Unis : les transferts repo
 |---|---|
 | Demande de préinscription restée sans suite | 1 an |
 | Dossier de l'enfant (présences, santé, suivi) | 5 ans après la sortie, puis suppression ou anonymisation |
+| Notes d'accompagnement de l'enfant et de la famille | Durée de l'accueil ; supprimées avec le dossier de l'enfant, au plus tard 5 ans après la sortie |
 | Contrat d'accueil et preuves de signature | Durée du contrat + 5 ans |
 | Factures et pièces comptables | 10 ans |
 | Registre de remise en température et de sécurité alimentaire | 3 ans minimum |
