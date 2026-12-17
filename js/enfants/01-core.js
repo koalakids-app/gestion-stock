@@ -289,7 +289,11 @@ function enfFicheTab(tab, btn){
   const cible = btn || document.querySelector('#enf-fiche-onglets .fonglet[data-enftab="'+tab+'"]');
   if(cible) cible.classList.add('actif');
   const corps = document.querySelector('#modal-enf-fiche-wrap .fbody'); if(corps) corps.scrollTop = 0;
-  ENF_FICHE_TABS.forEach(t=>{
+  /* Onglets lus dans le DOM (et non dans ENF_FICHE_TABS seul) : un onglet ajouté dans la page
+     s'affiche même si une ancienne copie de ce script est encore en cache. */
+  const ids=new Set(ENF_FICHE_TABS);
+  document.querySelectorAll('#enf-fiche-onglets .fonglet[data-enftab]').forEach(b=>ids.add(b.dataset.enftab));
+  ids.forEach(t=>{
     const el=document.getElementById('enf-fiche-'+t);
     if(el) el.classList.toggle('active',t===tab);
   });
