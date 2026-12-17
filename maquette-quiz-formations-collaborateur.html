@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Maquette — Formation dans Mon espace (côté collaborateur)</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+:root{--violet:#4A3F9F;--violet-d:#3B3280;--orange:#E8621A;--orange-l:#FFF1E3;--violet-l:#EEECFA;--bg:#FDF8F2;--muted:#6F6A8C;--line:#EBE5F3;--green:#23895A;--green-l:#E6F5EE;--red:#C23B33;--red-l:#FDECEA;--ink:#2B2740;--amber:#B25E00;--amber-l:#FFF3DC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',system-ui,sans-serif;background:#E9E5F2;color:var(--ink);font-size:15px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #9B8FEA;outline-offset:2px}
+.proto{background:var(--ink);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:7px 10px}
+.stage{display:flex;gap:36px;justify-content:center;align-items:flex-start;padding:24px 16px 40px;flex-wrap:wrap}
+.notes{max-width:340px;position:sticky;top:20px;font-size:13.5px}
+.notes h2{font-family:'Baloo 2',cursive;color:var(--violet);font-size:20px;margin-bottom:8px}
+.notes ul{padding-left:18px;color:var(--muted);line-height:1.6}.notes li{margin-bottom:6px}.notes li b{color:var(--ink)}
+.notes .hint{margin-top:14px;background:#fff;border-radius:12px;padding:10px 12px;color:var(--muted)}
+
+/* téléphone */
+.phone{width:390px;max-width:100%;height:800px;background:var(--bg);border-radius:34px;border:8px solid var(--ink);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(43,39,64,.25)}
+.top{background:var(--violet);color:#fff;padding:14px 18px 12px;display:flex;align-items:center;gap:10px}
+.top b{font-family:'Baloo 2',cursive;font-size:18px;flex:1}
+.top .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.scroll{flex:1;overflow-y:auto;padding:14px 14px 20px}
+h1{font-family:'Baloo 2',cursive;font-size:24px;color:var(--violet);line-height:1.1}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 12px}
+.seg{display:flex;background:#F1EFF7;border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:11px;font-weight:800;color:var(--muted);display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px}
+.seg button.on{background:#fff;color:var(--violet);box-shadow:0 1px 4px rgba(43,39,64,.14)}
+.cnt{background:var(--orange);color:#fff;border-radius:20px;font-size:11.5px;padding:0 7px;min-width:20px;line-height:19px}
+.cnt.z{background:var(--green)}
+.v{display:none}.v.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.hero{background:linear-gradient(135deg,var(--violet),#6A5CD0);color:#fff;border:0;position:relative;overflow:hidden}
+.hero .k{font-size:12px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.5px}
+.hero h2{font-family:'Baloo 2',cursive;font-size:21px;line-height:1.15;margin:4px 0 4px}
+.hero p{opacity:.9;font-size:13.5px}
+.hero .ring{position:absolute;right:14px;top:14px;width:58px;height:58px}
+.hero.ok{background:linear-gradient(135deg,#1F7A50,#34A672)}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-weight:800;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:center;width:100%}
+.btn.w{background:#fff;color:var(--violet);margin-top:12px}
+.btn.p{background:var(--violet);color:#fff;margin-top:10px}
+.btn.o{background:var(--orange);color:#fff;margin-top:10px}
+.btn.g{background:#F1EFF7;color:var(--muted)}
+.btn.s{padding:10px 14px;font-size:14px}
+.alert{background:var(--amber-l);border-color:#F3D9A4}
+.alert .k{color:var(--amber);font-weight:800;font-size:12.5px;display:flex;gap:6px;align-items:center}
+.alert b{display:block;margin:3px 0 0;line-height:1.3}
+.sec{font-family:'Baloo 2',cursive;font-size:17px;color:var(--violet);margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
+.sec small{font-family:'Nunito';font-size:12.5px;color:var(--muted);font-weight:700;margin-left:auto}
+.badge{font-size:11.5px;font-weight:800;border-radius:20px;padding:2px 9px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.b-g{background:var(--green-l);color:var(--green)}.b-a{background:var(--amber-l);color:var(--amber)}.b-v{background:var(--violet-l);color:var(--violet)}.b-o{background:var(--orange-l);color:var(--orange)}
+.fh{display:flex;gap:10px;align-items:flex-start}.fh b{flex:1;line-height:1.3}
+.ico{width:38px;height:38px;border-radius:12px;background:var(--violet-l);color:var(--violet);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.steps{display:flex;margin:12px 0 4px;align-items:flex-start}
+.stp{flex:1;text-align:center;font-size:11.5px;font-weight:800;color:var(--muted);position:relative}
+.stp::before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:3px;background:#E3DEEE}
+.stp:first-child::before{display:none}
+.stp i{font-style:normal;position:relative;z-index:1;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #E3DEEE;display:flex;align-items:center;justify-content:center;margin:0 auto 3px;font-size:11px}
+.stp.d{color:var(--green)}.stp.d i{background:var(--green);border-color:var(--green);color:#fff}.stp.d::before{background:var(--green)}
+.stp.c{color:var(--orange)}.stp.c i{border-color:var(--orange);color:var(--orange);box-shadow:0 0 0 4px var(--orange-l)}.stp.c::before{background:var(--green)}
+.info{font-size:12.5px;color:var(--muted);margin-top:6px}
+.info.w{color:var(--amber);font-weight:700}
+/* planning */
+.wk{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.wk:last-child{border:0}
+.wk .n{width:44px;flex:none;text-align:center;font-family:'Baloo 2',cursive;font-weight:700;color:var(--muted);line-height:1.1}.wk .n small{display:block;font-family:'Nunito';font-size:10.5px;font-weight:700}
+.wk.cur{background:var(--orange-l);margin:0 -16px;padding:10px 16px;border-radius:14px;border:0}.wk.cur .n{color:var(--orange)}
+.wk .q{flex:1;min-width:0}
+.ql{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}.ql .tx{flex:1;line-height:1.3}
+.dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;font-weight:800}
+.dot.d{background:var(--green-l);color:var(--green)}.dot.l{background:var(--amber-l);color:var(--amber)}.dot.t{background:#F1EFF7;color:#9893B2}.dot.now{background:var(--orange);color:#fff}
+.lnk{border:0;background:none;color:var(--violet);font-weight:800;font-size:13px;text-decoration:underline;padding:0}
+/* réalisé */
+.done{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}.done:last-child{border:0}
+.done .t{flex:1;min-width:0}.done b{display:block;font-size:14px;line-height:1.3}.done small{color:var(--muted);font-size:12px}
+.axes{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.ax{font-size:11.5px;font-weight:700;border-radius:20px;padding:2px 9px}
+.ax.a{background:var(--green-l);color:var(--green)}.ax.c{background:var(--violet-l);color:var(--violet)}.ax.r{background:var(--orange-l);color:var(--orange)}
+.exp{border:0;background:none;color:var(--violet);font-weight:800;font-size:12.5px;padding:4px 0;margin-top:2px}
+.leg{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+/* nav bas */
+.tabbar{display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 4px 10px}
+.tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:800;color:var(--muted);padding:4px 0;position:relative}
+.tabbar i{font-size:23px}.tabbar button.on{color:var(--violet)}
+.tabbar .bd{position:absolute;top:0;left:56%;background:var(--orange);color:#fff;border-radius:20px;font-size:10.5px;padding:0 6px;line-height:17px}
+/* feuille */
+.sh-ov{position:absolute;inset:0;background:rgba(43,39,64,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.sh-ov.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:20px 18px 24px;transform:translateY(105%);transition:transform .22s;z-index:11}
+.sheet.on{transform:none}
+.sheet h3{font-family:'Baloo 2',cursive;font-size:19px;color:var(--violet);line-height:1.2}
+.sheet p{color:var(--muted);font-size:14px;margin:6px 0 4px}
+.toast{position:absolute;left:14px;right:14px;top:64px;background:var(--ink);color:#fff;border-radius:14px;padding:11px 14px;font-weight:700;font-size:13.5px;opacity:0;transform:translateY(-10px);transition:.2s;z-index:20;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+@media(max-width:480px){.stage{padding:0}.notes{display:none}.phone{border-radius:0;border:0;height:calc(100vh - 31px);height:calc(100dvh - 31px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="proto">MAQUETTE · données de démonstration · onglet « Formation » de Mon espace (<code>collaborateur.html</code>), sur téléphone</div>
+<div class="stage">
+  <aside class="notes">
+    <h2>Ce qui change pour la personne</h2>
+    <ul>
+      <li><b>Une question en tête de page</b> : « qu'est-ce que je fais maintenant ? » La carte du haut propose le prochain quiz, avec un seul gros bouton.</li>
+      <li><b>Trois vues au lieu de deux cartes empilées</b> : À faire, Planning, Réalisé.</li>
+      <li><b>Les formations se lisent en trois étapes</b> (Lire, Quiz, Valider) : on voit où l'on en est et le bouton propose toujours l'étape suivante.</li>
+      <li><b>Le retard est visible mais sans reproche</b> : une carte ambre, un bouton pour le rattraper.</li>
+      <li><b>Les repères d'un quiz</b> (point d'appui, en construction, à accompagner) restent dans Réalisé, à plier / déplier.</li>
+    </ul>
+    <p class="hint">Essayez : « Commencer le quiz », faire avancer une formation d'étape en étape, puis « J'ai lu et compris ».</p>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="top"><b>Mon espace</b><span class="av">AL</span></div>
+    <div class="scroll" id="scroll">
+      <h1>Formation</h1>
+      <p class="sub">Jeudi 17 décembre · semaine 8 du parcours</p>
+      <div class="seg" role="tablist" aria-label="Vues">
+        <button class="on" data-v="faire">À faire <span class="cnt" id="c-faire">0</span></button>
+        <button data-v="plan">Planning</button>
+        <button data-v="fait">Réalisé</button>
+      </div>
+
+      <div class="v on" id="v-faire"></div>
+      <div class="v" id="v-plan"></div>
+      <div class="v" id="v-fait"></div>
+    </div>
+    <nav class="tabbar" aria-label="Mon espace">
+      <button><i class="ti ti-home"></i>Accueil</button>
+      <button><i class="ti ti-bell"></i>Infos</button>
+      <button><i class="ti ti-calendar-week"></i>Planning</button>
+      <button><i class="ti ti-clock-hour-4"></i>Heures</button>
+      <button class="on"><i class="ti ti-school"></i>Formation<span class="bd" id="c-nav">0</span></button>
+    </nav>
+    <div class="sh-ov" id="ov" onclick="fermer()"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tm;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ---------- données de démonstration (titres du planning réel) ---------- */
+const TITRES={1:'Partenariat et confiance avec les familles',2:'Regard sur le jeune enfant et ses apprentissages',3:'Posture « port d’attache »',4:'Posture « phare »',5:'Posture « boussole »',6:'Autonomie et soins d’hygiène',7:'Repas',8:'Sommeil',9:'Premiers secours et urgences vitales',10:'Enfant malade, soins et médicaments',11:'Sécurité des lieux et situations d’urgence',12:'Sorties',13:'Protection de l’enfance',14:'Hygiène des locaux, du matériel et du personnel',15:'Alimentation et HACCP',16:'Cadre professionnel'};
+const SEM=[[1,9,'26 – 30 oct.'],[2,13,'2 – 6 nov.'],[3,11,'9 – 13 nov.'],[4,10,'16 – 20 nov.'],[5,16,'23 – 27 nov.'],[6,14,'30 nov. – 4 déc.'],[7,15,'7 – 11 déc.'],[8,12,'14 – 18 déc.']];
+const COUR=8;
+const FAIT=new Set([1,2,3,4,5,6,7,8,9,10,11,13,15,16]);           /* thèmes déjà passés ; manquent 12 (cette semaine) et 14 (semaine 6) */
+const DATES={1:'28 oct.',2:'4 nov.',3:'10 nov.',4:'18 nov.',5:'25 nov.',6:'2 déc.',7:'9 déc.',8:'15 déc.',9:'27 oct.',10:'19 nov.',11:'12 nov.',13:'5 nov.',15:'10 déc.',16:'24 nov.'};
+const PROFIL={8:[['Rythme de l’enfant','a'],['Endormissement','c'],['Environnement du sommeil','r']],7:[['Repas, un temps éducatif','a'],['Autonomie à table','a'],['Allergies','c']]};
+const FORM=[
+ {id:'f1',titre:'Accompagner les pleurs',etape:0,info:'2 parties lues sur 3',date:null},
+ {id:'f2',titre:'Aménager l’espace',etape:1,info:'Quiz à réussir (80 % minimum) — meilleur score : 70 %',alerte:true,date:null},
+ {id:'f3',titre:'Les transmissions du soir',etape:2,info:'Quiz réussi : 90 %',date:null},
+ {id:'f4',titre:'Le premier jour',etape:3,info:'',date:'3 déc.',pct:88}
+];
+const ETAPES=['Lire','Quiz','Valider'];
+
+/* ---------- rendu ---------- */
+const reste=()=>SEM.slice(0,COUR).flatMap(s=>[s[0],s[1]]).filter(t=>!FAIT.has(t));
+const retard=()=>SEM.slice(0,COUR-1).flatMap(s=>[s[0],s[1]]).filter(t=>!FAIT.has(t));
+const cetteSem=()=>SEM[COUR-1].slice(0,2).filter(t=>!FAIT.has(t));
+function ring(done,total){const r=24,c=2*Math.PI*r,o=c*(1-done/total);return `<svg class="ring" viewBox="0 0 58 58" role="img" aria-label="${done} quiz sur ${total}"><circle cx="29" cy="29" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle cx="29" cy="29" r="${r}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${o}" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${done}/${total}</text></svg>`}
+function vueFaire(){
+  const cs=cetteSem(),rt=retard(),fo=FORM.filter(f=>f.etape<3),nbQuiz=FAIT.size;
+  let h='';
+  if(cs.length){const t=cs[0];
+    h+=`<div class="card hero">${ring(nbQuiz,16)}<div class="k">Cette semaine · 14 – 18 déc.</div><h2 style="max-width:230px">${cs.length>1?'2 quiz vous attendent':'Plus qu’un quiz'}</h2><p>Thème ${t} · ${esc(TITRES[t])}<br>Environ 10 minutes, sans note.</p><button class="btn w" onclick="passer(${t})"><i class="ti ti-player-play"></i>Commencer le quiz</button></div>`}
+  else h+=`<div class="card hero ok">${ring(nbQuiz,16)}<div class="k">Cette semaine · 14 – 18 déc.</div><h2 style="max-width:230px">Semaine 8 terminée</h2><p>Merci. Prochain rendez-vous : le rattrapage, du 21 au 24 décembre.</p></div>`;
+  if(rt.length)h+=`<div class="card alert"><div class="k"><i class="ti ti-clock-exclamation"></i>À rattraper</div>${rt.map(t=>`<b>Thème ${t} · ${esc(TITRES[t])}</b><span class="info" style="display:block">Prévu semaine ${SEM.findIndex(s=>s.includes(t))+1}</span><button class="btn p s" style="width:auto;margin-top:8px;padding:9px 16px" onclick="passer(${t})">Le passer maintenant</button>`).join('')}</div>`;
+  h+=`<div class="sec"><i class="ti ti-book-2"></i>Mes formations<small>${fo.length} en cours</small></div>`;
+  h+=fo.length?fo.map(carteForm).join(''):'<div class="card" style="text-align:center;color:var(--muted)">Aucune formation en attente.</div>';
+  $('#v-faire').innerHTML=h;
+}
+function cta(f){
+  if(f.etape===0)return `<button class="btn o" onclick="avancer('${f.id}')"><i class="ti ti-book-2"></i>Continuer la lecture</button>`;
+  if(f.etape===1)return `<button class="btn o" onclick="avancer('${f.id}')"><i class="ti ti-player-play"></i>${f.alerte?'Repasser le quiz':'Passer le quiz'}</button>`;
+  return `<button class="btn p" onclick="ouvrirValider('${f.id}')"><i class="ti ti-check"></i>J’ai lu et compris</button>`}
+function carteForm(f){
+  return `<div class="card"><div class="fh"><span class="ico"><i class="ti ti-book-2"></i></span><b>${esc(f.titre)}</b><span class="badge ${f.etape===2?'b-g':'b-o'}">${f.etape===2?'À valider':'En cours'}</span></div>
+  <div class="steps" aria-label="Étapes de la formation">${ETAPES.map((e,i)=>`<div class="stp ${i<f.etape?'d':i===f.etape?'c':''}"><i>${i<f.etape?'✓':i+1}</i>${e}</div>`).join('')}</div>
+  ${f.info?`<p class="info ${f.alerte?'w':''}">${f.alerte?'<i class="ti ti-refresh"></i> À revoir : ':''}${esc(f.info)}</p>`:''}${cta(f)}</div>`}
+function vuePlan(){
+  const ligne=(t,w)=>{const fait=FAIT.has(t),cur=w===COUR,lt=w<COUR;
+    return `<div class="ql"><span class="dot ${fait?'d':lt?'l':cur?'now':'t'}">${fait?'✓':lt?'!':cur?'•':''}</span><span class="tx">Thème ${t} · ${esc(TITRES[t])}</span>${fait?'':cur||lt?`<button class="lnk" onclick="passer(${t})">${lt?'Rattraper':'Passer'}</button>`:''}</div>`};
+  $('#v-plan').innerHTML=`<div class="card"><p class="info" style="margin:0 0 4px">Deux quiz par semaine, sans note : ils donnent un repère par axe, dont on parle ensuite en équipe. <b>Vos liens sont personnels.</b></p>`+
+   SEM.slice().reverse().map(s=>{const w=s[0]===undefined?0:SEM.indexOf(s)+1;return `<div class="wk ${w===COUR?'cur':''}"><div class="n">S${w}<small>${s[2]}</small></div><div class="q">${ligne(s[0],w)}${ligne(s[1],w)}</div></div>`}).join('').replace(/^/,
+   `<div class="wk"><div class="n">S9<small>21 – 24 déc.</small></div><div class="q"><div class="ql"><span class="dot t"></span><span class="tx">Règlement intérieur · rattrapage<br><small style="color:var(--muted)">Bientôt disponible</small></span></div></div></div>`)+`</div>`;
+}
+function vueFait(){
+  const faits=FORM.filter(f=>f.etape===3);
+  const ordre=[8,7,...[...FAIT].filter(t=>![8,7].includes(t)).sort((a,b)=>a-b)];
+  $('#v-fait').innerHTML=`<div class="sec" style="margin-top:2px"><i class="ti ti-certificate"></i>Formations validées<small>${faits.length}</small></div><div class="card">${faits.length?faits.map(f=>`<div class="done"><span class="dot d">✓</span><div class="t"><b>${esc(f.titre)}</b><small>Validée le ${f.date} · quiz ${f.pct} %</small></div></div>`).join(''):'<p class="info" style="margin:0">Aucune pour l’instant.</p>'}</div>
+  <div class="sec"><i class="ti ti-checklist"></i>Quiz passés<small>${FAIT.size} sur 16</small></div><div class="card">${ordre.map(t=>`<div class="done"><span class="dot d">✓</span><div class="t"><b>Thème ${t} · ${esc(TITRES[t])}</b><small>Passé le ${DATES[t]}</small>${PROFIL[t]?`<div class="axes" id="ax${t}" hidden>${PROFIL[t].map(a=>`<span class="ax ${a[1]}">${a[0]} : ${{a:'point d’appui',c:'en construction',r:'à accompagner'}[a[1]]}</span>`).join('')}</div><button class="exp" onclick="axes(${t},this)" aria-expanded="false"><i class="ti ti-chevron-down"></i> Voir mes repères</button>`:''}</div></div>`).join('')}
+  <p class="leg"><span class="ax a">point d’appui</span> <span class="ax c">en construction</span> <span class="ax r">à accompagner</span><br>Ce sont des repères pour en discuter en équipe, pas une note.</p></div>`;
+}
+function axes(t,b){const e=$('#ax'+t),on=e.hidden;e.hidden=!on;b.setAttribute('aria-expanded',on);b.innerHTML=`<i class="ti ti-chevron-${on?'up':'down'}"></i> ${on?'Masquer':'Voir mes repères'}`}
+
+/* ---------- actions ---------- */
+function passer(t){FAIT.add(t);DATES[t]='17 déc.';maj();toast(`Maquette : le quiz du thème ${t} s’ouvre, puis revient ici une fois terminé`)}
+function avancer(id){const f=FORM.find(x=>x.id===id);f.etape++;f.alerte=false;f.info=f.etape===1?'Quiz à réussir (80 % minimum)':'Quiz réussi : 85 %';maj();toast(f.etape===1?'Lecture terminée : place au quiz':'Quiz réussi : reste à valider')}
+let cur=null;
+function ouvrirValider(id){cur=FORM.find(x=>x.id===id);$('#sheet').innerHTML=`<h3 id="sh-t">Valider « ${esc(cur.titre)} »</h3><p>Vous confirmez avoir lu et compris cette formation. Elle sera enregistrée à votre nom, avec la date du jour.</p><button class="btn p" onclick="valider()"><i class="ti ti-check"></i>Oui, je valide</button><button class="btn g" style="margin-top:8px" onclick="fermer()">Pas maintenant</button>`;$('#sheet').classList.add('on');$('#ov').classList.add('on')}
+function fermer(){$('#sheet').classList.remove('on');$('#ov').classList.remove('on')}
+function valider(){cur.etape=3;cur.date='17 déc.';cur.pct=90;fermer();maj();toast('Formation validée. Retrouvez-la dans Réalisé.')}
+function maj(){vueFaire();vuePlan();vueFait();
+  const n=reste().length+FORM.filter(f=>f.etape<3).length;$('#c-faire').textContent=n;$('#c-faire').classList.toggle('z',!n);$('#c-nav').textContent=n;$('#c-nav').hidden=!n}
+$$('.seg button').forEach(b=>b.addEventListener('click',()=>{$$('.seg button').forEach(x=>x.classList.toggle('on',x===b));$$('.v').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));$('#scroll').scrollTop=0}));
+maj();
+</script>
+</body>
+</html>
