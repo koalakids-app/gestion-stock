@@ -352,6 +352,9 @@ const EMP_TEXT_FIELDS=[
   ['emp-convention','convention_collective'],['emp-coefficient','coefficient'],
   ['emp-lieu-travail','lieu_travail']
 ];
+/* Personne à prévenir en cas d'urgence (sql/employes_contact_urgence.sql) : colonnes envoyées seulement
+   si renseignées (ou déjà renseignées), pour ne pas bloquer l'enregistrement tant que le SQL n'est pas passé. */
+const EMP_URGENCE=[['emp-urgence-nom','urgence_nom'],['emp-urgence-tel','urgence_telephone']];
 const EMP_NUM_FIELDS=[['emp-heures-hebdo','heures_hebdo'],['emp-salaire-brut','salaire_brut']];
 
 /* Fin de la période d'essai.
@@ -443,6 +446,7 @@ function openEmployeModal(){
   EMP_TEXT_FIELDS.forEach(([id])=>{const el=document.getElementById(id);if(el)el.value='';});
   EMP_NUM_FIELDS.forEach(([id])=>{const el=document.getElementById(id);if(el)el.value='';});
   {const el=document.getElementById('emp-experience');if(el)el.value='';}
+  EMP_URGENCE.forEach(([id])=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('emp-periode-essai-renouvelee').checked=false;
   document.getElementById('emp-periode-essai-actee').checked=false;
   empUpdateEssaiFin();
@@ -470,6 +474,7 @@ function editEmploye(id){
   EMP_TEXT_FIELDS.forEach(([id,col])=>{const el=document.getElementById(id);if(el)el.value=e[col]||'';});
   EMP_NUM_FIELDS.forEach(([id,col])=>{const el=document.getElementById(id);if(el)el.value=e[col]==null?'':e[col];});
   {const el=document.getElementById('emp-experience');if(el)el.value=e.experience_annees==null?'':e.experience_annees;}
+  EMP_URGENCE.forEach(([id,col])=>{const el=document.getElementById(id);if(el)el.value=e[col]||'';});
   document.getElementById('emp-periode-essai-renouvelee').checked=!!e.periode_essai_renouvelee;
   document.getElementById('emp-periode-essai-actee').checked=!!e.periode_essai_actee;
   empUpdateEssaiFin();
@@ -559,6 +564,11 @@ async function saveEmploye(){
     if(exv!=='')row.experience_annees=Number(exv);
     else if(prev!=null)row.experience_annees=null;
   }
+  EMP_URGENCE.forEach(([id,col])=>{
+    const el=document.getElementById(id);const v=el?el.value.trim():'';
+    const prev=editingEmployeId?(cacheEmployes.find(x=>String(x.id)===String(editingEmployeId))||{})[col]:null;
+    if(v!=='')row[col]=v;else if(prev)row[col]=null;
+  });
   row.periode_essai_renouvelee=document.getElementById('emp-periode-essai-renouvelee').checked;
   row.periode_essai_actee=document.getElementById('emp-periode-essai-actee').checked;
   // Recalculée ici aussi (le trigger la refait de son côté) pour que le
