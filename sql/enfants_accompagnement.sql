@@ -21,6 +21,7 @@ create table if not exists public.enfants_accompagnement (
   categorie   text not null default 'famille'
               check (categorie in ('famille', 'enfant', 'rendez_vous', 'attention', 'familiarisation')),
   note        text not null check (length(btrim(note)) > 0 and length(note) <= 4000),
+  avec        text check (avec is null or length(avec) <= 200),   -- parent concerné, ou « Aucun échange »
   a_suivre    boolean not null default false,
   relance_le  date,
   fait_le     timestamptz,                    -- « à suivre » traité

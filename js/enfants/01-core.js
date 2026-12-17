@@ -280,7 +280,7 @@ async function enfOpenFiche(id){
   enfLoadDocExt(e.id);
 }
 
-const ENF_FICHE_TABS = ['identite','parents','contrat','documents','suivi'];
+const ENF_FICHE_TABS = ['identite','parents','contrat','documents','suivi','accomp'];
 
 /* btn est facultatif : sans lui, on retrouve l'onglet par son data-enftab.
    Se reperer a l'index dans la liste des boutons casse des qu'on en ajoute un. */
