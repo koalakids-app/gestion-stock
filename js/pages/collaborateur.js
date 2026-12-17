@@ -701,7 +701,7 @@ function profilHtml(axes){
     return'<span title="'+esc(v.l)+'" style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:'+v.bg+';color:'+v.c+'">'+esc(a.libelle||a.code||'')+' : '+v.l+'</span>';
   }).join('')+'</div>';
 }
-function renderParcoursHtml(envois,resultats,formationsLues,modulesQuiz,suggestions,peutProposer){
+function parcoursItems(envois,resultats,formationsLues,modulesQuiz){
   const meilleur=qid=>resultats.filter(x=>x.quiz_id===qid).reduce((m,x)=>Math.max(m,x.pourcentage),-1);
   const lienQuizDe=(env,qid)=>{
     try{const u=new URL(env.lien);const p=new URLSearchParams(u.search);p.delete('module');p.set('quiz',qid);return QUIZ_APP_URL+'?'+p.toString();}
@@ -745,8 +745,15 @@ function renderParcoursHtml(envois,resultats,formationsLues,modulesQuiz,suggesti
     if(!lu&&!mq.quiz_id)return{...base,statut:'a_faire',etape:'lire'};
     return{...base,statut:'a_faire',etape:'attester',quizPct:mq.quiz_id?best:null};
   }).sort((a,b)=>(a.statut==='a_faire')-(b.statut==='a_faire')||new Date(b.date)-new Date(a.date));
+  return items;
+}
+function renderParcoursHtml(envois,resultats,formationsLues,modulesQuiz,suggestions,peutProposer){
+  const items=parcoursItems(envois,resultats,formationsLues,modulesQuiz);
   if(!items.length)return'<p class="hint">Rien ne vous a encore été envoyé.</p>';
-  return items.map(r=>{
+  return items.map(r=>ligneParcours(r,envois,suggestions,peutProposer)).join('');
+}
+function ligneParcours(r,envois,suggestions,peutProposer){
+  {
     const d=new Date(r.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
     const icone=r.type==='quiz'?'ti-clipboard-check':'ti-book-2';
     let droite,info='';
@@ -786,7 +793,7 @@ function renderParcoursHtml(envois,resultats,formationsLues,modulesQuiz,suggesti
       +'<div><div style="font-weight:700;font-size:13px">'+esc(r.titre)+'</div>'
       +(r.statut==='fait'&&r.type==='formation'?'':'<div style="font-size:11.5px;color:var(--muted)">'+(r.statut==='a_faire'?'Envoyé le ':'')+d+'</div>')
       +info+'</div></div>'+droite+'</div>';
-  }).join('');
+  }
 }
 /* Envois faits depuis l'écran « Envoyer par mail » de l'admin du quiz
    (table envois_quiz, projet quiz) : lus par le `ref` de la fiche, via la
@@ -808,6 +815,7 @@ async function envoisDepuisAdminQuiz(){
   }catch(e){return[];}
 }
 let PARCOURS_ENVOIS=[];
+let FORM={items:[],envois:[],sugg:[]};
 async function validerFormation(itemId){
   if(!confirm('Confirmez-vous avoir lu et compris cette formation ?'))return;
   const env=PARCOURS_ENVOIS.find(x=>x.kind==='module'&&x.item_id===itemId);
@@ -823,6 +831,52 @@ async function loadPlanningQuiz(){
   const nom=COLLAB_TYPE==='referent'?String(COLLAB.name||'').split(/\s+/).slice(1).join(' '):(COLLAB.nom||'');
   const lien=qid=>QUIZ_APP_URL+'?'+new URLSearchParams({ref:COLLAB.id,prenom,nom,statut:'Salarié(e) en poste',quiz:qid}).toString();
   await PlanningQuiz.charger(document.getElementById('planningQuizBox'),COLLAB.id,lien,null,{prenom,nom});
+}
+/* ---------- Formation : vues À faire / Planning / Réalisé ----------
+   Mêmes données et mêmes règles que le parcours d'avant (parcoursItems) ; seule la présentation change :
+   une carte par élément à faire avec ses étapes (Lire · Quiz · Valider), la première mise en avant. */
+function formationVue(v){
+  document.querySelectorAll('[data-fv]').forEach(b=>b.classList.toggle('on',b.dataset.fv===v));
+  document.querySelectorAll('[data-fp]').forEach(d=>{d.hidden=d.dataset.fp!==v;});
+}
+function carteAFaire(r,hero){
+  const lien=esc(r.lien||'#');
+  let etapes='',info='',bouton;
+  if(r.type==='formation'){
+    const n={lire:0,suite:0,indispo:0,quiz:1,attester:2}[r.etape]||0;
+    etapes='<div class="fm-etapes">'+['Lire','Quiz','Valider'].map((t,i)=>'<span class="'+(i<n?'ok':i===n?'now':'')+'">'+(i<n?'✓ ':'')+t+'</span>').join('')+'</div>';
+    if(r.etape==='quiz')info='Quiz à réussir ('+SEUIL_QUIZ+' % minimum)'+(r.best>=0?' — meilleur score : '+r.best+' %. À revoir : reprenez la formation puis repassez le quiz.':'');
+    else if(r.etape==='attester')info=(r.quizPct!=null?'Quiz réussi ('+r.quizPct+' %) — ':'')+'il reste à confirmer que vous avez lu et compris.';
+    else if(r.etape==='suite')info='Formation en cours : '+r.lues+' partie'+(r.lues>1?'s':'')+' lue'+(r.lues>1?'s':'')+' sur '+r.parties+'. Le quiz viendra à la fin.';
+    else if(r.etape==='indispo')info='Vérification du quiz indisponible pour le moment.';
+  }else info='Quiz sans note : il donne un repère par axe, dont on parle ensuite en équipe.';
+  if(r.etape==='attester')bouton='<button type="button" class="btn btn-p fm-btn" onclick="validerFormation(\''+r.itemId+'\')"><i class="ti ti-check"></i> J\'ai lu et compris</button>';
+  else{
+    const lab=r.type==='quiz'?'Commencer le quiz':{lire:'Lire la formation',quiz:r.best>=0?'Repasser le quiz':'Passer le quiz',suite:'Continuer la formation',indispo:'Ouvrir'}[r.etape];
+    bouton='<a href="'+lien+'" target="_blank" rel="noopener" class="btn btn-p fm-btn"><i class="ti ti-player-play"></i> '+lab+'</a>';
+  }
+  const d=new Date(r.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'long'});
+  return'<div class="fm-carte'+(hero?' fm-hero':'')+'"><div class="fm-tag">'+(hero?'À faire en premier':r.type==='quiz'?'Quiz':'Formation')+'</div>'
+    +'<div class="fm-titre">'+esc(r.titre)+'</div><div class="fm-sous">Envoyé le '+d+'</div>'+etapes
+    +(info?'<div class="fm-sous" style="margin-bottom:8px">'+esc(info)+'</div>':'')+bouton+'</div>';
+}
+function renderFormation(){
+  const faire=FORM.items.filter(x=>x.statut==='a_faire'),fait=FORM.items.filter(x=>x.statut!=='a_faire');
+  const nA=document.getElementById('fmNAfaire'),nF=document.getElementById('fmNFait');
+  if(nA)nA.textContent=faire.length||'';if(nF)nF.textContent=fait.length||'';
+  const box=document.getElementById('formationBox');
+  if(box){
+    if(!FORM.items.length)box.innerHTML='<div class="fm-carte fm-vide"><i class="ti ti-mood-smile"></i>Rien ne vous a encore été envoyé.</div>';
+    else if(!faire.length)box.innerHTML='<div class="fm-carte fm-vide"><i class="ti ti-circle-check"></i><b>Tout est à jour.</b><br>Vos quiz et formations réalisés sont dans l\'onglet « Réalisé ».</div>';
+    else{
+      /* Un élément à reprendre (quiz sous le seuil) est signalé comme à rattraper. */
+      const rattr=faire.filter(x=>x.etape==='quiz'&&x.best>=0).length;
+      box.innerHTML=(rattr?'<div class="fm-retard"><i class="ti ti-refresh"></i> '+rattr+' à reprendre : score inférieur à '+SEUIL_QUIZ+' %</div>':'')
+        +faire.map((r,i)=>carteAFaire(r,i===0)).join('');
+    }
+  }
+  const fb=document.getElementById('formationFaitBox');
+  if(fb)fb.innerHTML=fait.length?fait.map(r=>ligneParcours(r,FORM.envois,FORM.sugg,false)).join(''):'<p class="hint">Rien de réalisé pour le moment.</p>';
 }
 async function loadFormation(){
   const box=document.getElementById('formationBox');
@@ -849,7 +903,8 @@ async function loadFormation(){
     let sugg=[];
     const qids=tous.filter(x=>x.kind==='quiz').map(x=>x.item_id);
     if(qids.length){try{const r=await sbQuiz.rpc('kk_formations_pour_quiz',{p_quiz_ids:qids});if(!r.error)sugg=r.data||[];}catch(e){}}
-    box.innerHTML=renderParcoursHtml(tous,qz.data||[],md.data||[],mq,sugg,false);
+    FORM={items:parcoursItems(tous,qz.data||[],md.data||[],mq),envois:tous,sugg};
+    renderFormation();
   }catch(e){
     box.innerHTML='<p class="hint">Parcours de formation indisponible pour le moment.</p>';
   }
