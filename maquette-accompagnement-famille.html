@@ -36,7 +36,7 @@ textarea{min-height:70px;resize:vertical}
 .it.sv:before{background:var(--o)}.it.ok{opacity:.65}
 .meta{font-size:11.5px;color:var(--m);display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
 .tag{border-radius:6px;padding:1px 8px;font-weight:700;font-size:11px;background:var(--kl);color:var(--kd)}
-.tag.attention{background:var(--rl);color:var(--r)}.tag.rendez_vous{background:#e8effd;color:#2c4fa3}.tag.adaptation{background:#f1e8fd;color:#6a3aa8}.tag.enfant{background:#e3f4f6;color:#1d6c78}
+.tag.attention{background:var(--rl);color:var(--r)}.tag.rendez_vous{background:#e8effd;color:#2c4fa3}.tag.familiarisation{background:#f1e8fd;color:#6a3aa8}.tag.enfant{background:#e3f4f6;color:#1d6c78}
 .relance{background:var(--ol);color:var(--o);border-radius:6px;padding:1px 8px;font-weight:700;font-size:11px}
 .relance.late{background:var(--rl);color:var(--r)}
 .fam{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--b)}
@@ -87,10 +87,10 @@ textarea{min-height:70px;resize:vertical}
     <div class="res or"><small>À suivre cette semaine</small><b>2</b></div>
     <div class="res"><small>Familles sans échange noté depuis 60 j</small><b>4</b></div>
    </div>
-   <div class="chips"><span class="chip on">À suivre</span><span class="chip">Points d'attention</span><span class="chip">Sans échange récent</span><span class="chip">Adaptation en cours</span></div>
+   <div class="chips"><span class="chip on">À suivre</span><span class="chip">Points d'attention</span><span class="chip">Sans échange récent</span><span class="chip">Familiarisation en cours</span></div>
    <div style="border:1px solid var(--b);border-radius:12px;overflow:hidden">
     <div class="fam"><div><div class="n">Léo B. <span class="tag attention">Point d'attention</span></div><div class="fsub">Inquiétude de la maman sur les siestes · relance prévue</div></div><span class="relance late">en retard · 10/12</span></div>
-    <div class="fam"><div><div class="n">Inès M. <span class="tag adaptation">Adaptation</span></div><div class="fsub">Bilan de fin de familiarisation avec les parents</div></div><span class="relance">le 18/12</span></div>
+    <div class="fam"><div><div class="n">Inès M. <span class="tag familiarisation">Familiarisation</span></div><div class="fsub">Bilan de fin de familiarisation avec les parents</div></div><span class="relance">le 18/12</span></div>
     <div class="fam"><div><div class="n">Tom R. <span class="tag rendez_vous">Rendez-vous</span></div><div class="fsub">Point sur le passage chez les grands</div></div><span class="relance">le 22/12</span></div>
     <div class="fam"><div><div class="n">Yasmine K.</div><div class="fsub">Dernier échange noté il y a 94 jours</div></div><button class="btn sm">Ouvrir la fiche</button></div>
    </div>
@@ -100,11 +100,11 @@ textarea{min-height:70px;resize:vertical}
 </div>
 </div>
 <script>
-const CATS={famille:'👪 Échange famille',enfant:'🧒 Observation enfant',rendez_vous:'📅 Rendez-vous',attention:'⚠️ Point d\'attention',adaptation:'🌱 Adaptation'};
+const CATS={famille:'👪 Échange famille',enfant:'🧒 Observation enfant',rendez_vous:'📅 Rendez-vous',attention:'⚠️ Point d\'attention',familiarisation:'🌱 Familiarisation'};
 let cat='famille',filtre='tous';
 let notes=[
  {c:'attention',t:"La maman s'inquiète des siestes (réveils fréquents). À reprendre avec l'équipe des bébés avant de la revoir.",a:'Sophie L., référente',d:'2026-12-01',sv:true,r:'2026-12-10',ok:false,avec:'Parent 1 — Claire B.'},
- {c:'adaptation',t:"Familiarisation terminée en 3 semaines, séparation sereine le matin. Papa très à l'aise.",a:'Sophie L., référente',d:'2026-09-28',sv:false,ok:false,avec:'Les deux parents'},
+ {c:'familiarisation',t:"Familiarisation terminée en 3 semaines, séparation sereine le matin. Papa très à l'aise.",a:'Sophie L., référente',d:'2026-09-28',sv:false,ok:false,avec:'Les deux parents'},
  {c:'famille',t:"Échange de fin de journée : la famille déménage en janvier, horaires à confirmer.",a:'Direction',d:'2026-11-14',sv:true,r:'2026-12-20',ok:false,avec:'Parent 2 — Samir B.'}
 ];
 function fmt(d){return new Date(d).toLocaleDateString('fr-FR')}

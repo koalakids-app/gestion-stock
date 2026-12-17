@@ -4,7 +4,7 @@
 -- Onglet « Accompagnement » de la fiche enfant (js/enfants/07-accompagnement.js).
 -- Une ligne = une note d'un·e référent·e ou de la direction sur l'accompagnement de
 -- l'enfant ou de sa famille (échange avec les parents, point d'attention, rendez-vous,
--- adaptation…), avec un « à suivre » facultatif et une date de relance.
+-- familiarisation…), avec un « à suivre » facultatif et une date de relance.
 -- INTERNE : jamais lue par la famille (l'edge function `espace-famille` n'y touche pas),
 -- jamais visible des comptes `employe`. Données personnelles sensibles : à ne pas y mettre
 -- de données de santé détaillées (le PAI et le registre de soins existent pour cela).
@@ -19,7 +19,7 @@ create table if not exists public.enfants_accompagnement (
   creche_id   uuid not null references public.creches(id),
   enfant_id   uuid not null references public.enfants(id) on delete cascade,
   categorie   text not null default 'famille'
-              check (categorie in ('famille', 'enfant', 'rendez_vous', 'attention', 'adaptation')),
+              check (categorie in ('famille', 'enfant', 'rendez_vous', 'attention', 'familiarisation')),
   note        text not null check (length(btrim(note)) > 0 and length(note) <= 4000),
   a_suivre    boolean not null default false,
   relance_le  date,
