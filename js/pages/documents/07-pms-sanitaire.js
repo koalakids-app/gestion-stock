@@ -818,8 +818,10 @@ TPL.pms_sanitaire={
       y+=3;
       const lim=pmsNettJoursAvant(14),det=d.journal.filter(x=>x.fait_le>=lim);
       P('Détail des 14 derniers jours ('+det.length+' nettoyage'+(det.length>1?'s':'')+')',9,true);
-      if(det.length)y=pdfGrid(doc,M,y,[20,52,38,32,40],[{head:true,cells:['Date','Jeux / espace','Fait par','Produit','Observation']}]
-        .concat(det.map(x=>({cells:[new Date(x.fait_le+'T12:00:00').toLocaleDateString('fr-FR'),x.libelle,x.fait_par||'non renseigné',x.produit||'',x.observation||'']}))),{fs:8,minH:7});
+      /* pièce (espace de vie, dortoir…) retrouvée par la ligne du plan */
+      const pieceDe=x=>{const lp=d.plan.find(p=>p.id===x.plan_id),pc=lp&&(d.pieces||[]).find(p=>p.id===lp.piece_id);return pc?pc.nom:'—';};
+      if(det.length)y=pdfGrid(doc,M,y,[18,30,44,30,28,32],[{head:true,cells:['Date','Pièce','Jeux / espace','Fait par','Produit','Observation']}]
+        .concat(det.map(x=>({cells:[new Date(x.fait_le+'T12:00:00').toLocaleDateString('fr-FR'),pieceDe(x),x.libelle,x.fait_par||'non renseigné',x.produit||'',x.observation||'']}))),{fs:8,minH:7});
       else P('Aucun nettoyage enregistré sur la période.',9);
       y+=4;
       {  /* matériel des propositions ludiques : règles d'usage, épidémies, bilan */
