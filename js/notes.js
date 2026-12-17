@@ -71,6 +71,19 @@ async function noteAdd(){
   document.getElementById('note-new-contenu').value='';
   noteRender();
   showBanner('Note ajoutée !');
+  notePrevenirLecteur(data);
+}
+
+/* Prévient (push) le compte lecteur quand quelqu'un d'autre ajoute une note.
+   Jamais bloquant ; le contenu n'est pas envoyé, seulement le titre. */
+async function notePrevenirLecteur(note){
+  try{
+    if(noteLecteurAutres())return;
+    const{data:r}=await sb.from('referents').select('id').ilike('email',NOTE_LECTEUR_AUTRES).maybeSingle();
+    if(!r)return;
+    const auteur=(typeof currentProfile!=='undefined'&&currentProfile&&currentProfile.name)||'Un·e référent·e';
+    await callFn('notify-push',{referent_ids:[r.id],title:'Nouvelle note',body:auteur+(note.titre?' : '+note.titre:' a ajouté une note'),url:'./demandes.html',tag:'note-'+note.id});
+  }catch(e){}
 }
 
 async function noteSave(id){
