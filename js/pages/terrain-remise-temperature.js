@@ -130,7 +130,10 @@ function rtFermer(){document.getElementById('ovRemise').classList.remove('on');}
    Une seule mesure par plat : la T° au service (+ heure, qui se met seule). Les anciens relevés
    « en chauffe » (mise en chauffe saisie, fin vide) réapparaissent pour être complétés. */
 let RT_LIGNES=[];
-const RT_FROID=/fruit|compote|yaourt|yogourt|fromage|laitage|crudit|salade|petit.?suisse|banane|pomme|poire|orange|clémentine|clementine|biscuit|gâteau|gateau|pain\b|lait\b|entr[ée]e/i;
+const RT_FROID=/fruit|compote|puree de pomme|purée de pomme|yaourt|yogourt|yoghourt|fromage|laitage|produit laitier|dessert|crudit|salade|petit.?suisse|banane|pomme|poire|orange|cl[ée]mentine|kiwi|raisin|biscuit|g[âa]teau|cake|madeleine|quatre.?quarts|brioche|sabl[ée]|cookie|cracker|pain\b|lait\b|entr[ée]e|edam|brie\b|camembert|emmental|comt[ée]|gouda|mimolette|cantal|babybel|kiri|vache qui rit|saint.?m[ôo]ret|carr[ée] frais|boursin|ch[èe]vre|mousse|li[ée]geois|flan|cr[èe]me dessert|glace/i;
+/* plats chauds qui contiennent un mot « froid » (pomme de terre, pain de poisson, gratin au lait…) : toujours à contrôler */
+const RT_CHAUD=/pommes? de terre|pommes? (vapeur|noisette|sauté|rissol|duchesse)|pain de |pain perdu|gratin|lait de coco|pur[ée]e de (pommes|l[ée]gumes|carotte|brocoli|courgette|patate)|soupe|potage|quiche|pizza|lasagne|omelette/i;
+function rtEstFroid(nom){return /salade|crudit/i.test(nom)||(RT_FROID.test(nom)&&!RT_CHAUD.test(nom));}
 const RT_PROFILS=[['bb6','− 6 mois'],['bb18','6-18 mois'],['grand','Grands']];
 
 async function rtMenuDuJour(iso){
@@ -170,7 +173,7 @@ async function rtChargerLignes(){
   let menu=null,note='';
   try{menu=await rtMenuDuJour(iso);}catch(e){console.error('[rtMenuDuJour]',e);note='Menu indisponible : ajoutez les plats à la main.';}
   const duJour=RT_JOURNAL.filter(j=>j.fait_le===iso);
-  const lignes=[],vus={};
+  const lignes=[],vus={},froids=[];
   /* paniers repas apportés par les familles (PAI actif avec « Panier repas ») : un plat par enfant */
   let pais=[];
   try{
@@ -193,7 +196,9 @@ async function rtChargerLignes(){
     const k=x.plat.toLowerCase(),rows=duJour.filter(j=>{const n=String(j.plat||'').trim().toLowerCase();return x.pai?(n===k||n.indexOf(k+' : ')===0):n===k;});
     vus[k]=1;rows.forEach(j=>{vus[String(j.plat||'').trim().toLowerCase()]=1;});
     const ouvert=rows.find(j=>j.temp_fin==null),complet=rows.some(j=>j.temp_fin!=null);
-    lignes.push({plat:x.plat,tags:x.tags,mixage:x.mixage,pai:!!x.pai,libre:false,chauffe:!RT_FROID.test(x.plat),
+    /* plat froid (fromage, compote, fruit…) : pas de réchauffe, il n'est pas listé (sauf déjà saisi ; « Autre plat » reste possible) */
+    if(!x.pai&&!rows.length&&rtEstFroid(x.plat)){froids.push(x.plat);return;}
+    lignes.push({plat:x.plat,tags:x.tags,mixage:x.mixage,pai:!!x.pai,libre:false,chauffe:true,
       deja:!ouvert&&complet,ouvert:ouvert||null});
   });
   /* plats en chauffe hors menu (saisie libre faite plus tôt) */
@@ -201,6 +206,7 @@ async function rtChargerLignes(){
     lignes.push({plat:j.plat,tags:[],mixage:false,libre:false,chauffe:true,deja:false,ouvert:j});
   });
   RT_LIGNES=lignes;
+  if(froids.length)note=(note?note+' ':'')+'Plats froids non listés (pas de réchauffe) : '+froids.join(', ')+'.';
   if(!note&&!RT_LIGNES.length)note=new Date(iso+'T12:00:00').getDay()%6===0?'Pas de menu le week-end.':'Menu du traiteur pas encore importé pour ce jour : ajoutez les plats à la main.';
   rtRenderLignes(note+(menu&&menu.theme?' Thème : '+menu.theme+'.':''));
 }
