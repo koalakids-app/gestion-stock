@@ -10,6 +10,53 @@ async function noteLoad(){
   if(error){showBanner('Erreur chargement notes.','error');noteCache=[];}
   else noteCache=data||[];
   noteRender();
+  await noteAutresLoad();
+}
+
+/* Lecture seule des notes des autres référent·e·s : réservée à un seul compte
+   (la règle SQL notes_libres_select_cp1 est la vraie protection). */
+const NOTE_LECTEUR_AUTRES='cp1.koalakids@outlook.fr';
+let noteAutres=[],noteAutresNoms={},noteAutresCreche={},noteAutresFiltre='';
+function noteLecteurAutres(){
+  return !!(currentUser&&String(currentUser.email||'').toLowerCase()===NOTE_LECTEUR_AUTRES);
+}
+async function noteAutresLoad(){
+  const zone=document.getElementById('note-autres');
+  if(!zone)return;
+  if(!noteLecteurAutres()){zone.innerHTML='';noteAutres=[];return;}
+  const{data,error}=await sb.from('notes_libres').select('*').neq('user_id',currentUser.id).order('updated_at',{ascending:false});
+  if(error){noteAutres=[];zone.innerHTML='';return;}
+  noteAutres=data||[];
+  const ids=[...new Set(noteAutres.map(n=>n.user_id))];
+  const noms={};
+  if(ids.length){
+    const{data:refs}=await sb.from('referents').select('user_id,name,creche_id').in('user_id',ids);
+    (refs||[]).forEach(r=>{noms[r.user_id]=r.name;noteAutresCreche[r.user_id]=r.creche_id||'';});
+  }
+  noteAutresNoms=noms;
+  noteAutresRender();
+}
+function noteAutresChoisir(v){noteAutresFiltre=v;noteAutresRender();}
+function noteAutresRender(){
+  const zone=document.getElementById('note-autres');
+  const noms=noteAutresNoms;
+  if(!zone)return;
+  if(!noteAutres.length){zone.innerHTML='';return;}
+  const liste=noteAutres.filter(n=>!noteAutresFiltre||String(noteAutresCreche[n.user_id]||'')===noteAutresFiltre);
+  const opts='<option value="">Toutes les crèches</option>'
+    +(typeof cacheCreches!=='undefined'?cacheCreches:[]).map(c=>'<option value="'+escHtml(String(c.id))+'"'+(String(c.id)===noteAutresFiltre?' selected':'')+'>'+escHtml(c.name||'')+'</option>').join('');
+  zone.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 8px"><span style="font-weight:700"><i class="ti ti-eye"></i> Notes des autres référent·e·s (lecture seule)</span>'
+    +'<select class="finput" style="width:auto" onchange="noteAutresChoisir(this.value)">'+opts+'</select></div>'
+    +(liste.length?'':'<div style="color:var(--muted);font-size:13px;padding:10px">Aucune note pour cette crèche.</div>')
+    +'<div style="display:flex;flex-direction:column;gap:10px">'
+    +liste.map(function(n){
+      return '<div style="background:var(--card);border:1.5px dashed var(--border);border-radius:10px;padding:12px 14px">'
+        +'<div style="font-size:11px;color:var(--muted);margin-bottom:4px">'+escHtml(noms[n.user_id]||'Autre référent·e')+' · '+new Date(n.updated_at).toLocaleDateString('fr-FR')+'</div>'
+        +(n.titre?'<div style="font-weight:700">'+escHtml(n.titre)+'</div>':'')
+        +'<div style="white-space:pre-wrap">'+escHtml(n.contenu)+'</div>'
+      +'</div>';
+    }).join('')
+    +'</div>';
 }
 
 async function noteAdd(){
