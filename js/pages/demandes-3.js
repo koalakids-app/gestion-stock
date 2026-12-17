@@ -293,6 +293,32 @@ async function visitesMedicalesARenouveler(crecheId){
     .sort((a,b)=>a.s.j-b.s.j);
 }
 
+/* Accompagnement des familles (fiche enfant › Accompagnement) : notes marquées « à suivre »,
+   non faites, dont la relance est dépassée ou dans les 7 jours (ou sans date de relance).
+   Notes internes : la RLS ne montre à une référente que sa crèche. Sans la table, rien. */
+async function accompagnementARelancer(crecheId){
+  const lim=new Date(todayStr()+'T12:00:00');lim.setDate(lim.getDate()+7);
+  const limStr=lim.toISOString().slice(0,10);
+  let q=sb.from('enfants_accompagnement').select('id,enfant_id,creche_id,categorie,note,relance_le,created_at')
+    .eq('a_suivre',true).is('fait_le',null).or('relance_le.is.null,relance_le.lte.'+limStr).limit(200);
+  if(crecheId)q=q.eq('creche_id',crecheId);
+  const{data,error}=await q;
+  if(error)throw error;
+  const t=todayStr();
+  return(data||[]).map(n=>{
+    const e=cacheEnfants.find(x=>String(x.id)===String(n.enfant_id));
+    const nom=e?((e.prenom||'')+' '+((e.nom||'').charAt(0)?(e.nom||'').charAt(0)+'.':'')).trim():'Enfant';
+    const j=n.relance_le?Math.round((new Date(n.relance_le+'T12:00:00')-new Date(t+'T12:00:00'))/86400000):null;
+    return{n:n,nom:nom,j:j};
+  }).filter(x=>cacheEnfants.some(e=>String(e.id)===String(x.n.enfant_id)&&!e.archive_le))
+    .sort((a,b)=>(a.j===null?999:a.j)-(b.j===null?999:b.j));
+}
+function accompagnementOuvrir(id){
+  brBriefingFermer();
+  showMain('enfants');
+  Promise.resolve(typeof enfOpenFiche==='function'?enfOpenFiche(id):null).then(function(){if(typeof enfFicheTab==='function')enfFicheTab('accomp');});
+}
+
 /* Protocole urgence et confinement (Documents) : produits des sacs rouge et bleu
    périmés ou à moins de 30 jours de leur DLC / DLU. Les dates sont dans
    documents_reponses.donnees.pu_json (une réponse par crèche) ; la RLS ne
@@ -405,7 +431,7 @@ async function brRender(){
   // Les quatre requêtes sont indépendantes : parallélisées pour ne pas
   // allonger le temps d'ouverture perçu de la modale.
   const criblage=isDirection?null:maCreche;
-  const[vaccRetard,dossiersRelance,devisRelance,demandesRelance,piecesRelance,depots,sacsPeremption,visitesMed]=await Promise.all([
+  const[vaccRetard,dossiersRelance,devisRelance,demandesRelance,piecesRelance,depots,sacsPeremption,visitesMed,accomp]=await Promise.all([
     vaccinationsEnRetard(criblage).catch(e=>{console.warn('[briefing] vaccinations',e);return[];}),
     dossiersFamilleARelancer(criblage).catch(e=>{console.warn('[briefing] dossiers familles',e);return[];}),
     devisARelancer(criblage).catch(e=>{console.warn('[briefing] devis',e);return[];}),
@@ -413,14 +439,15 @@ async function brRender(){
     piecesARelancer(criblage).catch(e=>{console.warn('[briefing] pièces à relancer',e);return[];}),
     depotsARegarder(criblage).catch(e=>{console.warn('[briefing] dépôts',e);return[];}),
     protocoleUrgenceARenouveler(criblage).catch(e=>{console.warn('[briefing] sacs urgence',e);return[];}),
-    visitesMedicalesARenouveler(criblage).catch(e=>{console.warn('[briefing] visites médicales',e);return[];})
+    visitesMedicalesARenouveler(criblage).catch(e=>{console.warn('[briefing] visites médicales',e);return[];}),
+    accompagnementARelancer(criblage).catch(e=>{console.warn('[briefing] accompagnement',e);return[];})
   ]);
   const nSacs=sacsPeremption.reduce((n,x)=>n+x.items.length,0);
 
   // ── En-tête : le compte de ce qui demande une action ───────────────────
   const nAction=urg.length+inc.length+actEch.length+taches.length+stgLiens.length
     +stgRefuses.length+stgManquants.length+new Set(vaccRetard.map(x=>x.enfant.id)).size+dossiersRelance.length+devisRelance.length
-    +demandesRelance.length+piecesRelance.length+depots.length+nSacs+visitesMed.length;
+    +demandesRelance.length+piecesRelance.length+depots.length+nSacs+visitesMed.length+accomp.length;
   const res=document.getElementById('br-resume');
   if(res){
     res.className='br-resume'+(nAction?' br-chaud':'');
@@ -610,6 +637,17 @@ async function brRender(){
         'showMain(\'employes\')',s.j<0)
     ).join('')+(visitesMed.length>8?'<div class="br-plus">+ '+(visitesMed.length-8)+' autres</div>':''),
     visitesMed.some(x=>x.s.j<0)?'accent':'');
+
+  // 5nonies. Accompagnement des familles : notes « à suivre »
+  h+=brSection('heart-handshake','Accompagnement des familles — à suivre',accomp.length,
+    accomp.slice(0,8).map(x=>{
+      const c=(typeof ACCP_CATS!=='undefined'&&ACCP_CATS[x.n.categorie])||{ic:'🤝'};
+      const meta=x.j===null?'sans date de relance':(x.j<0?'relance en retard de '+(-x.j)+' j':(x.j===0?'relance aujourd\'hui':'relance dans '+x.j+' j'));
+      return brLigneClic(c.ic+' '+escHtml(x.nom)+brSuffixeCreche(x.n.creche_id),
+        escHtml(String(x.n.note||'').slice(0,60)+(String(x.n.note||'').length>60?'…':''))+' · '+meta,
+        'accompagnementOuvrir(\''+x.n.enfant_id+'\')',x.j!==null&&x.j<0);
+    }).join('')+(accomp.length>8?'<div class="br-plus">+ '+(accomp.length-8)+' autres</div>':''),
+    accomp.some(x=>x.j!==null&&x.j<0)?'accent':'');
 
   // 6. Événements du jour
   h+=brSection('calendar-event','Événements du jour',evts.length,
