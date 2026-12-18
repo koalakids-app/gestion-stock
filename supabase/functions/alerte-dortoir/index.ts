@@ -22,7 +22,7 @@ const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
 
-const MINUTES = 16;
+const MINUTES = 16; // conservé pour compatibilité : le seuil réel est celui du dortoir (délai + 1 min, sql/dortoir_delai.sql)
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const [pieceId, dernierLe] = k.split("|");
     const payload = JSON.stringify({
       title: `⚠ ${r.nom} : passage manquant`,
-      body: `${r.creche} — aucun passage depuis ${MINUTES} min (dernier à ${heure(r.dernier)}). `
+      body: `${r.creche} — aucun passage depuis ${Math.round((Date.now() - new Date(r.dernier).getTime()) / 60000)} min (dernier à ${heure(r.dernier)}). `
         + "Allez voir le dortoir. Si une pro y reste ou s'il est vide, scannez et touchez « Fin de surveillance ».",
       url: "./terrain.html",
       tag: `dortoir-${pieceId}`,
