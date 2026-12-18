@@ -81,7 +81,7 @@ async function dtChargerJour(pieceId, jour) {
 
 function dtLigneHtml(l, avecSuppr) {
   const cls = l.retard ? 'dt-l retard' : 'dt-l';
-  const ecart = l.type === 'fin' ? '<span class="dt-t">fin de sieste</span>'
+  const ecart = l.type === 'fin' ? '<span class="dt-t">fin de surveillance</span>'
     : l.debut ? '<span class="dt-t">début</span>'
     : '<span class="dt-t' + (l.retard ? ' rouge' : '') + '">+' + l.ecart + ' min' + (l.retard ? ' ⚠' : '') + '</span>';
   return '<div class="' + cls + '"><b>' + dtHeure(l.controle_le) + '</b> ' + ecart + '<span class="dt-n">' + esc(l.nom || '') + '</span>'
@@ -98,11 +98,11 @@ async function dtRendre() {
   const retards = lignes.filter(l => l.retard).length;
   document.getElementById('dtContenu').innerHTML =
     '<div class="dt-ok"><div class="dt-coche">' + (fin ? '🌤️' : '✓') + '</div>'
-    + '<div class="dt-grand">' + (fin ? 'Fin de sieste enregistrée' : 'Passage enregistré') + ' à ' + heure + '</div>'
+    + '<div class="dt-grand">' + (fin ? 'Fin de surveillance enregistrée' : 'Passage enregistré') + ' à ' + heure + '</div>'
     + '<div class="dt-sous">' + esc(DT_PIECE.nom) + ' · ' + esc(DT_PIECE.creche) + (DT_DERNIER.deja ? '<br>(déjà enregistré à l’instant)' : '') + '</div>'
     + (fin ? '' : '<div class="dt-cpt" id="dtCpt"></div>')
     + '</div>'
-    + (fin ? '' : '<button class="btn btn-g dt-fin" onclick="dtFinSieste()"><i class="ti ti-sun"></i> Fin de sieste (dortoir vide)</button>')
+    + (fin ? '' : '<button class="btn btn-g dt-fin" onclick="dtFinSieste()"><i class="ti ti-sun"></i> Fin de surveillance<br><small>dortoir vide, ou une pro reste dedans</small></button>')
     + '<div class="dt-titre">Aujourd’hui · ' + lignes.length + ' passage' + (lignes.length > 1 ? 's' : '') + (retards ? ' · <span class="rouge">' + retards + ' écart' + (retards > 1 ? 's' : '') + ' &gt; ' + DT_MAX_MIN + ' min</span>' : '') + '</div>'
     + '<div class="dt-liste">' + (lignes.slice().reverse().map(l => dtLigneHtml(l, false)).join('') || '<div class="dt-vide">Aucun passage.</div>') + '</div>';
   if (!fin) { dtCompteARebours(); DT_TIMER = setInterval(dtCompteARebours, 1000); }
@@ -124,7 +124,7 @@ function dtCompteARebours() {
 }
 
 async function dtFinSieste() {
-  if (!confirm('Confirmer la fin de sieste : il n’y a plus d’enfant au dortoir ?')) return;
+  if (!confirm('Confirmer la fin de surveillance : le dortoir est vide, ou une pro reste dedans avec les enfants ?')) return;
   await dtPointer('fin');
 }
 
@@ -174,6 +174,7 @@ async function dtRegRendre() {
       + '<div class="dt-liste">' + (l.map(x => dtLigneHtml(x, IS_DIRECTION)).join('') || '<div class="dt-vide">Aucun passage ce jour.</div>') + '</div>';
   }
   html += '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g" style="flex:1;justify-content:center" onclick="dtImprimer()"><i class="ti ti-printer"></i> Imprimer / PDF</button></div>';
+  html += await dtAlerteHtml();
   box.innerHTML = html;
 }
 function dtRegJour(j) { if (j) { DT_REG.jour = j; dtRegRendre(); } }
@@ -194,7 +195,7 @@ async function dtImprimer() {
     try { l = await dtChargerJour(p.id, DT_REG.jour); } catch (e) {}
     corps += '<h2>' + esc(p.nom) + ' — ' + esc(p.creche) + '</h2><table><tr><th>Heure</th><th>Écart</th><th>Passage par</th></tr>'
       + (l.map(x => '<tr' + (x.retard ? ' class="r"' : '') + '><td>' + dtHeure(x.controle_le) + '</td><td>'
-        + (x.type === 'fin' ? 'fin de sieste' : x.debut ? 'début' : '+' + x.ecart + ' min' + (x.retard ? ' ⚠' : '')) + '</td><td>' + esc(x.nom || '') + '</td></tr>').join('')
+        + (x.type === 'fin' ? 'fin de surveillance' : x.debut ? 'début' : '+' + x.ecart + ' min' + (x.retard ? ' ⚠' : '')) + '</td><td>' + esc(x.nom || '') + '</td></tr>').join('')
         || '<tr><td colspan="3">Aucun passage ce jour.</td></tr>') + '</table>';
   }
   fen.document.open();
@@ -203,6 +204,51 @@ async function dtImprimer() {
     + '<h1>Registre de surveillance du dortoir — ' + dtDateFr(DT_REG.jour) + '</h1><p>Passage attendu au moins toutes les ' + DT_MAX_MIN + ' minutes. Lignes en rouge : écart supérieur.</p>'
     + corps + '<div class="p">Application créée par David Bucari</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
   fen.document.close();
+}
+
+/* ---------- Alerte « passage manquant » sur la tablette de la crèche (alerte-dortoir, sql/dortoir_alerte.sql) ----------
+   Seule une tablette ouverte par le lien Accès terrain (jeton) peut s'abonner : jamais un téléphone personnel. */
+const DT_VAPID = 'BAYWoYbzpxn-poxeKn-7CPccnX-aGN5y8kXLVCgcgC8a025oz8HMdNj7E36VLgtiD-oV71KhgCECdQGL85kidOk';
+const DT_PUSH_OK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const dtSwPret = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(() => r(new Error('sw')), 3000))]);
+function dtCleVapid(b64) { const pad = '='.repeat((4 - b64.length % 4) % 4); const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); }
+function dtAppareil() { try { return localStorage.getItem('kk_pointage_appareil') || ''; } catch (e) { return ''; } }
+async function dtEnvoyerAbonnement(sub) {
+  const j = sub.toJSON();
+  const { data, error } = await sb.rpc('kk_dortoir_alerte_abonner', { p_token: kkTciToken(), p_appareil: dtAppareil(), p_endpoint: j.endpoint, p_p256dh: j.keys && j.keys.p256dh, p_auth: j.keys && j.keys.auth, p_ua: navigator.userAgent });
+  if (error) throw error;
+  return data === true;
+}
+async function dtAlerteHtml() {
+  const entete = '<div class="dt-titre">🔔 Alerte « passage manquant »</div>';
+  if (typeof kkTciToken !== 'function' || !kkTciToken()) return entete + '<div class="dt-vide" style="text-align:left;padding:4px 0">L’alerte ne se règle que sur la tablette de la crèche : ouvrez dessus le lien « Accès terrain » (Paramètres › Les établissements), puis revenez ici.</div>';
+  if (!DT_PUSH_OK()) return entete + '<div class="dt-vide" style="text-align:left;padding:4px 0">Cet appareil ne gère pas les notifications. Sur iPad, ajoutez d’abord l’Accès terrain à l’écran d’accueil.</div>';
+  if (Notification.permission === 'denied') return entete + '<div class="dt-err">Notifications refusées sur cette tablette : autorisez-les dans les réglages du navigateur.</div>';
+  let actif = false;
+  try { const reg = await dtSwPret(); const sub = await reg.pushManager.getSubscription(); if (sub) { actif = true; dtEnvoyerAbonnement(sub).catch(() => {}); } } catch (e) {}
+  return entete + (actif
+    ? '<div class="dt-cpt">✓ Cette tablette reçoit l’alerte si aucun passage n’est noté pendant 16 minutes.</div><button class="btn btn-g" style="width:100%;justify-content:center;margin-top:6px" onclick="dtAlerteDesactiver()">Désactiver l’alerte sur cette tablette</button>'
+    : '<div class="dt-vide" style="text-align:left;padding:4px 0">Si un dortoir est en surveillance et que 16 minutes passent sans passage noté, une notification s’affiche <b>sur cette tablette seulement</b>.</div><button class="btn btn-p" style="width:100%;justify-content:center" onclick="dtAlerteActiver()"><i class="ti ti-bell"></i> Activer l’alerte sur cette tablette</button>');
+}
+async function dtAlerteActiver() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Notifications non autorisées.', true); return dtRegRendre(); }
+    const reg = await dtSwPret();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: dtCleVapid(DT_VAPID) });
+    if (!(await dtEnvoyerAbonnement(sub))) throw new Error('lien de tablette refusé ou SQL non appliqué');
+    toast('Alerte activée sur cette tablette.');
+  } catch (e) { toast('Activation impossible : ' + (e.message || e), true); }
+  dtRegRendre();
+}
+async function dtAlerteDesactiver() {
+  try {
+    const reg = await dtSwPret(); const sub = await reg.pushManager.getSubscription();
+    if (sub) { const ep = sub.endpoint; await sub.unsubscribe(); await sb.rpc('kk_dortoir_alerte_desabonner', { p_token: kkTciToken(), p_appareil: dtAppareil(), p_endpoint: ep }); }
+    toast('Alerte désactivée sur cette tablette.');
+  } catch (e) { toast('Désactivation impossible.', true); }
+  dtRegRendre();
 }
 
 function dtRegFermer() { document.getElementById('ovDortoirReg').classList.remove('on'); }
