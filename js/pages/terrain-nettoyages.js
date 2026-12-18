@@ -47,7 +47,7 @@ function ntHeureLib(p){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(
    connectée a au planning aujourd'hui (planning_equipe), et à faire aujourd'hui (même règle que
    sql/pointage_taches_jour.sql). Un compte employe ne lit que ses propres lignes de planning (RLS) ; un·e référent·e
    est rapproché·e par son prénom. Direction : pas de tâche personnelle. Sans planning ou sans horaire désigné : rien. */
-let NT_MES=null,NT_MES_TOUT=false;
+let NT_MES=null,NT_MES_TOUT=false,NT_FAITS=false;
 const ntNormPrenom=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const ntHM=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?m[1].padStart(2,'0')+':'+m[2]:'';};
 async function ntChargerMes(){
@@ -77,6 +77,7 @@ function ntDuJour(p){
   return false;
 }
 function ntMesBascule(){NT_MES_TOUT=!NT_MES_TOUT;ntRender();}
+function ntFaitsBascule(){NT_FAITS=!NT_FAITS;ntRender();}
 function ntMesTaches(){
   if(!NT_MES)return [];
   return NT_PLAN.filter(p=>p.horaire&&(NT_MES.shifts.includes(p.horaire)||(!String(p.horaire).includes('-')&&NT_MES.starts.includes(p.horaire)))&&ntDuJour(p));
@@ -203,19 +204,25 @@ function ntRender(){
       +'<button class="btn btn-g" style="width:100%;justify-content:center;margin:4px 0 8px" onclick="ntMesBascule()"><i class="ti ti-'+(NT_MES_TOUT?'eye-off':'eye')+'"></i> '+lib+'</button>';
   }
   if(mes.length&&!NT_MES_TOUT){box.innerHTML=html;return;}
+  /* une ligne faite disparaît de la liste (sauf « après chaque usage », toujours à refaire) ; « Tout voir » ou le bouton les réaffiche */
+  const montrerFaits=NT_FAITS||(mes.length&&NT_MES_TOUT);
+  const plan=montrerFaits?NT_PLAN:NT_PLAN.filter(p=>ntStatut(p).code!=='ok');
+  const masquees=NT_PLAN.length-plan.length;
+  if(masquees||(NT_FAITS&&!mes.length&&NT_PLAN.some(p=>ntStatut(p).code==='ok')))
+    html+='<button class="btn btn-g" style="width:100%;justify-content:center;margin:4px 0 8px" onclick="ntFaitsBascule()"><i class="ti ti-'+(NT_FAITS?'eye-off':'eye')+'"></i> '+(NT_FAITS?'Masquer les nettoyages faits':'Voir les nettoyages déjà faits ('+masquees+')')+'</button>';
   const ordF=Object.keys(NT_FREQ);
   const tri=l=>l.slice().sort((x,y)=>ordF.indexOf(x.frequence)-ordF.indexOf(y.frequence));
   if(NT_PIECES.length){
     const ids=NT_PIECES.map(x=>x.id);
-    const groupes=NT_PIECES.map(x=>({t:x.icone+' '+x.nom,id:x.id,l:NT_PLAN.filter(p=>p.piece_id===x.id)}))
-      .concat([{t:'📌 Non classé',id:'none',l:NT_PLAN.filter(p=>!p.piece_id||!ids.includes(p.piece_id))}]).filter(g=>g.l.length);
+    const groupes=NT_PIECES.map(x=>({t:x.icone+' '+x.nom,id:x.id,l:plan.filter(p=>p.piece_id===x.id)}))
+      .concat([{t:'📌 Non classé',id:'none',l:plan.filter(p=>!p.piece_id||!ids.includes(p.piece_id))}]).filter(g=>g.l.length);
     const vus=NT_PIECE?groupes.filter(g=>g.id===NT_PIECE):groupes;
     if(NT_PIECE)html+='<button class="btn btn-g" style="width:100%;justify-content:center;margin:0 0 8px" onclick="ntToutesPieces()"><i class="ti ti-layout-grid"></i> Toutes les pièces</button>';
     html+=vus.map(g=>'<div class="nt-titre">'+esc(g.t)+'</div>'+tri(g.l).map(ligne).join('')).join('')
-      ||'<div class="msg">Aucune ligne de nettoyage pour cette pièce.</div>';
+      ||'<div class="msg">'+(masquees?'✅ Tout est fait ici.':'Aucune ligne de nettoyage pour cette pièce.')+'</div>';
   }else{
     Object.keys(NT_TYPES).forEach(t=>{
-      const l=NT_PLAN.filter(p=>p.type===t);
+      const l=plan.filter(p=>p.type===t);
       if(!l.length)return;
       html+='<div class="nt-titre">'+NT_TYPES[t]+'</div>'+l.map(ligne).join('');
     });
