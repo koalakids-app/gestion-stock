@@ -212,8 +212,26 @@ function nettBadgeStatut(p, s) {
 function nettProduitPrevu(p) {
   return p && p.produit_id && typeof pdtNom === 'function' ? pdtNom(p.produit_id) : '';
 }
-function nettLigneHtml(p) {
+// compact = vue « Par pièce » : une ligne dense (la fréquence est déjà dans le titre du groupe).
+function nettLigneHtml(p, compact) {
   const s = nettStatut(p);
+  if (compact === true) {
+    const infos = [p.methode ? nettEsc(p.methode) : '', nettProduitPrevu(p) ? '🧴 ' + nettEsc(nettProduitPrevu(p)) : '',
+      nettJourLib(p), nettHeureLib(p) ? 'pro du ' + nettHeureLib(p) : ''].filter(Boolean).join(' · ');
+    const renf = typeof nlpRenforce === 'function' && nlpRenforce(p) ? `<span class="badge badge-red" title="Épidémie en cours : fréquence renforcée d’un cran">🦠 ${NETT_FREQ[nettFreq(p)]}</span>` : '';
+    const statut = s.code === 'afaire' ? '<span class="badge badge-amber">À faire</span>' : nettBadgeStatut(p, s);
+    const gest = nettPeutGerer()
+      ? `<button class="btn btn-secondary btn-sm" title="Modifier la ligne" onclick="nettOuvrirPlan('${p.id}')">✏️</button>
+         <button class="btn btn-secondary btn-sm" title="Retirer du plan" onclick="nettRetirerPlan('${p.id}')">🗑</button>` : '';
+    return `<div class="nett-ligne nett-compact">
+      <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${infos ? `<div class="nett-methode nett-une-ligne">${infos}</div>` : ''}</div>
+      ${renf}${statut}
+      <div class="nett-actions">
+        <button class="btn btn-primary btn-sm" onclick="nettFait('${p.id}')">✓ Fait</button>
+        <button class="btn btn-secondary btn-sm" title="Ajouter une date, un produit ou une observation" onclick="nettOuvrirFait('${p.id}')">…</button>
+        ${gest}
+      </div></div>`;
+  }
   const gestion = nettPeutGerer()
     ? `<button class="btn btn-secondary btn-sm" title="Modifier la ligne" onclick="nettOuvrirPlan('${p.id}')">✏️</button>
        <button class="btn btn-secondary btn-sm" title="Retirer du plan" onclick="nettRetirerPlan('${p.id}')">🗑</button>`
