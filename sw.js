@@ -1,6 +1,6 @@
 // Service Worker — Stocks Pédagogiques
 // Stratégie ultra-simple : cache minimal, réseau prioritaire
-const CACHE_NAME = 'stocks-v58';   // v58 : passage du dortoir noté sans scanner ; v57 : raccourcis délai et affichette QR du dortoir (Accès terrain) ; v56 : délai de surveillance du dortoir réglable ; v55 : alerte « passage manquant » du dortoir sur la tablette ; v54 : surveillance du dortoir par QR code (Accès terrain) ; v53 : onglet Accompagnement de la fiche enfant (renouvelle le cache des scripts) ; v52 : bouton « À faire » / « Fait » des nettoyages (Accès terrain) ; v51 : verrouillage des sessions par code image ouvertes depuis un QR de pièce, « ✓ Fait » direct (Accès terrain) ; v50 : Mes tâches du jour seules, plan complet derrière « Tout voir » ; v49 : bouton Actualiser l'application (Accès terrain) ; v48 : bouton « Tout voir » de Mes tâches du jour ; v47 : tableau de bord du pointage = seulement les tâches à faire ; v46 : mes tâches du jour = seulement celles à faire ; v45 : mes tâches du jour (Accès terrain) ; v44 : tâches du jour au pointage (tablette) ; v43 : copie du dossier de familiarisation ; v42 : copie du dossier vers l'autre crèche ; v41 : fiche enfant dans une autre crèche ; v40 : nettoyage du matériel des propositions ludiques et épidémies ; v39 : jour prévu des nettoyages (PMS) ; v38 : scripts, styles et bibliothèques hébergées servis depuis le cache puis mis à jour en arrière-plan (ouverture de Demandes plus rapide) ; v37 : supabase-js hébergé (vendor/), politique de sécurité de contenu, icône des notifications corrigée ; v36 : module Équipe regroupé dans Demandes (renouvelle le cache) ; v35 : mode kiosque connecté retiré ; v34 : anti pull-to-refresh ; v33 : pushsubscriptionchange (réabonnement push automatique)
+const CACHE_NAME = 'stocks-v59';   // v59 : alerte du dortoir avec son, vibration et notification persistante ; v58 : passage du dortoir noté sans scanner ; v57 : raccourcis délai et affichette QR du dortoir (Accès terrain) ; v56 : délai de surveillance du dortoir réglable ; v55 : alerte « passage manquant » du dortoir sur la tablette ; v54 : surveillance du dortoir par QR code (Accès terrain) ; v53 : onglet Accompagnement de la fiche enfant (renouvelle le cache des scripts) ; v52 : bouton « À faire » / « Fait » des nettoyages (Accès terrain) ; v51 : verrouillage des sessions par code image ouvertes depuis un QR de pièce, « ✓ Fait » direct (Accès terrain) ; v50 : Mes tâches du jour seules, plan complet derrière « Tout voir » ; v49 : bouton Actualiser l'application (Accès terrain) ; v48 : bouton « Tout voir » de Mes tâches du jour ; v47 : tableau de bord du pointage = seulement les tâches à faire ; v46 : mes tâches du jour = seulement celles à faire ; v45 : mes tâches du jour (Accès terrain) ; v44 : tâches du jour au pointage (tablette) ; v43 : copie du dossier de familiarisation ; v42 : copie du dossier vers l'autre crèche ; v41 : fiche enfant dans une autre crèche ; v40 : nettoyage du matériel des propositions ludiques et épidémies ; v39 : jour prévu des nettoyages (PMS) ; v38 : scripts, styles et bibliothèques hébergées servis depuis le cache puis mis à jour en arrière-plan (ouverture de Demandes plus rapide) ; v37 : supabase-js hébergé (vendor/), politique de sécurité de contenu, icône des notifications corrigée ; v36 : module Équipe regroupé dans Demandes (renouvelle le cache) ; v35 : mode kiosque connecté retiré ; v34 : anti pull-to-refresh ; v33 : pushsubscriptionchange (réabonnement push automatique)
 const ASSETS_CACHE = CACHE_NAME + '-assets';   // renommé à chaque version : monter CACHE_NAME vide aussi ce cache
 
 self.addEventListener('install', event => {
@@ -80,6 +80,13 @@ self.addEventListener('push', event => {
     tag: payload.tag || 'koala-notif',
     renotify: true
   };
+  // Alerte urgente (ex. dortoir : passage manquant) : son et vibration demandés, la notification reste affichée
+  // jusqu'à ce qu'on la touche. Le son final dépend du canal de notification Android de l'appareil.
+  if (payload.urgent) {
+    options.silent = false;
+    options.vibrate = [400, 200, 400, 200, 800];
+    options.requireInteraction = true;
+  }
 
   event.waitUntil(
     self.registration.showNotification(payload.title || 'Koala Kids', options)
