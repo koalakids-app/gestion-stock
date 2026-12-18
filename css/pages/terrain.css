@@ -151,3 +151,25 @@ select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .fe-doc small{color:var(--muted);font-size:11.5px}
 .fe-row{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
 .fe-row span{color:var(--muted)}.fe-row b{text-align:right}
+
+/* Surveillance du dortoir (js/pages/terrain-dortoir.js) */
+.qbtn.dortoir{background:#E8E6FA;color:#4B3FA0}
+.dt-ok{text-align:center;padding:10px 0 4px}
+.dt-coche{font-size:64px;line-height:1;color:#1E9E5A;font-weight:800}
+.dt-grand{font-family:'Baloo 2',cursive;font-size:21px;margin-top:4px}
+.dt-sous{font-size:13px;color:var(--ink3,#777);margin-top:2px}
+.dt-cpt{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#E6F6EC;color:#17753F;font-weight:700;font-size:14.5px}
+.dt-cpt.orange{background:#FFF1DC;color:#B4530F}
+.dt-cpt.rouge{background:#FDE4E4;color:#B3261E}
+.dt-fin{width:100%;justify-content:center;margin-top:10px}
+.dt-titre{margin:16px 0 6px;font-weight:800;font-size:13.5px}
+.dt-nb{font-size:12.5px;color:var(--ink3,#777);margin-bottom:4px}
+.dt-liste{display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow:auto}
+.dt-l{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:#F6F5FB;font-size:14px;min-width:0}
+.dt-l.retard{background:#FDE4E4}
+.dt-t{color:var(--ink3,#777);font-size:12.5px}
+.dt-t.rouge,.rouge{color:#B3261E;font-weight:800}
+.dt-n{margin-left:auto;font-size:12.5px;color:var(--ink3,#777);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dt-x{border:none;background:none;cursor:pointer;font-size:15px}
+.dt-vide,.dt-attente{padding:14px;text-align:center;color:var(--ink3,#777);font-size:13.5px}
+.dt-err{padding:14px;border-radius:12px;background:#FDE4E4;color:#B3261E;font-weight:700;font-size:14px}

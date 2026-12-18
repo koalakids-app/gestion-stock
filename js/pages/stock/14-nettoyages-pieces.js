@@ -252,6 +252,7 @@ function npPanneauEdition() {
         <button class="btn btn-secondary btn-sm" title="Tracer la zone en cercle : centre, puis un point du bord" onclick="npDemarrerTrace('${p.id}',true)" ${NP_IMAGE ? '' : 'disabled'}>⭕ Cercle</button>
         ${p.zone && p.zone.l ? `<button class="btn btn-secondary btn-sm" title="Remettre le nom au centre de la pièce" onclick="npRecentrerEtiquette('${p.id}')">⌖</button>` : ''}
         <button class="btn btn-secondary btn-sm" title="Imprimer l’affichette QR de cette pièce" onclick="npAffichettes('${p.id}')">🖨️ QR</button>
+        <button class="btn ${p.dortoir ? 'btn-primary' : 'btn-secondary'} btn-sm" title="Dortoir : le QR enregistre un passage de surveillance (toutes les 15 min)" onclick="npDortoir('${p.id}')">😴 ${p.dortoir ? 'Dortoir ✓' : 'Dortoir'}</button>
         <button class="btn btn-secondary btn-sm" title="Renommer" onclick="npRenommer('${p.id}')">Aa</button>
         <button class="btn btn-secondary btn-sm" title="Retirer la pièce" onclick="npRetirer('${p.id}')">🗑</button></div></div>`).join('');
   const modeles = NP_MODELES.map((m, i) => `<option value="${i}">${m.icone} ${npEsc(m.nom)} (${m.l.length} lignes)</option>`).join('');
@@ -278,7 +279,11 @@ async function npAjouter() {
   const nom = m ? m.nom : (prompt('Nom de la pièce :') || '').trim();
   if (!nom) return;
   try {
-    const rows = await sbInsert('nettoyage_pieces', { creche, nom, icone: m ? m.icone : '🏠', ordre: NP_PIECES.length + 1 });
+    const base = { creche, nom, icone: m ? m.icone : '🏠', ordre: NP_PIECES.length + 1 };
+    let rows;
+    if (m && m.nom === 'Dortoir') {   // surveillance du dortoir (sql/dortoir_surveillance.sql) ; sans la colonne, pièce ordinaire
+      try { rows = await sbInsert('nettoyage_pieces', Object.assign({ dortoir: true }, base)); } catch (e) { rows = await sbInsert('nettoyage_pieces', base); }
+    } else rows = await sbInsert('nettoyage_pieces', base);
     if (!rows || !rows.length) throw new Error('ajout refusé (droits insuffisants)');
     if (m && confirm('Créer aussi les ' + m.l.length + ' lignes de nettoyage proposées pour « ' + nom + ' » ?\nVous pourrez les modifier ensuite.')) {
       await sbInsert('nettoyage_plan', m.l.map((l, k) => ({ creche, type: l[0], libelle: l[1], frequence: l[2], methode: l[3], ordre: NETT_PLAN.length + k + 1, piece_id: rows[0].id })));
@@ -293,6 +298,17 @@ async function npRenommer(id) {
   const nom = (prompt('Nom de la pièce :', p.nom) || '').trim(); if (!nom) return;
   try { const r = await sbUpdate('nettoyage_pieces', id, { nom }); if (!r || !r.length) throw new Error('refusé'); nettRecharger(); }
   catch (e) { showNotif('⚠ Renommage impossible : ' + (e.message || e)); }
+}
+// Dortoir : le QR de la pièce enregistre un passage de surveillance au lieu d'ouvrir la fiche de nettoyage.
+async function npDortoir(id) {
+  const p = NP_PIECES.find(x => x.id === id); if (!p) return;
+  const on = !p.dortoir;
+  if (on && !confirm('« ' + p.nom + ' » devient un dortoir : scanner son QR code enregistrera un passage de surveillance (heure automatique).\nImprimez ensuite l’affichette QR (🖨️ QR) et affichez-la dans le dortoir.')) return;
+  try {
+    const r = await sbUpdate('nettoyage_pieces', id, { dortoir: on });
+    if (!r || !r.length) throw new Error('refusé');
+    nettRecharger();
+  } catch (e) { showNotif('⚠ Impossible (SQL « dortoir_surveillance » appliqué ?) : ' + (e.message || e)); }
 }
 async function npDeplacer(id, sens) {
   const i = NP_PIECES.findIndex(x => x.id === id), j = i + sens;
@@ -460,8 +476,9 @@ async function npAffichettes(id) {
     for (const p of liste) {
       const img = await npQrImage(npLienPiece(p.id));
       cartes.push(`<section><div class="ico">${npEsc(p.icone)}</div><h1>${npEsc(p.nom)}</h1><div class="cr">${npEsc(creche)}</div>
-        <img src="${img}" alt="QR code"><p class="a">Nettoyage de cette pièce</p>
-        <p class="b">Scannez ce code avec la tablette ou le téléphone de l’équipe, connectez-vous à l’Accès terrain, puis notez ce que vous venez de nettoyer.</p></section>`);
+        <img src="${img}" alt="QR code">${p.dortoir
+          ? '<p class="a">Surveillance du dortoir : à chaque passage</p><p class="b">Scannez ce code (au moins toutes les 15 minutes), tapez vos 4 images : l’heure du passage s’enregistre automatiquement.</p>'
+          : '<p class="a">Nettoyage de cette pièce</p><p class="b">Scannez ce code avec la tablette ou le téléphone de l’équipe, connectez-vous à l’Accès terrain, puis notez ce que vous venez de nettoyer.</p>'}</section>`);
     }
     fen.document.open();
     fen.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Affichettes de nettoyage — ${npEsc(creche)}</title>

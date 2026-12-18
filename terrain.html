@@ -105,6 +105,11 @@
         Nettoyages
         <small>jeux, jouets et espaces : noter qui a nettoyé</small>
       </button>
+      <button class="qbtn dortoir" id="qDortoir">
+        <i class="ti ti-moon-stars"></i>
+        Surveillance du dortoir
+        <small>registre des passages (le passage se note en scannant le QR du dortoir)</small>
+      </button>
       <button class="qbtn remise" id="qRemise">
         <i class="ti ti-temperature"></i>
         Remise en température
@@ -203,6 +208,20 @@
     <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:14px" onclick="ntFermer()">Fermer</button>
   </div>
 </div>
+<div class="ov" id="ovDortoir" onclick="if(event.target===this)dtFermer()">
+  <div class="ovcard">
+    <h3><i class="ti ti-moon-stars" style="color:var(--violet)"></i> Surveillance du dortoir</h3>
+    <div id="dtContenu"></div>
+    <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:14px" onclick="dtFermer()">Fermer</button>
+  </div>
+</div>
+<div class="ov" id="ovDortoirReg" onclick="if(event.target===this)dtRegFermer()">
+  <div class="ovcard">
+    <h3><i class="ti ti-moon-stars" style="color:var(--violet)"></i> Registre du dortoir</h3>
+    <div id="dtRegContenu"></div>
+    <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:14px" onclick="dtRegFermer()">Fermer</button>
+  </div>
+</div>
 <div class="ov" id="ovRemise" onclick="if(event.target===this)rtFermer()">
   <div class="ovcard">
     <h3><i class="ti ti-temperature" style="color:var(--violet)"></i> Remise en température</h3>
@@ -274,6 +293,7 @@
 <script src="js/pages/terrain.js"></script>
 <script src="js/nettoyage-ludique.js"></script>
 <script src="js/pages/terrain-nettoyages.js"></script>
+<script src="js/pages/terrain-dortoir.js"></script>
 <script src="js/pages/terrain-remise-temperature.js"></script>
 <script src="js/pages/terrain-frigo.js"></script>
 <script src="js/pages/terrain-couches.js"></script>
