@@ -12,6 +12,7 @@ let NP_URL = null, NP_URL_CHEMIN = null, NP_URL_EXPIRE = 0;
 let NP_SEL = null;            // pièce affichée (id), 'none' = non classé
 let NP_EDITION = false;       // mode « Paramétrer »
 let NP_DESSIN = null;         // { id, pts:[[x,y]…], cercle?, c? } pendant le tracé d'une zone (cercle : centre c puis point du bord)
+let NP_PLIES = {};            // groupes de fréquence repliés / dépliés à la main (clé pièce|fréquence)
 let NP_VUE = 'pieces';        // 'pieces' | 'liste'
 
 // Pièces proposées à l'ajout, avec leurs lignes de plan : [type, libellé, fréquence, méthode]
@@ -217,7 +218,7 @@ async function npRenduPieces(box) {
           <button class="btn btn-primary btn-sm" onclick="npValiderTrace()" ${NP_DESSIN.pts.length < 3 ? 'disabled' : ''}>✓ Valider</button>
           <button class="btn btn-secondary btn-sm" onclick="npAnnulerPoint()" ${NP_DESSIN.pts.length || NP_DESSIN.c ? '' : 'disabled'}>${NP_DESSIN.cercle ? '↶ Recommencer' : '↶ Retirer le dernier point'}</button>
           <button class="btn btn-secondary btn-sm" onclick="npAnnulerTrace()">Annuler</button></div></div>` : '';
-  return `<div class="np-grille"><div>${bandeau}${plan}</div><div id="np-panneau">${npPanneau()}</div></div>`;
+  return `<div class="np-grille"><div>${bandeau}${plan}</div><div id="np-panneau"><div class="np-scroll">${npPanneau()}</div></div></div>`;
 }
 
 function npPanneau() {
@@ -228,9 +229,16 @@ function npPanneau() {
   const lignes = npLignes(cur.id);
   const puces = choix.map(p => `<button class="np-puce ${p.id === cur.id ? 'on' : ''}" onclick="npChoisir('${p.id}')">${npEsc(p.icone)} ${npEsc(p.nom)}</button>`).join('');
   const k = npCompte(cur.id);
+  // Groupes par fréquence repliables : un groupe entièrement à jour se range tout seul.
   const parFreq = Object.keys(NETT_FREQ).map(fq => {
     const l = lignes.filter(p => p.frequence === fq);
-    return l.length ? `<div class="nett-freq-titre" style="padding:8px 0 2px;font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em">${NETT_FREQ[fq]} (${l.length})</div>${l.map(nettLigneHtml).join('')}` : '';
+    if (!l.length) return '';
+    const aFaire = l.filter(p => nettStatut(p).code === 'afaire').length;
+    const cle = cur.id + '|' + fq;
+    const ouvert = cle in NP_PLIES ? NP_PLIES[cle] : (aFaire > 0 || l.some(p => nettStatut(p).code !== 'ok'));
+    return `<details class="np-freq" ${ouvert ? 'open' : ''}>
+      <summary onclick="NP_PLIES['${cle}']=!this.parentNode.open"><span>${NETT_FREQ[fq]} <span class="np-freq-n">(${l.length})</span></span>${aFaire ? `<span class="badge badge-amber">${aFaire} à faire</span>` : '<span class="badge badge-green">✓ à jour</span>'}</summary>
+      ${l.map(x => nettLigneHtml(x, true)).join('')}</details>`;
   }).join('');
   return `<div class="np-puces">${puces}</div>
     <div class="nett-groupe-titre" style="margin:12px 0 4px">${npEsc(cur.icone)} ${npEsc(cur.nom)}${k.total ? ` <span style="font-weight:600;color:var(--ink3);font-size:12.5px">· ${k.faits}/${k.total} à jour</span>` : ''}</div>

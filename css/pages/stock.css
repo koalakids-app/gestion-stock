@@ -920,7 +920,24 @@ body.sk-locked{overflow:hidden}
 @media (max-width: 768px) { .nett-actions { width: 100%; margin-left: 0; } .nett-actions .btn-primary { flex: 1; justify-content: center; padding: 10px; } }
 
 /* Nettoyage pièce par pièce : plan cliquable */
-.np-grille { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.np-grille { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr); gap: 18px; align-items: stretch; min-height: 440px; }
+/* La colonne de droite prend la hauteur du plan et défile à l'intérieur : plus de liste interminable ni de vide sous le plan */
+#np-panneau { position: relative; min-width: 0; }
+.np-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 0 6px 8px 0; scrollbar-width: thin; }
+.np-scroll .np-puces { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff); padding-bottom: 8px; }
+.np-freq { margin-bottom: 6px; }
+.np-freq > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; padding: 6px 8px; margin-bottom: 4px; border-radius: 6px; background: var(--surface2); font-size: 12px; font-weight: 800; color: var(--ink2); text-transform: uppercase; letter-spacing: .03em; list-style: none; }
+.np-freq > summary::-webkit-details-marker { display: none; }
+.np-freq > summary::before { content: '▸'; margin-right: 6px; transition: transform .15s; display: inline-block; }
+.np-freq[open] > summary::before { transform: rotate(90deg); }
+.np-freq > summary > span:first-child { flex: 1; }
+.np-freq-n { font-weight: 600; color: var(--ink3); }
+.nett-compact { padding: 6px 10px; margin-bottom: 4px; gap: 8px; flex-wrap: nowrap; }
+.nett-compact .nett-nom { flex: 1 1 0; min-width: 0; font-size: 13px; }
+.nett-une-ligne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.nett-compact .badge { white-space: nowrap; flex: none; }
+.nett-compact .nett-actions { gap: 4px; flex: none; }
+.nett-compact .btn-sm { padding: 3px 8px; }
 .np-plan { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: #fff; line-height: 0; }
 .np-plan img { width: 100%; display: block; user-select: none; }
 .np-plan svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -938,4 +955,4 @@ body.sk-locked{overflow:hidden}
 .np-puce.on { background: var(--primary, #f08a24); color: #fff; border-color: transparent; font-weight: 700; }
 .np-ajout { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .np-ajout select { flex: 1 1 200px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
-@media (max-width: 900px) { .np-grille { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .np-grille { grid-template-columns: 1fr; min-height: 0; } .np-scroll { position: static; max-height: 70vh; } .nett-compact { flex-wrap: wrap; } .nett-compact .nett-actions { width: 100%; } }
