@@ -104,9 +104,12 @@ async function ntCrecheCourt(){
   if(error||!data||!data.name)throw new Error('Crèche introuvable');
   return ntNomCourt(data.name);
 }
-async function ntCharger(){
+/* silencieux = rechargement après une saisie : on garde la liste affichée (pas de « Chargement… » qui la vide)
+   et on remet la fenêtre à la même hauteur, sinon l'écran remonte en haut après chaque « Fait ». */
+async function ntCharger(silencieux){
   const req=++NT_REQ,box=document.getElementById('ntContenu');
-  box.innerHTML='<div class="msg">Chargement du registre…</div>';
+  const ov=document.getElementById('ovNett'),haut=ov?ov.scrollTop:0;
+  if(!silencieux||!box.innerHTML)box.innerHTML='<div class="msg">Chargement du registre…</div>';
   try{
     NT_CRECHE=NT_FORCE||await ntCrecheCourt();
     const depuis=ntJour(new Date(Date.now()-35*864e5));
@@ -134,6 +137,7 @@ async function ntCharger(){
     await ntChargerMes();
     if(req!==NT_REQ)return;
     ntRender();
+    if(silencieux&&ov)ov.scrollTop=haut;
   }catch(e){
     if(req!==NT_REQ)return;
     console.error('[ntCharger]',e);
@@ -341,7 +345,7 @@ async function ntNoterDirect(id,propId){
     }
     if(res.error||!res.data||!res.data.length)throw res.error||new Error('refusé');
     toast('✓ Fait, enregistré.');
-    await ntCharger();
+    await ntCharger(true);
     await ntVerrouillerSiFini();
   }catch(err){
     console.error('[ntNoterDirect]',err);
@@ -363,7 +367,7 @@ async function ntValiderFait(){
         date,par,produit:document.getElementById('ntProduit').value.trim(),observation:document.getElementById('ntObs').value.trim()
       })).select();
       if(error||!data||!data.length)throw error||new Error('refusé');
-      toast('Nettoyage enregistré.');NT_FAIT_PROP=null;ntFermerFait();await ntCharger();
+      toast('Nettoyage enregistré.');NT_FAIT_PROP=null;ntFermerFait();await ntCharger(true);
     }catch(err){console.error('[ntValiderFait]',err);toast('Enregistrement impossible : '+((err&&err.message)||'droits insuffisants'),true);}
     finally{NT_ENVOI=false;}
     return;
@@ -382,7 +386,7 @@ async function ntValiderFait(){
     if(error||!data||!data.length)throw error||new Error('refusé');
     toast('Nettoyage enregistré.');
     ntFermerFait();
-    await ntCharger();
+    await ntCharger(true);
     await ntVerrouillerSiFini();
   }catch(e){
     console.error('[ntValiderFait]',e);
