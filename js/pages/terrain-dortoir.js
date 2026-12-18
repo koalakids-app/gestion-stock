@@ -173,12 +173,66 @@ async function dtRegRendre() {
     const retards = l.filter(x => x.retard).length;
     html += '<div class="dt-titre">' + esc(p.icone || '😴') + ' ' + esc(p.nom) + ' · ' + esc(p.creche) + '</div>'
       + '<div class="dt-nb">' + l.length + ' passage' + (l.length > 1 ? 's' : '') + (retards ? ' · <span class="rouge">' + retards + ' écart' + (retards > 1 ? 's' : '') + ' &gt; ' + dtMax(p) + ' min</span>' : (l.length > 1 ? ' · tous dans les ' + dtMax(p) + ' min' : '')) + '</div>'
-      + '<div class="dt-liste">' + (l.map(x => dtLigneHtml(x, IS_DIRECTION)).join('') || '<div class="dt-vide">Aucun passage ce jour.</div>') + '</div>';
+      + '<div class="dt-liste">' + (l.map(x => dtLigneHtml(x, IS_DIRECTION)).join('') || '<div class="dt-vide">Aucun passage ce jour.</div>') + '</div>'
+      + (IS_EMPLOYE ? '' : '<div style="display:flex;gap:8px;margin-top:6px">'
+        + '<button class="btn btn-g" style="flex:1;justify-content:center" onclick="dtDelai(\'' + p.id + '\')">⏱ Délai : ' + dtMax(p) + ' min</button>'
+        + '<button class="btn btn-g" style="flex:1;justify-content:center" onclick="dtAffichette(\'' + p.id + '\')"><i class="ti ti-qrcode"></i> Affichette QR</button></div>');
   }
   html += '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-g" style="flex:1;justify-content:center" onclick="dtImprimer()"><i class="ti ti-printer"></i> Imprimer / PDF</button></div>';
   html += await dtAlerteHtml();
   box.innerHTML = html;
 }
+/* Raccourcis direction / référent·e (le paramétrage d'origine reste dans Stock › Nettoyages › Paramétrer les pièces) */
+async function dtDelai(id) {
+  const p = DT_REG.pieces.find(x => x.id === id); if (!p) return;
+  const v = prompt('Délai maximum entre deux passages (de 5 à 15 minutes) pour « ' + p.nom + ' » :\nLe compte à rebours, les écarts en rouge et l’alerte de la tablette suivent ce délai.', String(dtMax(p)));
+  if (v === null) return;
+  const n = parseInt(v, 10);
+  if (!(n >= 5 && n <= 15)) { toast('Saisissez un nombre de minutes entre 5 et 15.', true); return; }
+  const { data, error } = await sb.from('nettoyage_pieces').update({ dortoir_delai_min: n === 15 ? null : n }).eq('id', id).select('id');
+  if (error || !(data || []).length) { toast('Réglage refusé (SQL « dortoir_delai » appliqué ?).', true); return; }
+  p.dortoir_delai_min = n === 15 ? null : n;
+  toast('Délai réglé à ' + n + ' min.'); dtRegRendre();
+}
+
+function dtQrImage(texte) {
+  return new Promise((ok, ko) => {
+    if (typeof QRCode === 'undefined') return ko(new Error('générateur de QR code indisponible'));
+    const div = document.createElement('div'); div.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(div);
+    try {
+      new QRCode(div, { text: texte, width: 360, height: 360, correctLevel: QRCode.CorrectLevel.M });
+      setTimeout(() => {
+        const cv = div.querySelector('canvas'), im = div.querySelector('img');
+        const src = cv ? cv.toDataURL('image/png') : (im ? im.src : '');
+        div.remove(); src ? ok(src) : ko(new Error('QR code non généré'));
+      }, 60);
+    } catch (e) { div.remove(); ko(e); }
+  });
+}
+
+async function dtAffichette(id) {
+  const p = DT_REG.pieces.find(x => x.id === id); if (!p) return;
+  if (window.kkLibs) await window.kkLibs.pret();
+  const fen = window.open('', '_blank');
+  if (!fen) { toast('Autorisez l’ouverture de fenêtres pour imprimer.', true); return; }
+  try {
+    const lien = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'terrain.html?piece=' + encodeURIComponent(p.id);
+    const img = await dtQrImage(lien);
+    fen.document.open();
+    fen.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Affichette — ' + esc(p.nom) + '</title>'
+      + '<style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#222}'
+      + 'section{width:210mm;height:148.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8mm 16mm}'
+      + '.ico{font-size:38px;line-height:1}h1{margin:4px 0 0;font-size:30px}.cr{color:#777;font-size:14px;margin-bottom:8px}img{width:62mm;height:62mm}'
+      + '.a{margin:8px 0 2px;font-size:18px;font-weight:700}.b{margin:0;font-size:13px;color:#555;max-width:140mm}'
+      + '.pied{position:fixed;bottom:2mm;left:0;right:0;text-align:center;font-size:9px;color:#999}@media screen{body{background:#eee}section{background:#fff;margin:10px auto}}</style></head><body>'
+      + '<section><div class="ico">' + esc(p.icone || '😴') + '</div><h1>' + esc(p.nom) + '</h1><div class="cr">' + esc(p.creche) + '</div><img src="' + img + '" alt="QR code">'
+      + '<p class="a">Surveillance du dortoir : à chaque passage</p><p class="b">Scannez ce code (au moins toutes les ' + dtMax(p) + ' minutes), tapez vos 4 images : l’heure du passage s’enregistre automatiquement.</p></section>'
+      + '<div class="pied">Application créée par David Bucari</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
+    fen.document.close();
+  } catch (e) { fen.close(); toast('Affichette non générée : ' + (e.message || e), true); }
+}
+
 function dtRegJour(j) { if (j) { DT_REG.jour = j; dtRegRendre(); } }
 
 async function dtSupprimer(id) {
