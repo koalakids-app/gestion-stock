@@ -9,6 +9,10 @@ on:
         description: "Essai à blanc : liste les personnes concernées, sans notifier"
         type: boolean
         default: true
+      prenom:
+        description: "Prévenir cette personne seulement (prénom du planning, vide = tout le monde)"
+        type: string
+        default: ""
       forcer:
         description: "Forcer l'envoi même en dehors de 8 h (Paris)"
         type: boolean
@@ -21,12 +25,14 @@ jobs:
       - name: Prévenir les pros des nettoyages du jour
         run: |
           dry='${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}'
+          prenom='${{ github.event_name == 'workflow_dispatch' && inputs.prenom }}'
+          [ "$prenom" = "false" ] && prenom=""
           force='${{ github.event_name == 'workflow_dispatch' && inputs.forcer }}'
           status=$(curl -s -o /tmp/reponse.json -w "%{http_code}" \
             -X POST "https://juyrceadazrovlitxceb.supabase.co/functions/v1/rappel-nettoyages-horaire" \
             -H "x-relance-secret: ${{ secrets.RELANCE_TRIGGER_SECRET }}" \
             -H "Content-Type: application/json" \
-            -d "{\"dry_run\": ${dry}, \"force\": ${force}}")
+            -d "{\"dry_run\": ${dry}, \"force\": ${force}, \"prenom\": \"${prenom}\"}")
           echo "Réponse (HTTP $status) :"
           cat /tmp/reponse.json
           echo

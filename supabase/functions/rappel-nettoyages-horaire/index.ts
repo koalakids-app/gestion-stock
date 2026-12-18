@@ -72,8 +72,8 @@ Deno.serve(async (req) => {
   if (!secret) { console.error('[rappel-nettoyages-horaire] RELANCE_TRIGGER_SECRET absente'); return json({ erreur: 'Fonction non configurée' }, 500); }
   if (req.headers.get('x-relance-secret') !== secret) return json({ erreur: 'Non autorisé' }, 401);
 
-  let dryRun = false, force = false;
-  try { const b = await req.json(); dryRun = b?.dry_run === true; force = b?.force === true; } catch { /* corps vide */ }
+  let dryRun = false, force = false, seulement = '';
+  try { const b = await req.json(); dryRun = b?.dry_run === true; force = b?.force === true; seulement = norm(b?.prenom); } catch { /* corps vide */ }
 
   const t = paris();
   if (t.idx > 4) return json({ ignore: 'week-end' });
@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
   }
 
   for (const e of parPersonne.values()) {
+    if (seulement && norm(e.prenom) !== seulement) continue;  // envoi limité à une personne (prénom du planning)
     bilan.personnes++;
     const p = norm(e.prenom);
     const empIds = (emps ?? []).filter(x => String(x.creche_id) === e.crecheId
