@@ -62,6 +62,7 @@ Deno.serve(async (req) => {
         + "Allez voir le dortoir. Si une pro y reste ou s'il est vide, scannez et touchez « Fin de surveillance ».",
       url: "./terrain.html",
       tag: `dortoir-${pieceId}`,
+      urgent: true,
     });
     let ok = 0;
     await Promise.all(r.cibles.map(async (c) => {
