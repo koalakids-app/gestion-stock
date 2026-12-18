@@ -105,7 +105,7 @@ const TABLES = [
   // Documents, RH et divers
   'documents', 'documents_externes', 'documents_reponses_preuves', 'contrats_preuves',
   'doc_signataires', 'employes_documents', 'dossiers_pieces_employe',
-  'heures_validations_mensuelles', 'enfants_absences', 'stagiaires_envois', 'frais_pro_pdf',
+  'heures_validations_mensuelles', 'enfants_absences', 'stagiaires_envois', 'stagiaires_autres_documents', 'frais_pro_pdf',
   'factures_series', 'evenements', 'reunions_equipe', 'notes_libres', 'guides_parents',
   'guides_parents_blocs', 'messages_employes', 'messages_employes_destinataires', 'partenaires',
   'organisations', 'pmi_config', 'support_responsables', 'acces_documents', 'archivage_purges',
