@@ -141,6 +141,11 @@ Deno.serve(async (req) => {
     const parPiece = new Map<string, string[]>();
     for (const x of e.taches) parPiece.set(x.piece, [...(parPiece.get(x.piece) ?? []), x.libelle]);
     const detail = [...parPiece.entries()].map(([pc, l]) => pc ? `${pc} : ${l.join(', ')}` : l.join(', ')).join(' · ');
+    // texte court : le détail si ça tient, sinon « 17 tâches : WC (3), Espace de jeu (4)… » (le détail est dans l'Accès terrain)
+    const n = e.taches.length;
+    const resume = [...parPiece.entries()].map(([pc, l]) => pc ? `${pc} (${l.length})` : `${l.length} autre${l.length > 1 ? 's' : ''}`).join(', ');
+    const court = `${n} tâche${n > 1 ? 's' : ''} : ${resume}`;
+    const corps = `${e.creche} · ${detail.length <= 100 ? detail : (court.length > 110 ? court.slice(0, 107) + '…' : court)}`;
     bilan.liste.push(`${e.creche} · ${e.prenom} : ${detail}${empIds.length || refIds.length ? '' : ' (aucun compte)'}`);
     if (!empIds.length && !refIds.length) { bilan.sans_compte++; continue; }
     if (dryRun) continue;
@@ -151,7 +156,7 @@ Deno.serve(async (req) => {
         ...(empIds.length ? { employe_ids: [...new Set(empIds)] } : {}),
         ...(refIds.length ? { referent_ids: [...new Set(refIds)] } : {}),
         title: 'Nettoyages à faire aujourd’hui',
-        body: `${e.creche} · ${detail.length > 180 ? detail.slice(0, 177) + '…' : detail}`,
+        body: corps,
         url: './terrain.html',
         tag: `nettoyages-horaire-${t.iso}-${e.crecheId}-${p}`,
       }),
