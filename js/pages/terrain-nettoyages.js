@@ -6,9 +6,12 @@
    référent·e·s) ; le PMS (documents.html) reprend plan et registre.
    Chargé après terrain.js (utilise sb, PROF, esc, toast).
    ================================================================ */
-const NT_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
+const NT_FREQ={apres_usage:'Après chaque usage',plusieurs_jour:'Plusieurs fois par jour',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
 const NT_TYPES={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
-const NT_PERIODE={apres_usage:'aujourd’hui',quotidien:'aujourd’hui',hebdomadaire:'cette semaine',mensuel:'ce mois-ci'};
+const NT_PERIODE={apres_usage:'aujourd’hui',plusieurs_jour:'aujourd’hui',quotidien:'aujourd’hui',hebdomadaire:'cette semaine',mensuel:'ce mois-ci'};
+/* « Plusieurs fois par jour » (sql/nettoyage_plusieurs_fois_jour.sql) : passages prévus (2 à 8), 1 pour les autres fréquences */
+function ntFois(p){return p&&p.frequence==='plusieurs_jour'?Math.min(8,Math.max(2,+p.fois_par_jour||2)):1;}
+function ntFreqLib(p){return p.frequence==='plusieurs_jour'?ntFois(p)+' fois par jour':(NT_FREQ[p.frequence]||'');}
 let NT_PIECES=[],NT_PIECE=null,NT_FORCE='';
 let NT_PRODUITS=[];
 let NT_CRECHE='',NT_PLAN=[],NT_JOURNAL=[],NT_FAIT_ID=null,NT_ENVOI=false,NT_REQ=0;
@@ -68,7 +71,7 @@ async function ntChargerMes(){
 function ntDuJour(p){
   const n=new Date(),idx=(n.getDay()+6)%7,noms=['lundi','mardi','mercredi','jeudi','vendredi'];
   const m=String(p.jour||'').split(':'),nom=m[m.length-1];
-  if(p.frequence==='quotidien')return idx<=4;
+  if(p.frequence==='quotidien'||p.frequence==='plusieurs_jour')return idx<=4;
   if(p.frequence==='hebdomadaire')return m.length===1&&nom===noms[idx];
   if(p.frequence==='mensuel'&&m.length===2&&nom===noms[idx]){
     const k=+m[0],dernier=new Date(n.getFullYear(),n.getMonth(),n.getDate()+7).getMonth()!==n.getMonth();
@@ -87,14 +90,21 @@ function ntStatut(p){
   const faits=NT_JOURNAL.filter(j=>j.plan_id===p.id&&j.fait_le>=ntDebut(f));
   const dernier=faits[0]||null;
   if(f==='apres_usage')return{code:'libre',n:faits.length,dernier};
-  if(faits.length)return{code:'ok',n:faits.length,dernier};
   const j=new Date().getDay();
+  if(f==='plusieurs_jour'){   /* « fait » seulement quand tous les passages du jour sont notés */
+    const cible=ntFois(p);
+    if(faits.length>=cible)return{code:'ok',n:faits.length,cible,dernier};
+    if(!faits.length&&(j===0||j===6))return{code:'repos',n:0,dernier:null};
+    return{code:'afaire',n:faits.length,cible,dernier};
+  }
+  if(faits.length)return{code:'ok',n:faits.length,dernier};
   if(f==='quotidien'&&(j===0||j===6))return{code:'repos',n:0,dernier:null};
   return{code:'afaire',n:0,dernier:null};
 }
 function ntBadge(p,s){
   const per=NT_PERIODE[ntFreq(p)];
-  if(s.code==='ok')return '<span class="nt-b ok">✓ Fait'+(s.dernier&&s.dernier.fait_par?' · '+esc(s.dernier.fait_par):'')+'</span>';
+  if(s.code==='ok')return '<span class="nt-b ok">✓ '+(s.cible?s.n+'/'+s.cible+' faits':'Fait')+(s.dernier&&s.dernier.fait_par?' · '+esc(s.dernier.fait_par):'')+'</span>';
+  if(s.code==='afaire'&&s.cible)return '<span class="nt-b todo">'+s.n+'/'+s.cible+' faits aujourd’hui</span>';
   if(s.code==='libre')return '<span class="nt-b">'+(s.n?s.n+' fois '+per:'Aucun '+per)+'</span>';
   if(s.code==='repos')return '<span class="nt-b">Week-end</span>';
   return '<span class="nt-b todo">À faire '+(ntFreq(p)==='quotidien'?'aujourd’hui':per)+'</span>';
@@ -116,14 +126,16 @@ async function ntCharger(silencieux){
     const depuis=ntJour(new Date(Date.now()-35*864e5));
     const reqPlan=cols=>sb.from('nettoyage_plan').select(cols).eq('creche',NT_CRECHE).eq('actif',true).order('type').order('ordre').order('libelle');
     const[p00,j,pc,pr]=await Promise.all([
-      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id,jour,horaire'),
+      reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id,jour,horaire,fois_par_jour'),
       sb.from('nettoyage_journal').select('id,plan_id,fait_le,fait_par,produit,observation,created_at,libelle').eq('creche',NT_CRECHE).gte('fait_le',depuis).order('fait_le',{ascending:false}).order('created_at',{ascending:false}).limit(500),
       sb.from('nettoyage_pieces').select('id,nom,icone,ordre').eq('creche',NT_CRECHE).eq('actif',true).order('ordre').order('nom'),
       sb.from('produits_entretien').select('id,nom').eq('actif',true)
     ]);
     /* produit prévu au plan (sql/produits_entretien.sql) : sans la colonne, on relit comme avant */
     /* horaire (sql/nettoyage_horaire.sql) absent : on relit avec le jour seulement, puis sans */
-    const p00b=p00.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id,jour'):p00;
+    /* fois_par_jour (sql/nettoyage_plusieurs_fois_jour.sql) absent : on relit sans */
+    const p00a=p00.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id,jour,horaire'):p00;
+    const p00b=p00a.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id,jour'):p00a;
     const p01=p00b.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id,produit_id'):p00b;
     const p0=p01.error?await reqPlan('id,creche,type,libelle,frequence,methode,ordre,piece_id'):p01;
     NT_PRODUITS=pr.error?[]:(pr.data||[]);
@@ -188,7 +200,7 @@ function ntRender(){
     const st=ntStatut(p);
     const prevu=ntProduitPrevu(p);
     return '<div class="nt-ligne"><div class="nt-nom"><b>'+esc(p.libelle)+'</b>'
-      +'<small>'+esc(NT_FREQ[p.frequence]||'')+ntJourLib(p)+(ntHeureLib(p)?' · pro du '+ntHeureLib(p):'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
+      +'<small>'+esc(ntFreqLib(p))+ntJourLib(p)+(ntHeureLib(p)?' · pro du '+ntHeureLib(p):'')+(p.methode?' · '+esc(p.methode):'')+(prevu?' · 🧴 '+esc(prevu):'')+'</small>'
       +ntBadge(p,st)+'</div>'
       +'<button class="btn btn-g" title="Détails (produit, date, observation)" onclick="ntOuvrirFait(\''+p.id+'\')"><i class="ti ti-dots"></i></button>'
       +(st.code==='ok'
@@ -335,7 +347,7 @@ async function ntNoterDirect(id,propId){
   if(!p&&!propId)return;
   if(p){
     const deja=ntStatut(p).code==='ok'&&date>=ntDebut(ntFreq(p));
-    if(deja&&!confirm('Déjà noté '+NT_PERIODE[ntFreq(p)]+'. Ajouter un nouveau nettoyage ?'))return;
+    if(deja&&!confirm((ntFois(p)>1?'Les '+ntFois(p)+' passages du jour sont déjà notés':'Déjà noté '+NT_PERIODE[ntFreq(p)])+'. Ajouter un nouveau nettoyage ?'))return;
   }
   NT_ENVOI=true;
   try{
@@ -380,7 +392,7 @@ async function ntValiderFait(){
     return;
   }
   const deja=ntStatut(p).code==='ok'&&date>=ntDebut(ntFreq(p));
-  if(deja&&!confirm('Déjà noté '+NT_PERIODE[ntFreq(p)]+'. Ajouter un nouveau nettoyage ?'))return;
+  if(deja&&!confirm((ntFois(p)>1?'Les '+ntFois(p)+' passages du jour sont déjà notés':'Déjà noté '+NT_PERIODE[ntFreq(p)])+'. Ajouter un nouveau nettoyage ?'))return;
   NT_ENVOI=true;
   try{
     const{data,error}=await sb.from('nettoyage_journal').insert({

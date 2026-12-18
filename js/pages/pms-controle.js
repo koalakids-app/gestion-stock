@@ -9,7 +9,7 @@ const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
 const PMC_PRESTA='Les mamans cuisinières du monde (MCM)';
-const PMC_FREQ={apres_usage:'Après chaque usage',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
+const PMC_FREQ={apres_usage:'Après chaque usage',plusieurs_jour:'Plusieurs fois par jour',quotidien:'Chaque jour',hebdomadaire:'Chaque semaine',mensuel:'Chaque mois'};
 /* jour prévu (colonne nettoyage_plan.jour : 'lundi' ou '1:lundi', 5 = dernier) ajouté à la fréquence */
 const PMC_JOURS={lundi:'lundi',mardi:'mardi',mercredi:'mercredi',jeudi:'jeudi',vendredi:'vendredi'};
 function pmcJourLib(l){
@@ -21,7 +21,7 @@ function pmcJourLib(l){
 }
 /* pro prévue : horaire du planning des pros (colonne nettoyage_plan.horaire, 'HH:MM-HH:MM' ou 'HH:MM') */
 function pmcHeureLib(l){const m=/^(\d{1,2}):(\d{2})(?:-(\d{1,2}):(\d{2}))?/.exec(String(l.horaire||''));if(!m)return '';const f=(h,mi)=>(+h)+'h'+(mi==='00'?'':mi);return f(m[1],m[2])+(m[3]?'-'+f(m[3],m[4]):'');}
-const pmcFreqJour=l=>{const f=PMC_FREQ[l.frequence]||l.frequence,j=[pmcJourLib(l),pmcHeureLib(l)?'pro du '+pmcHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
+const pmcFreqJour=l=>{const f=l.frequence==='plusieurs_jour'&&l.fois_par_jour?l.fois_par_jour+' fois par jour':(PMC_FREQ[l.frequence]||l.frequence),j=[pmcJourLib(l),pmcHeureLib(l)?'pro du '+pmcHeureLib(l):''].filter(Boolean).join(', ');return j?f+' ('+j+')':f;};
 const PMC_TYPE={jeux:'Jeux et jouets',espace:'Espaces et mobilier'};
 const PMC_CAT={detergent:'Détergent',detergent_desinfectant:'Détergent-désinfectant',desinfectant_alimentaire:'Désinfectant alimentaire',vaisselle:'Vaisselle et biberonnerie',lessive:'Linge et lessive',sols:'Sols',vitres:'Vitres et surfaces',sanitaires:'Sanitaires et détartrage',mains:'Hygiène des mains',autre:'Autre'};
 /* tableaux du plan écrit (clés de pms_json, à garder en phase avec PMS_TABLES de js/pages/documents/07-pms-sanitaire.js) */
@@ -76,7 +76,8 @@ async function pmcCharger(){
     pmcEssai(()=>pmcLire('frigo_temperature_journal','fait_le,moment,temperature,heure,conforme,observation,fait_par,created_at',cle,depuis)),
     pmcEssai(async()=>{
       const q=c=>sb.from('nettoyage_plan').select(c).eq('creche',cle).eq('actif',true).order('type').order('ordre');
-      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour,horaire');
+      let r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour,horaire,fois_par_jour');
+      if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour,horaire');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id,jour');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id,piece_id');
       if(r.error)r=await q('id,type,libelle,frequence,methode,ordre,produit_id');

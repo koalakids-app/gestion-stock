@@ -57,7 +57,7 @@ function paris() {
 function duJour(l: any, t: ReturnType<typeof paris>) {
   const f = l.frequence, j = String(l.jour ?? '');
   const m = j.split(':'), nom = m[m.length - 1];
-  if (f === 'quotidien') return true;
+  if (f === 'quotidien' || f === 'plusieurs_jour') return true;
   if (f === 'hebdomadaire') return m.length === 1 && nom === JOURS[t.idx];
   if (f === 'mensuel' && m.length === 2 && nom === JOURS[t.idx]) {
     const n = +m[0];
@@ -82,8 +82,13 @@ Deno.serve(async (req) => {
   const bilan = { lignes: 0, personnes: 0, notifies: 0, sans_compte: 0, echecs: 0, liste: [] as string[] };
 
   // piece_id (sql/nettoyage_pieces.sql) est facultative : sans elle, on relit sans le nom de la pièce
+  // fois_par_jour (sql/nettoyage_plusieurs_fois_jour.sql) l'est aussi
   let { data: plan, error: e1 } = await sb.from('nettoyage_plan')
-    .select('id,creche,libelle,frequence,jour,horaire,piece_id').eq('actif', true).not('horaire', 'is', null);
+    .select('id,creche,libelle,frequence,jour,horaire,piece_id,fois_par_jour').eq('actif', true).not('horaire', 'is', null);
+  if (e1) {
+    ({ data: plan, error: e1 } = await sb.from('nettoyage_plan')
+      .select('id,creche,libelle,frequence,jour,horaire,piece_id').eq('actif', true).not('horaire', 'is', null));
+  }
   if (e1) {
     ({ data: plan, error: e1 } = await sb.from('nettoyage_plan')
       .select('id,creche,libelle,frequence,jour,horaire').eq('actif', true).not('horaire', 'is', null));
@@ -95,8 +100,11 @@ Deno.serve(async (req) => {
   if (!lignes.length) return json({ dry_run: dryRun, ...bilan });
 
   const { data: faits } = await sb.from('nettoyage_journal').select('plan_id').eq('fait_le', t.iso).in('plan_id', lignes.map(l => l.id));
-  const dejaFaits = new Set((faits ?? []).map(f => f.plan_id));
-  const aFaire = lignes.filter(l => !dejaFaits.has(l.id));
+  // Une ligne « plusieurs fois par jour » n'est faite que si tous ses passages sont notés
+  const nbFaits = new Map<string, number>();
+  for (const f of faits ?? []) nbFaits.set(f.plan_id, (nbFaits.get(f.plan_id) ?? 0) + 1);
+  const cible = (l: any) => l.frequence === 'plusieurs_jour' ? Math.min(8, Math.max(2, Number(l.fois_par_jour) || 2)) : 1;
+  const aFaire = lignes.filter(l => (nbFaits.get(l.id) ?? 0) < cible(l));
 
   const { data: creches } = await sb.from('creches').select('id,name');
   const idDe = new Map((creches ?? []).map(c => [nomCourt(c.name), c]));

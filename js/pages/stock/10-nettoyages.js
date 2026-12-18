@@ -10,10 +10,18 @@
 
 const NETT_FREQ = {
   apres_usage: 'Après chaque usage',
+  plusieurs_jour: 'Plusieurs fois par jour',
   quotidien: 'Chaque jour',
   hebdomadaire: 'Chaque semaine',
   mensuel: 'Chaque mois'
 };
+// « Plusieurs fois par jour » (sql/nettoyage_plusieurs_fois_jour.sql) : nombre de passages prévus (2 à 8), 1 pour les autres fréquences.
+function nettFois(p) {
+  return p && p.frequence === 'plusieurs_jour' ? Math.min(8, Math.max(2, +p.fois_par_jour || 2)) : 1;
+}
+function nettFreqLib(p) {
+  return p && p.frequence === 'plusieurs_jour' ? nettFois(p) + ' fois par jour' : (NETT_FREQ[p.frequence] || nettEsc(p.frequence));
+}
 const NETT_JOURS = { lundi: 'lundi', mardi: 'mardi', mercredi: 'mercredi', jeudi: 'jeudi', vendredi: 'vendredi' };
 // Jour prévu (nettoyage_plan.jour : 'lundi' ou '1:lundi', 5 = dernier) — texte seulement, sans effet sur le statut.
 function nettJourLib(p) {
@@ -66,6 +74,7 @@ function nettJourChange() {
   const f = document.getElementById('np-freq').value;
   document.getElementById('np-jour-groupe').style.display = (f === 'hebdomadaire' || f === 'mensuel') ? '' : 'none';
   document.getElementById('np-semaine').style.display = f === 'mensuel' ? '' : 'none';
+  document.getElementById('np-fois-groupe').style.display = f === 'plusieurs_jour' ? '' : 'none';
 }
 const NETT_TYPES = { jeux: 'Jeux et jouets', espace: 'Espaces et mobilier' };
 const NETT_JOURS_CHARGES = 62;   // fenêtre lue en base (couvre le mois en cours et les relevés du PMS)
@@ -136,7 +145,7 @@ function nettDebutPeriode(freq) {
   else if (freq === 'mensuel') d.setDate(1);
   return nettJour(d);
 }
-const NETT_PERIODE_LIBELLE = { apres_usage: 'aujourd’hui', quotidien: 'aujourd’hui', hebdomadaire: 'cette semaine', mensuel: 'ce mois-ci' };
+const NETT_PERIODE_LIBELLE = { apres_usage: 'aujourd’hui', plusieurs_jour: 'aujourd’hui', quotidien: 'aujourd’hui', hebdomadaire: 'cette semaine', mensuel: 'ce mois-ci' };
 
 // État d'une ligne du plan sur la période en cours.
 function nettStatut(p) {
@@ -145,8 +154,14 @@ function nettStatut(p) {
   const faits = NETT_JOURNAL.filter(j => j.plan_id === p.id && j.fait_le >= debut);
   const dernier = faits[0] || null;   // le journal est trié du plus récent au plus ancien
   if (f === 'apres_usage') return { code: 'libre', n: faits.length, dernier };
-  if (faits.length) return { code: 'ok', n: faits.length, dernier };
   const jourSemaine = new Date().getDay();
+  if (f === 'plusieurs_jour') {   // « fait » seulement quand tous les passages du jour sont notés
+    const cible = nettFois(p);
+    if (faits.length >= cible) return { code: 'ok', n: faits.length, cible, dernier };
+    if (!faits.length && (jourSemaine === 0 || jourSemaine === 6)) return { code: 'repos', n: 0, dernier: null };
+    return { code: 'afaire', n: faits.length, cible, dernier };
+  }
+  if (faits.length) return { code: 'ok', n: faits.length, dernier };
   if (f === 'quotidien' && (jourSemaine === 0 || jourSemaine === 6)) return { code: 'repos', n: 0, dernier: null };
   return { code: 'afaire', n: 0, dernier: null };
 }
@@ -184,8 +199,10 @@ function nettBadgeStatut(p, s) {
   const per = NETT_PERIODE_LIBELLE[typeof nettFreq === 'function' ? nettFreq(p) : p.frequence];
   if (s.code === 'ok') {
     const qui = s.dernier && s.dernier.fait_par ? ' · ' + nettEsc(s.dernier.fait_par) : '';
+    if (s.cible) return `<span class="badge badge-green">✓ ${s.n}/${s.cible} faits aujourd’hui${qui}</span>`;
     return `<span class="badge badge-green">✓ Fait le ${nettDateFr(s.dernier.fait_le)}${qui}</span>`;
   }
+  if (s.code === 'afaire' && s.cible) return `<span class="badge badge-amber">${s.n}/${s.cible} faits aujourd’hui · à faire</span>`;
   if (s.code === 'afaire') return `<span class="badge badge-amber">À faire ${per}</span>`;
   if (s.code === 'repos') return '<span class="badge" style="background:var(--bg);color:var(--ink3)">Week-end</span>';
   return `<span class="badge" style="background:var(--bg);color:var(--ink2)">${s.n} fois ${per}</span>`;
@@ -203,7 +220,7 @@ function nettLigneHtml(p) {
     : '';
   return `<div class="nett-ligne">
     <div class="nett-nom"><b>${nettEsc(p.libelle)}</b>${p.methode ? `<div class="nett-methode">${nettEsc(p.methode)}</div>` : ''}${nettProduitPrevu(p) ? `<div class="nett-methode">🧴 Produit : <b>${nettEsc(nettProduitPrevu(p))}</b></div>` : ''}</div>
-    <span class="badge badge-blue">${NETT_FREQ[p.frequence] || nettEsc(p.frequence)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}${nettHeureLib(p) ? ' · pro du ' + nettHeureLib(p) : ''}</span>
+    <span class="badge badge-blue">${nettFreqLib(p)}${nettJourLib(p) ? ' · ' + nettJourLib(p) : ''}${nettHeureLib(p) ? ' · pro du ' + nettHeureLib(p) : ''}</span>
     ${typeof nlpRenforce === 'function' && nlpRenforce(p) ? `<span class="badge badge-red" title="Épidémie en cours : fréquence renforcée d’un cran">🦠 renforcé : ${NETT_FREQ[nettFreq(p)]}</span>` : ''}
     ${nettBadgeStatut(p, s)}
     <div class="nett-actions">
@@ -353,7 +370,7 @@ async function nettFait(planId) {
   const p = NETT_PLAN.find(x => x.id === planId);
   if (!p) return;
   const s = nettStatut(p);
-  if (s.code === 'ok' && !confirm('Déjà noté ' + NETT_PERIODE_LIBELLE[nettFreq(p)] + '. Ajouter un nouveau nettoyage ?')) return;
+  if (s.code === 'ok' && !confirm((s.cible ? 'Les ' + s.cible + ' passages du jour sont déjà notés' : 'Déjà noté ' + NETT_PERIODE_LIBELLE[nettFreq(p)]) + '. Ajouter un nouveau nettoyage ?')) return;
   if (await nettEnregistrer(p)) renderNettoyages();
 }
 function nettOuvrirFait(planId) {
@@ -421,6 +438,7 @@ function nettOuvrirPlan(id, pieceId) {
   const jm = String((p && p.jour) || '').split(':');
   document.getElementById('np-jour').value = jm[jm.length - 1] in NETT_JOURS ? jm[jm.length - 1] : '';
   document.getElementById('np-semaine').value = jm.length === 2 ? jm[0] : '1';
+  document.getElementById('np-fois').value = p && p.frequence === 'plusieurs_jour' ? nettFois(p) : '2';
   nettJourChange();
   nettRemplirHoraires(p && p.horaire);
   const sel = document.getElementById('np-produit');
@@ -453,6 +471,10 @@ async function nettEnregistrerPlan() {
   const f = ligne.frequence, jr = document.getElementById('np-jour').value;
   if (NETT_PLAN.length && 'jour' in NETT_PLAN[0]) {
     ligne.jour = jr && f === 'hebdomadaire' ? jr : (jr && f === 'mensuel' ? document.getElementById('np-semaine').value + ':' + jr : null);
+  }
+  // Colonne fois_par_jour (sql/nettoyage_plusieurs_fois_jour.sql) : posée pour « plusieurs fois par jour », remise à vide sinon
+  if (f === 'plusieurs_jour' || (NETT_PLAN.length && 'fois_par_jour' in NETT_PLAN[0])) {
+    ligne.fois_par_jour = f === 'plusieurs_jour' ? Math.min(8, Math.max(2, +document.getElementById('np-fois').value || 2)) : null;
   }
   // Colonne horaire seulement si elle existe (sql/nettoyage_horaire.sql)
   if (NETT_PLAN.length && 'horaire' in NETT_PLAN[0]) ligne.horaire = document.getElementById('np-horaire').value || null;
