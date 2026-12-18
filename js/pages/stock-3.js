@@ -300,7 +300,7 @@ nettoyages: `
 <ul style="font-size:13px;line-height:2;color:var(--ink2);padding-left:20px;margin-bottom:20px">
   <li>Sans plan, le bouton <strong>Charger le plan type</strong> propose une base de lignes à ajuster (jouets, tapis, sols, change, sanitaires, dortoir…). Ce sont des repères d'usage à valider avec votre DDPP</li>
   <li><strong>+ Ajouter une ligne</strong>, ✏️ pour modifier (jeu ou espace, fréquence, méthode) et 🗑 pour retirer. Une ligne retirée sort du plan, mais les nettoyages déjà notés restent dans le registre</li>
-  <li>Fréquences possibles : après chaque usage, chaque jour, chaque semaine, chaque mois</li>
+  <li>Fréquences possibles : après chaque usage, <strong>plusieurs fois par jour</strong> (2 à 8 passages, pour une tâche qui revient dans la journée sans dépendre d’un usage, comme aérer une pièce : chaque passage se note avec « ✓ Fait », la pastille affiche « 1/3 faits aujourd’hui » et passe au vert quand tous sont faits), chaque jour, chaque semaine, chaque mois</li>
   <li>Chaque ligne peut avoir un <strong>produit prévu</strong>, choisi dans la nomenclature commune : il s'affiche sous la ligne et sert de produit par défaut quand on clique sur ✓ Fait</li>
 </ul>
 
