@@ -5,8 +5,6 @@
    ouvre depuis son lien (edge function dossier-stagiaire, action `envoi_url`). */
 let stgEnvoisCache=[];
 let stgEnvoisOk=true;
-/* Suggestions de titre (saisie libre possible). */
-const STG_ENVOI_TITRES=['Attestation de stage','Convention de stage à signer','Consignes de stage','Plan d\'accès','Évaluation de stage','Certificat'];
 
 function stgEnvoisDe(id){return stgEnvoisCache.filter(e=>String(e.stagiaire_id)===String(id));}
 
@@ -25,7 +23,7 @@ async function stgRenderEnvois(){
   const liste=stgEnvoisDe(id);
   let h='<div style="font-weight:700;font-size:13px;margin-bottom:4px"><i class="ti ti-send" style="color:var(--koala)"></i> Documents envoyés à '
     +escHtml((s&&s.prenom)||'la personne')+'</div>'
-    +'<p style="font-size:11.5px;color:var(--muted);margin:0 0 9px">Fichiers autres que les pièces demandées ci-dessus (attestation de stage, consignes…), visibles '
+    +'<p style="font-size:11.5px;color:var(--muted);margin:0 0 9px">Fichiers autres que les pièces demandées ci-dessus, visibles '
     +'<b>uniquement</b> par cette personne dans son lien (photo ou PDF, 12 Mo maximum).</p>';
   if(!stgEnvoisOk){
     zone.innerHTML=h+'<p style="font-size:12.5px;color:var(--red)">Indisponible : le script <code>sql/stagiaires_envois.sql</code> '
@@ -44,10 +42,8 @@ async function stgRenderEnvois(){
     +(e.message?'<div style="flex:0 0 100%;font-size:11px;color:var(--muted)">'+escHtml(e.message)+'</div>':'')
     +'</div>').join('');
   h+='<div style="display:grid;gap:6px;margin-top:6px">'
-    +'<input id="stg-envoi-titre" class="input" list="stg-envoi-titres" placeholder="Titre vu par la personne (ex. Attestation de stage)" maxlength="120">'
-    +'<datalist id="stg-envoi-titres">'+STG_ENVOI_TITRES.map(t=>'<option value="'+escHtml(t)+'">').join('')+'</datalist>'
+    +'<input id="stg-envoi-titre" class="input" placeholder="Titre vu par la personne (ex. Convention à signer)" maxlength="120">'
     +'<input id="stg-envoi-msg" class="input" placeholder="Petit mot (facultatif)" maxlength="300">'
-    +'<label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="stg-envoi-prevenir" checked> Prévenir la personne par e-mail</label>'
     +'<div><button class="btn-sm" onclick="document.getElementById(\'stg-envoi-fichier\').click()"><i class="ti ti-upload"></i> Choisir et envoyer un fichier</button>'
     +'<input type="file" id="stg-envoi-fichier" accept="image/*,application/pdf" style="display:none" onchange="stgEnvoiUpload(event)">'
     +' <span id="stg-envoi-st" style="font-size:11.5px;color:var(--muted)"></span></div></div>';
@@ -60,7 +56,6 @@ async function stgEnvoiUpload(ev){
   if(!file||!stgFicheId)return;
   const st=document.getElementById('stg-envoi-st');
   if(file.size>12*1024*1024){if(st)st.textContent='⚠ Fichier trop lourd (12 Mo maximum).';return;}
-  const prevenirCoche=!!((document.getElementById('stg-envoi-prevenir')||{}).checked);
   const titre=((document.getElementById('stg-envoi-titre')||{}).value||'').trim()||file.name;
   const msg=((document.getElementById('stg-envoi-msg')||{}).value||'').trim()||null;
   if(st)st.textContent='⏳ Envoi de '+file.name+'…';
@@ -78,10 +73,8 @@ async function stgEnvoiUpload(ev){
     stgEnvoisCache.push(data);
     stgRenderEnvois();
     const fiche=stgCache.find(x=>String(x.id)===String(stgFicheId));
-    const veutPrevenir=prevenirCoche;
-    const prevenu=veutPrevenir?await stgPrevenirEnvoi(data,fiche):'';
-    showBanner(!veutPrevenir?'Document ajouté au lien de la personne ✅ (personne non prévenue)'
-      :prevenu===true?'Document ajouté, e-mail envoyé ✅'
+    const prevenu=await stgPrevenirEnvoi(data,fiche);
+    showBanner(prevenu===true?'Document ajouté, e-mail envoyé ✅'
       :'Document ajouté au lien de la personne ✅'+(prevenu?' — '+prevenu:''));
   }catch(e){
     console.error('[Stagiaires] envoi',e.message);
