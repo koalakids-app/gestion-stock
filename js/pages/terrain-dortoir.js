@@ -172,6 +172,7 @@ async function dtRegRendre() {
     try { l = await dtChargerJour(p.id, DT_REG.jour, dtMax(p)); } catch (e) {}
     const retards = l.filter(x => x.retard).length;
     html += '<div class="dt-titre">' + esc(p.icone || '😴') + ' ' + esc(p.nom) + ' · ' + esc(p.creche) + '</div>'
+      + (DT_REG.jour === dtJour() ? '<button class="btn btn-p" style="width:100%;justify-content:center;margin:4px 0 6px" onclick="dtPasserSansScan(\'' + p.id + '\')"><i class="ti ti-check"></i> Noter un passage maintenant (sans scanner)</button>' : '')
       + '<div class="dt-nb">' + l.length + ' passage' + (l.length > 1 ? 's' : '') + (retards ? ' · <span class="rouge">' + retards + ' écart' + (retards > 1 ? 's' : '') + ' &gt; ' + dtMax(p) + ' min</span>' : (l.length > 1 ? ' · tous dans les ' + dtMax(p) + ' min' : '')) + '</div>'
       + '<div class="dt-liste">' + (l.map(x => dtLigneHtml(x, IS_DIRECTION)).join('') || '<div class="dt-vide">Aucun passage ce jour.</div>') + '</div>'
       + (IS_EMPLOYE ? '' : '<div style="display:flex;gap:8px;margin-top:6px">'
@@ -231,6 +232,16 @@ async function dtAffichette(id) {
       + '<div class="pied">Application créée par David Bucari</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
     fen.document.close();
   } catch (e) { fen.close(); toast('Affichette non générée : ' + (e.message || e), true); }
+}
+
+/* Passage noté depuis le registre, sans scanner le QR : la personne est déjà identifiée (compte ou code image),
+   même RPC que le scan (heure du serveur, double saisie ignorée sous 2 min). */
+async function dtPasserSansScan(id) {
+  const p = DT_REG.pieces.find(x => x.id === id); if (!p) return;
+  if (!confirm('Noter un passage de surveillance à l’instant dans « ' + p.nom + ' » ?\n(À faire seulement si vous êtes dans le dortoir.)')) return;
+  DT_PIECE = p;
+  await dtPointer('controle');
+  dtRegRendre();
 }
 
 function dtRegJour(j) { if (j) { DT_REG.jour = j; dtRegRendre(); } }
