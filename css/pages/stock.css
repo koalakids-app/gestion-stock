@@ -956,3 +956,10 @@ body.sk-locked{overflow:hidden}
 .np-ajout { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .np-ajout select { flex: 1 1 200px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; }
 @media (max-width: 900px) { .np-grille { grid-template-columns: 1fr; min-height: 0; } .np-scroll { position: static; max-height: 70vh; } .nett-compact { flex-wrap: wrap; } .nett-compact .nett-actions { width: 100%; } }
+
+/* Paramétrage des pièces : nom en haut, boutons en dessous qui passent à la ligne (plus de défilement horizontal) */
+.np-edit-ligne { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+.np-edit-ligne .nett-nom { flex: none; min-width: 0; }
+.np-edit-actions { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-left: 0; }
+.np-edit-actions .btn { flex: 0 0 auto; width: auto; flex-direction: row; white-space: nowrap; padding: 6px 10px; }
+.np-edit-actions .btn[title="Monter"], .np-edit-actions .btn[title="Descendre"], .np-edit-actions .btn[title="Renommer"], .np-edit-actions .btn[title="Retirer la pièce"] { padding: 6px 10px; min-width: 36px; justify-content: center; }
