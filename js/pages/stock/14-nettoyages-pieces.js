@@ -250,10 +250,10 @@ function npPanneau() {
 }
 
 function npPanneauEdition() {
-  const lignes = NP_PIECES.map((p, i) => `<div class="nett-ligne" style="padding:8px 10px">
-      <div class="nett-nom" style="flex:1 1 140px;min-width:120px"><b>${npEsc(p.icone)} ${npEsc(p.nom)}</b>
+  const lignes = NP_PIECES.map((p, i) => `<div class="nett-ligne np-edit-ligne">
+      <div class="nett-nom"><b>${npEsc(p.icone)} ${npEsc(p.nom)}</b>
         <div class="nett-methode">${p.zone && p.zone.p ? '✓ dessinée sur le plan' : '⚠ pas encore dessinée'} · ${npLignes(p.id).length} ligne${npLignes(p.id).length > 1 ? 's' : ''}</div></div>
-      <div class="nett-actions">
+      <div class="nett-actions np-edit-actions">
         <button class="btn btn-secondary btn-sm" title="Monter" onclick="npDeplacer('${p.id}',-1)" ${i ? '' : 'disabled'}>↑</button>
         <button class="btn btn-secondary btn-sm" title="Descendre" onclick="npDeplacer('${p.id}',1)" ${i < NP_PIECES.length - 1 ? '' : 'disabled'}>↓</button>
         <button class="btn btn-secondary btn-sm" onclick="npDemarrerTrace('${p.id}')" ${NP_IMAGE ? '' : 'disabled'}>✏️ ${p.zone ? 'Redessiner' : 'Dessiner'}</button>
