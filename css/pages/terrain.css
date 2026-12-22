@@ -18,7 +18,10 @@ a{color:inherit;text-decoration:none}
 .f label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
 input{font-family:'Nunito';font-size:16px;padding:9px 11px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#2B2740;width:100%}
 input:focus{outline:none;border-color:var(--orange)}
-.login{max-width:340px;margin:70px auto;background:#fff;border:2px solid var(--line);border-radius:22px;padding:26px}
+/* Écran de connexion sur fond violet : pour le distinguer au premier coup d'œil du Pointage (fond crème). */
+#loginView{min-height:100dvh;padding-bottom:24px;background:var(--violet)}
+#loginView .lien-portail{color:#fff!important}
+.login{max-width:340px;margin:70px auto;background:#fff;border:2px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 12px 34px rgba(20,14,60,.35)}
 .login h2{font-family:'Baloo 2',cursive;font-size:22px;color:var(--violet);text-align:center;margin-bottom:16px}
 
 /* ---- Tuiles d'accès ---- */
