@@ -1,0 +1,3 @@
+docx-preview 0.4.1 (Apache-2.0) — dist/docx-preview.min.js du paquet npm, hébergé ici. Dépend de JSZip (chargé avant lui).
+Sert au bouton « PDF signé » de Documents (js/pages/documents/11-pdf-signe.js).
+Pour mettre à jour : npm pack docx-preview@<version>, remplacer le fichier et LICENSE, tester, mettre ce fichier à jour.
