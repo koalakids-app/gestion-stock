@@ -536,8 +536,10 @@ async function sdDocxSigne(d){
   const EMU=635;                                           // 1 twip = 635 EMU
   const n=sigs.length,gap=n>1?72000:0;
   const total=(pgW-mL-mR)*EMU,cellW=Math.floor((total-(n-1)*gap)/n);
-  const hauteur=Math.min(Math.round(1.9*360000),Math.max(0,(mB-300)*EMU));
-  if(hauteur<600000)throw new Error('marge basse trop petite pour le cachet');
+  let hauteur=Math.min(Math.round(1.9*360000),Math.max(0,(mB-300)*EMU));
+  // Marge basse trop petite : le cachet est posé dans le texte, à la suite du document.
+  const enLigne=hauteur<600000;
+  if(enLigne)hauteur=Math.round(1.9*360000);
   const y=(pgH-mB)*EMU+Math.round(0.12*360000);
   let rels=await relFile.async('string'),ct=await ctFile.async('string');
   if(!/Extension="png"/i.test(ct))ct=ct.replace('<Override','<Default Extension="png" ContentType="image/png"/><Override');
@@ -569,6 +571,7 @@ async function sdDocxSigne(d){
     zip.file('word/media/kk_signature_distance_'+k+'.png',Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]),c=>c.charCodeAt(0)));
     rels=rels.replace('</Relationships>','<Relationship Id="rIdKkSigDist'+k+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/kk_signature_distance_'+k+'.png"/></Relationships>');
     const x=mL*EMU+k*(cellW+gap),pid=90901+k;
+    const debut=runs.length;
     runs+='<w:r><w:rPr><w:sz w:val="2"/></w:rPr><w:drawing><wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="'+(251659264+k)+'" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">'
       +'<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>'+x+'</wp:posOffset></wp:positionH>'
       +'<wp:positionV relativeFrom="page"><wp:posOffset>'+y+'</wp:posOffset></wp:positionV>'
@@ -579,11 +582,17 @@ async function sdDocxSigne(d){
       +'<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rIdKkSigDist'+k+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
       +'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cellW+'" cy="'+hauteur+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
       +'</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+    if(enLigne){                                             // même image, ancrage « aligné sur le texte »
+      const r=runs.slice(debut);
+      runs=runs.slice(0,debut)+r
+        .replace(/<wp:anchor [^>]*>[\s\S]*?<wp:extent /,'<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent ')
+        .replace('<wp:wrapNone/>','').replace('</wp:anchor>','</wp:inline>');
+    }
   }
   zip.file('word/_rels/document.xml.rels',rels);
   zip.file('[Content_Types].xml',ct);
   // paragraphe d'ancrage quasi invisible (1 pt) : ne décale pas le contenu
-  const bloc='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>'+runs+'</w:p>';
+  const bloc='<w:p><w:pPr>'+(enLigne?'<w:spacing w:before="240" w:after="0"/>':'<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>')+'<w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>'+runs+'</w:p>';
   xml=xml.slice(0,i)+bloc+xml.slice(i);
   zip.file('word/document.xml',xml);
   return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
