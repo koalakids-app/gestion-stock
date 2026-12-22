@@ -22,7 +22,7 @@ input:focus{outline:none;border-color:var(--orange)}
 #loginView{min-height:100dvh;padding-bottom:24px;background:var(--violet)}
 #loginView .lien-portail{color:#fff!important}
 #loginView .hero{text-align:center;color:#fff;padding:0 16px}
-#loginView .hero-ico{display:inline-block;font-size:44px;line-height:1;background:#fff;border-radius:22px;padding:12px}
+#loginView .hero-logo{width:96px;height:96px;border-radius:22px;border:3px solid #fff}
 #loginView .hero-titre{font-family:'Baloo 2',cursive;font-size:24px;font-weight:800;margin-top:6px}
 #loginView .hero-puces{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px auto 0;padding:0;max-width:440px}
 #loginView .hero-puces li{background:rgba(255,255,255,.16);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700}
