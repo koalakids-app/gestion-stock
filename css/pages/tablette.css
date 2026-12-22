@@ -4,11 +4,16 @@ html,body{height:100%}
 body{font-family:'Nunito',system-ui,sans-serif;background:var(--cream);color:#2B2740;
      min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
 
-.top{display:flex;align-items:center;justify-content:space-between;padding:18px 26px;flex-shrink:0}
-.top .title{font-size:17px;font-weight:800;color:var(--violet);display:flex;align-items:center;gap:8px}
+/* Bandeau orange « J'arrive / Je pars » : le Pointage se reconnaît d'un coup d'œil (l'Accès terrain est violet). */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 26px;flex-shrink:0;background:var(--orange);color:#fff;border-radius:0 0 26px 26px}
+.hero{display:flex;align-items:center;gap:14px}
+.hero-ico{font-size:40px;line-height:1;background:#fff;border-radius:18px;padding:10px}
+.top .title{display:block;font-family:'Baloo 2',system-ui,sans-serif;font-size:27px;font-weight:800;line-height:1.1}
+.hero-sous{display:block;font-size:13px;font-weight:700}
 .top .clock{text-align:right;line-height:1.2}
-#clock{font-size:20px;font-weight:800;color:var(--violet);font-variant-numeric:tabular-nums}
-#date{font-size:12px;color:var(--muted);text-transform:capitalize}
+#clock{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+#date{font-size:12px;font-weight:700;text-transform:capitalize}
+@media (max-width:520px){.top{padding:12px 14px}.hero-ico{font-size:28px;padding:8px}.top .title{font-size:19px}#clock{font-size:18px}}
 
 .main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 20px 30px;gap:26px;min-height:0}
 
