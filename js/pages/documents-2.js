@@ -154,6 +154,8 @@ signature: `
   <li>Le signataire ouvre le document d’origine, puis le cadre de signature, sans compte ni application.</li>
   <li>Ce lien est valable <strong>7 jours</strong>, contrairement au QR code de signature sur un document rempli en ligne (30 minutes). La fenêtre vérifie la signature toutes les quelques secondes ; sinon, l’état est relu à chaque ouverture de la page.</li>
   <li>Un même document peut recevoir une signature par signataire. Renvoyer à quelqu’un qui a déjà signé demande une confirmation.</li>
+  <li>Une fois le document signé, le bouton <strong>PDF signé</strong> (document Word ou PDF) télécharge le document suivi d’une page de signatures : signataire, date et signature. Pour un Word, la mise en page du PDF peut différer légèrement de l’original : le relire avant de l’envoyer.</li>
+  <li>Pour un Word, le bouton <strong>Word signé</strong> reste disponible : il garde la mise en page exacte (à enregistrer en PDF depuis Word).</li>
 </ul>
 <div class="st">💡 Bon à savoir</div>
 <ul>
