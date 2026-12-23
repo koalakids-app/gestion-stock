@@ -206,6 +206,22 @@ async function apercuFichier(id){
     toast('Format '+(ext||'inconnu')+' non affichable \u2014 ouverture dans un onglet');
     return;
   }
+  /* PDF signé à distance : l'aperçu montre le document suivi de la page de signatures.
+     En cas d'échec (PDF protégé…), on le dit et on affiche le document d'origine. */
+  if(mime==='application/pdf'&&sdSignes(d).length){
+    toast('Ajout de la signature\u2026');
+    try{
+      const sigs=await psSignatures(d);
+      if(!sigs.length)throw new Error('signature introuvable');
+      const url=URL.createObjectURL(await psPdfSigne(d,sigs));
+      /* « Télécharger » et « Ouvrir dans un onglet » donnent la version signée affichée. */
+      pdfAfficher(url,nom.replace(/\.pdf$/i,'')+' - sign\u00e9.pdf',url,undefined,' (page de signature \u00e0 la fin)','pdf');
+      return;
+    }catch(e){
+      console.error('apercuFichier pdf signe',e);
+      toast('Signature non affich\u00e9e dans l\u2019aper\u00e7u : '+(e&&e.message?e.message:e));
+    }
+  }
   /* On telecharge le fichier en memoire et on impose son type MIME : sans cela un
      en-tete Content-Disposition: attachment cote bucket declenche un
      telechargement au lieu de l'affichage, meme dans une iframe. */

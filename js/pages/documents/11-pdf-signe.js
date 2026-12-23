@@ -171,34 +171,46 @@ async function psWord(pdf,octets){
   }
 }
 
+/* Signatures reçues d'un document (image, signataire, date). */
+async function psSignatures(d){
+  const sigs=[];
+  for(const e of sdSignes(d)){
+    const{data}=await sdLireSignature(e.id);
+    if(data&&data.signature_data)sigs.push(data);
+  }
+  return sigs;
+}
+
+/* PDF d'origine suivi de la ou des pages de signatures (aperçu et téléchargement). */
+async function psPdfSigne(d,sigs){
+  if(window.kkLibs)await kkLibs.pret();
+  if(typeof PDFLib==='undefined')throw new Error('pdf-lib non chargé — recharger la page');
+  const r=await fetch(d.fichier_url);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const octets=await r.arrayBuffer();
+  let pdf;
+  if(/\.pdf(\?|$)/i.test(d.fichier_url)){
+    /* Un PDF protégé contre la modification est refusé par pdf-lib (message d'erreur). */
+    pdf=await PDFLib.PDFDocument.load(octets);
+  }else{
+    pdf=await PDFLib.PDFDocument.create();
+    await psWord(pdf,octets);
+  }
+  for(const page of await psPagesSignatures(d,sigs))await psAjouterImage(pdf,page,595.28,841.89);
+  return new Blob([await pdf.save()],{type:'application/pdf'});
+}
+
 async function sdTelechargerPdf(id){
   const d=DOCS.find(x=>x.id===id);
   if(!d||!d.fichier_url||PDF_SIGNE_EN_COURS)return;
   PDF_SIGNE_EN_COURS=true;
   toast('Préparation du PDF signé…');
   try{
-    if(window.kkLibs)await kkLibs.pret();
-    if(typeof PDFLib==='undefined')throw new Error('pdf-lib non chargé — recharger la page');
-    const sigs=[];
-    for(const e of sdSignes(d)){
-      const{data}=await sdLireSignature(e.id);
-      if(data&&data.signature_data)sigs.push(data);
-    }
+    const sigs=await psSignatures(d);
     if(!sigs.length)throw new Error('signature introuvable');
-    const r=await fetch(d.fichier_url);
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const octets=await r.arrayBuffer();
-    let pdf;
-    if(/\.pdf(\?|$)/i.test(d.fichier_url)){
-      /* Un PDF protégé contre la modification est refusé par pdf-lib (message d'erreur). */
-      pdf=await PDFLib.PDFDocument.load(octets);
-    }else{
-      pdf=await PDFLib.PDFDocument.create();
-      await psWord(pdf,octets);
-    }
-    for(const page of await psPagesSignatures(d,sigs))await psAjouterImage(pdf,page,595.28,841.89);
+    const blob=await psPdfSigne(d,sigs);
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([await pdf.save()],{type:'application/pdf'}));
+    a.href=URL.createObjectURL(blob);
     a.download=(d.titre||'document').replace(/[\\/:*?"<>|]+/g,' ').trim()+' - signé.pdf';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
