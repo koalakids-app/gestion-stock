@@ -356,6 +356,26 @@ async function assembler(lot: string, attendu: number): Promise<Response> {
   return json({ ok: true, assemble: true, ...bilan, taille_ko: Math.round(final.length / 1024) }, 200);
 }
 
+// Lots laissés par un passage interrompu (morceaux en clair, fichier final chiffré) : supprimés une fois un envoi réussi
+// quand tous leurs fichiers ont plus de 2 jours. Ne bloque jamais l'envoi ; le lot en cours n'est jamais touché.
+async function purgerAnciensLots(lotCourant: string): Promise<number> {
+  let nb = 0;
+  try {
+    const limite = Date.now() - 2 * 24 * 3600 * 1000;
+    const { data: dossiers } = await sb.storage.from(BUCKET).list('', { limit: 1000 });
+    for (const d of dossiers ?? []) {
+      if (!d.name || d.name === lotCourant) continue;
+      const { data: fichiers } = await sb.storage.from(BUCKET).list(d.name, { limit: 1000 });
+      if (!fichiers || !fichiers.length) continue;
+      const recent = fichiers.some((f) => !f.created_at || new Date(f.created_at).getTime() > limite);
+      if (recent) continue;
+      const { error } = await sb.storage.from(BUCKET).remove(fichiers.map((f) => `${d.name}/${f.name}`));
+      if (!error) nb++;
+    }
+  } catch (_e) { /* au mieux */ }
+  return nb;
+}
+
 // Envoi : relit le fichier final assemblé par assembler(), l'envoie en UN SEUL e-mail, puis vide le dossier du lot.
 async function envoyerLot(lot: string): Promise<Response> {
   const { data: liste, error } = await sb.storage.from(BUCKET).list(lot, { limit: 1000 });
@@ -379,7 +399,8 @@ async function envoyerLot(lot: string): Promise<Response> {
   const echec = await envoyerMailGros(html, `sauvegarde-koalakids-${date}.json.gz${bilan.chiffree ? '.enc' : ''}`, octets);
   if (echec) return echec; // le fichier reste dans le bucket : l'envoi peut être relancé
   await sb.storage.from(BUCKET).remove((liste ?? []).map((f) => `${lot}/${f.name}`));
-  return json({ ok: true, envoye: true, morceaux: bilan.morceaux, attendu: bilan.attendu, tables: bilan.tables, lignes: bilan.lignes, chiffree: bilan.chiffree, taille_ko: Math.round(octets.length / 1024), erreurs }, 200);
+  const purges = await purgerAnciensLots(lot);
+  return json({ ok: true, envoye: true, lots_anciens_purges: purges, morceaux: bilan.morceaux, attendu: bilan.attendu, tables: bilan.tables, lignes: bilan.lignes, chiffree: bilan.chiffree, taille_ko: Math.round(octets.length / 1024), erreurs }, 200);
 }
 
 Deno.serve(async (req) => {
